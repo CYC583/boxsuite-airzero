@@ -126,13 +126,14 @@ export function computeCenterOfGravity(
 }
 
 /**
- * Deterministic ISTA-3A 36-inch (91.4 cm) Rigid-Body Drop & Cavity Shock Simulator.
+ * Deterministic drop visualization at ISTA-3A heights (default 36 in / 91.4 cm).
+ * Illustrative rigid-body kinematics only — no cushioning model, not a certified ISTA test.
  *
  * Models carton free-fall, corner/flat floor impact rebound, and internal rigid-body
  * item travel inside the carton cavity. Larger empty-space cavities allow higher
  * internal acceleration, secondary wall/item collisions, and higher peak G-forces.
  */
-export function simulateIstaDropTest(
+export function simulateDropVisualization(
   carton: PackedCarton,
   options?: { dropHeightIn?: number; airPillowsActive?: boolean }
 ): DropTestResult {

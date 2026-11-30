@@ -24,7 +24,7 @@ const DEFAULT_PACKING_OPTIONS: PackingOptions = {
 };
 import {
   computeCenterOfGravity,
-  simulateIstaDropTest,
+  simulateDropVisualization,
 } from "../../src/engine/dropPhysics";
 import {
   applyHomography,
@@ -34,12 +34,12 @@ import {
 } from "../../src/engine/homography";
 import { runSolverArena } from "../../src/engine/solverArena";
 import {
-  signEvidenceCertificate,
-  verifyEvidenceCertificate,
+  computeIntegrityChecksum,
+  verifyIntegrityChecksum,
 } from "../../src/engine/cryptoAudit";
 
-describe("Breakthrough 1: ISTA-3A 3D Drop Physics & Center of Gravity", () => {
-  it("proves oversized high-air carton suffers higher peak G-force & internal travel than right-sized BoxSuite carton", () => {
+describe("Drop visualization (ISTA-3A heights, illustrative) & center of gravity", () => {
+  it("shows more internal travel and higher simulated peak G in the high-air carton than in the right-sized one", () => {
     const baseline = packOrderWithSuite(
       HERO_SHOWCASE_ORDER,
       getSmbBaselineSuite("32-ECT-C"),
@@ -54,8 +54,8 @@ describe("Breakthrough 1: ISTA-3A 3D Drop Physics & Center of Gravity", () => {
     const baseCarton = baseline.cartons[0];
     const optCarton = optimized.cartons[0];
 
-    const baseDrop = simulateIstaDropTest(baseCarton, { airPillowsActive: false });
-    const optDrop = simulateIstaDropTest(optCarton, { airPillowsActive: false });
+    const baseDrop = simulateDropVisualization(baseCarton, { airPillowsActive: false });
+    const optDrop = simulateDropVisualization(optCarton, { airPillowsActive: false });
 
     expect(baseDrop.frames.length).toBe(90);
     expect(baseDrop.peakGForce).toBeGreaterThan(optDrop.peakGForce);
@@ -98,7 +98,7 @@ describe("Breakthrough 1: ISTA-3A 3D Drop Physics & Center of Gravity", () => {
   });
 });
 
-describe("Breakthrough 2: Pure TypeScript 8x8 Projective Homography (A4 Vision Scanner)", () => {
+describe("A4 homography scanner (footprint only)", () => {
   it("recovers exact real-world millimeter dimensions under perspective distortion with <0.01mm error", () => {
     // True world A4 landscape (297 x 210 mm) projected through a known perspective transform
     const project = (X: number, Y: number): Point2D => {
@@ -142,7 +142,7 @@ describe("Breakthrough 2: Pure TypeScript 8x8 Projective Homography (A4 Vision S
   });
 });
 
-describe("Breakthrough 3: Live 3-Way Multi-Algorithm Solver Arena", () => {
+describe("Solver comparison: greedy vs k-medoids vs simulated annealing", () => {
   it("runs deterministic Greedy vs K-Medoids vs BoxSuite SA and produces 64-step convergence trace", () => {
     const sampleOrders = Array.from({ length: 18 }, (_, i) => ({
       orderId: `ARENA-${i}`,
@@ -168,9 +168,9 @@ describe("Breakthrough 3: Live 3-Way Multi-Algorithm Solver Arena", () => {
   });
 });
 
-describe("Breakthrough 4: SHA-256 Tamper-Evident Evidence Gate", () => {
-  it("signs canonical JSON with SHA-256 and detects any 1-digit metric tampering", async () => {
-    const cert = await signEvidenceCertificate({
+describe("SHA-256 integrity checksum (not a signature)", () => {
+  it("hashes canonical JSON with SHA-256 and detects a 1-digit edit", async () => {
+    const cert = await computeIntegrityChecksum({
       schemaVersion: "boxsuite-ppwr-evidence-v2",
       generatedAtIso: "2026-11-30T00:00:00Z",
       datasetSource: "Kaggle Olist 10,000 Real Orders",
@@ -200,7 +200,7 @@ describe("Breakthrough 4: SHA-256 Tamper-Evident Evidence Gate", () => {
     });
 
     expect(cert.sha256Hex).toMatch(/^[a-f0-9]{64}$/);
-    const validRes = await verifyEvidenceCertificate(cert);
+    const validRes = await verifyIntegrityChecksum(cert);
     expect(validRes.valid).toBe(true);
 
     // Tamper with 1 single metric digit -> must fail verification!
@@ -214,7 +214,7 @@ describe("Breakthrough 4: SHA-256 Tamper-Evident Evidence Gate", () => {
         },
       },
     };
-    const tamperedRes = await verifyEvidenceCertificate(tampered);
+    const tamperedRes = await verifyIntegrityChecksum(tampered);
     expect(tamperedRes.valid).toBe(false);
   });
 });

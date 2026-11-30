@@ -6,7 +6,7 @@
  * 1. SKU level: test = 20% of unique SKUs by hash; k and the conformal scale are chosen
  *    on a separate validation split of the training SKUs. Reports volume error, same-box
  *    rate and undersize rate vs. two naive baselines.
- * 2. Decision level: for 5 disjoint random folds of 400 held-out multi-item orders (their
+ * 2. Decision level: for 7 disjoint random folds of 400 held-out multi-item orders (their
  *    SKUs removed from training), design a K=6 box suite from *predicted* dims and score
  *    it on the *true* dims against a suite designed from true dims (the oracle).
  * 3. Writes the final model (trained on all SKUs) + metrics to public/data/dim-model.json.
@@ -36,8 +36,8 @@ function main() {
   //    test SKUs scored once.
   const skuLevel = evaluateDimModel(all, getCandidateCatalog({}));
 
-  // 2. Decision level: 5 disjoint random folds of 400 held-out orders, 95% t-intervals
-  const decisionLevel = decisionLevelEval(mixed, multi, skuLevel.selectedK);
+  // 2. Decision level: 7 disjoint random folds of 400 held-out orders, 95% t-intervals
+  const decisionLevel = decisionLevelEval(mixed, multi, skuLevel.selectedK, 400, 7);
 
   // 3. Served model: all SKUs, selected k, conformal scale from the validation split.
   //    1-decimal points (~0.05" rounding) keep the lazily loaded payload small; the
@@ -51,6 +51,7 @@ function main() {
       Object.entries(fitted.byCategory).map(([c, pts]) => [c, r1(pts)])
     ),
     global: [],
+    weightScaling: skuLevel.selectedWeightScaling,
     conformalScale: skuLevel.conformal.scale,
     metrics: skuLevel,
     decisionLevel: { ...decisionLevel, foldResults: decisionLevel.foldResults },

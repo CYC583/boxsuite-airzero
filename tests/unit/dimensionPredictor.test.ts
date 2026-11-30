@@ -39,7 +39,8 @@ describe("SKU Dimension Predictor (category + weight -> L×W×H)", () => {
   it("selects k on validation and beats both naive baselines on test", () => {
     const m = evaluateDimModel(all, getCandidateCatalog({}));
     expect(m.kSearch.map((x) => x.k)).toContain(m.selectedK);
-    expect(m.testSkus).toBeGreaterThan(1000);
+    expect(m.testSkusWithStockBox).toBeGreaterThan(1000);
+    expect(m.testSkusTotal).toBeGreaterThanOrEqual(m.testSkusWithStockBox);
     expect(m.medianVolumeErrorFactor.knn).toBeLessThan(m.medianVolumeErrorFactor.categoryMedian);
     expect(m.medianVolumeErrorFactor.categoryMedian).toBeLessThan(
       m.medianVolumeErrorFactor.globalMedian
@@ -53,8 +54,8 @@ describe("SKU Dimension Predictor (category + weight -> L×W×H)", () => {
   });
 
   it("keeps most of the box-suite saving across random held-out folds", () => {
-    const d = decisionLevelEval(mixed, multi, served.metrics!.selectedK);
-    expect(d.folds).toBe(5);
+    const d = decisionLevelEval(mixed, multi, served.metrics!.selectedK, 400, 7);
+    expect(d.folds).toBe(7);
     for (const f of d.foldResults) {
       expect(f.knnPredictedDims.packedOrders).toBe(f.oracleTrueDims.packedOrders);
     }
@@ -64,7 +65,7 @@ describe("SKU Dimension Predictor (category + weight -> L×W×H)", () => {
       d.categoryMedianWasteSavingRecovered.hi - d.categoryMedianWasteSavingRecovered.lo
     );
     expect(served.decisionLevel?.knnWasteSavingRecovered).toEqual(d.knnWasteSavingRecovered);
-  }, 30000); // 5 folds × 3 suite optimizations
+  }, 60000); // 7 folds × 3 suite optimizations
 
   it("serves a model whose predictions are sane and deterministic", () => {
     expect(served.global.length).toBe(0); // rebuilt lazily in the browser

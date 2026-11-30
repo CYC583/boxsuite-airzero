@@ -13,8 +13,8 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import {
-  SignedEvidenceCertificate,
-  verifyEvidenceCertificate,
+  IntegrityChecksumRecord,
+  verifyIntegrityChecksum,
 } from "@/engine/cryptoAudit";
 
 const FoldingBox3D = dynamic(
@@ -46,7 +46,7 @@ interface TrapCalculatorCardProps {
   onExportPassport: () => void;
   onOpenPackingSlip: () => void;
   hasAuditData: boolean;
-  signedCert?: SignedEvidenceCertificate | null;
+  checksumRecord?: IntegrityChecksumRecord | null;
   onBackToStep2: () => void;
   t: Dictionary;
 }
@@ -58,7 +58,7 @@ export function TrapCalculatorCard({
   onExportPassport,
   onOpenPackingSlip,
   hasAuditData,
-  signedCert,
+  checksumRecord,
   onBackToStep2,
   t,
 }: TrapCalculatorCardProps) {
@@ -498,7 +498,7 @@ export function TrapCalculatorCard({
             </div>
 
             {/* SHA-256 integrity checksum (detects edits to an exported passport; not a signature) */}
-            {signedCert && (
+            {checksumRecord && (
               <div className="mt-3 rounded-xl border border-sage-border bg-sage-soft/50 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 text-[11px] font-semibold text-sage">
@@ -513,7 +513,7 @@ export function TrapCalculatorCard({
                     <button
                       type="button"
                       onClick={async () => {
-                        const res = await verifyEvidenceCertificate(signedCert);
+                        const res = await verifyIntegrityChecksum(checksumRecord);
                         setVerifyState(res.valid ? "verified" : "failed");
                       }}
                       className="rounded-lg border border-sage-border bg-sheet px-2 py-0.5 font-mono text-[10px] font-semibold text-sage hover:bg-sage-soft"
@@ -529,7 +529,7 @@ export function TrapCalculatorCard({
                     <button
                       type="button"
                       onClick={() => {
-                        navigator.clipboard?.writeText(signedCert.canonicalJson);
+                        navigator.clipboard?.writeText(checksumRecord.canonicalJson);
                       }}
                       className="rounded-lg border border-hairline bg-sheet px-2 py-0.5 font-mono text-[10px] font-semibold text-slate hover:bg-stone hover:text-ink"
                     >
@@ -541,17 +541,17 @@ export function TrapCalculatorCard({
                       type="button"
                       onClick={async () => {
                         const tampered = {
-                          ...signedCert,
+                          ...checksumRecord,
                           payload: {
-                            ...signedCert.payload,
+                            ...checksumRecord.payload,
                             metrics: {
-                              ...signedCert.payload.metrics,
+                              ...checksumRecord.payload.metrics,
                               co2eAvoidedMtYear:
-                                signedCert.payload.metrics.co2eAvoidedMtYear + 99.9,
+                                checksumRecord.payload.metrics.co2eAvoidedMtYear + 99.9,
                             },
                           },
                         };
-                        const res = await verifyEvidenceCertificate(tampered);
+                        const res = await verifyIntegrityChecksum(tampered);
                         setVerifyState(res.valid ? "verified" : "failed");
                       }}
                       className="rounded-lg border border-coral-border bg-sheet px-2 py-0.5 font-mono text-[10px] font-semibold text-coral hover:bg-coral-soft"
@@ -572,12 +572,12 @@ export function TrapCalculatorCard({
                 <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-slate">
                   <span>
                     {t.step3.cutLine.includes("裁切")
-                      ? `即時幾何驗證：${signedCert.payload.geometryProof.cartonsAudited} 箱 · ${signedCert.payload.geometryProof.overlaps} 穿模 · ${signedCert.payload.geometryProof.outOfBounds} 越界`
-                      : `Live Geometry Audit: ${signedCert.payload.geometryProof.cartonsAudited} cartons · ${signedCert.payload.geometryProof.overlaps} overlaps · ${signedCert.payload.geometryProof.outOfBounds} OOB`}
+                      ? `即時幾何驗證：${checksumRecord.payload.geometryProof.cartonsAudited} 箱 · ${checksumRecord.payload.geometryProof.overlaps} 穿模 · ${checksumRecord.payload.geometryProof.outOfBounds} 越界`
+                      : `Live Geometry Audit: ${checksumRecord.payload.geometryProof.cartonsAudited} cartons · ${checksumRecord.payload.geometryProof.overlaps} overlaps · ${checksumRecord.payload.geometryProof.outOfBounds} OOB`}
                   </span>
                 </div>
                 <div className="mt-1 break-all rounded-lg bg-sheet/80 px-2.5 py-1.5 font-mono text-[10px] text-slate">
-                  SHA-256: {signedCert.sha256Hex}
+                  SHA-256: {checksumRecord.sha256Hex}
                 </div>
               </div>
             )}

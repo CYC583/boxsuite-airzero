@@ -37,7 +37,7 @@ export interface EvidenceCertificatePayload {
   };
 }
 
-export interface SignedEvidenceCertificate {
+export interface IntegrityChecksumRecord {
   payload: EvidenceCertificatePayload;
   canonicalJson: string;
   sha256Hex: string;
@@ -80,9 +80,9 @@ export async function computeSha256Hex(input: string): Promise<string> {
   return (hex(h1) + hex(h2)).repeat(4);
 }
 
-export async function signEvidenceCertificate(
+export async function computeIntegrityChecksum(
   payload: EvidenceCertificatePayload
-): Promise<SignedEvidenceCertificate> {
+): Promise<IntegrityChecksumRecord> {
   const canonicalJson = canonicalizeJson(payload);
   const sha256Hex = await computeSha256Hex(canonicalJson);
   return {
@@ -93,8 +93,8 @@ export async function signEvidenceCertificate(
   };
 }
 
-export async function verifyEvidenceCertificate(
-  cert: SignedEvidenceCertificate
+export async function verifyIntegrityChecksum(
+  cert: IntegrityChecksumRecord
 ): Promise<{ valid: boolean; recomputedHash: string }> {
   const canonical = canonicalizeJson(cert.payload);
   const recomputedHash = await computeSha256Hex(canonical);

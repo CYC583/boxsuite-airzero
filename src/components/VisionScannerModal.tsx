@@ -574,7 +574,10 @@ export function VisionScannerModal({
               <div className="grid grid-cols-2 gap-2.5">
                 <label className="block">
                   <span className="font-mono text-[10px] text-steel">
-                    {isZh ? "商品高度 (cm)" : "Height (cm)"}: {heightCm} cm
+                    {isZh
+                      ? "商品高度 (cm，請手動量；照片只能量底面長寬)"
+                      : "Height (cm, measure by hand — the photo gives the footprint only)"}
+                    : {heightCm} cm
                   </span>
                   <input
                     type="range"

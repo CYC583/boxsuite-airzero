@@ -60,12 +60,12 @@ import { SolverArenaCard } from "@/components/SolverArenaCard";
 import { VisionScannerModal } from "@/components/VisionScannerModal";
 import { SpotlightTour } from "@/components/SpotlightTour";
 import {
-  signEvidenceCertificate,
-  SignedEvidenceCertificate,
+  computeIntegrityChecksum,
+  IntegrityChecksumRecord,
 } from "@/engine/cryptoAudit";
 import {
   ISTA_3A_DROP_PRESETS,
-  simulateIstaDropTest,
+  simulateDropVisualization,
 } from "@/engine/dropPhysics";
 import {
   CleaningReport,
@@ -140,7 +140,7 @@ export default function BoxSuiteStudioPage() {
   const [dropTrigger, setDropTrigger] = useState<number>(0);
   const [dropHeightIn, setDropHeightIn] = useState<number>(36);
   const [visionModalOpen, setVisionModalOpen] = useState<boolean>(false);
-  const [signedCert, setSignedCert] = useState<SignedEvidenceCertificate | null>(null);
+  const [checksumRecord, setChecksumRecord] = useState<IntegrityChecksumRecord | null>(null);
   const [animSeed, setAnimSeed] = useState<number>(1);
   const [visibleStep, setVisibleStep] = useState<number>(99);
   const [highlightedIndex, setHighlightedIndex] = useState<number | null>(null);
@@ -567,7 +567,7 @@ export default function BoxSuiteStudioPage() {
 
   useEffect(() => {
     if (!optOutput || !impact) {
-      setSignedCert(null);
+      setChecksumRecord(null);
       return;
     }
     let cancelled = false;
@@ -595,7 +595,7 @@ export default function BoxSuiteStudioPage() {
       unsupportedItems += check.supportErrors.length;
     }
 
-    signEvidenceCertificate({
+    computeIntegrityChecksum({
       schemaVersion: "boxsuite-ppwr-evidence-v2",
       generatedAtIso: new Date().toISOString().slice(0, 16) + ":00Z",
       datasetSource: datasetLabel,
@@ -627,7 +627,7 @@ export default function BoxSuiteStudioPage() {
         annualCostSavedUsd: impact.totalSavedUsd,
       },
     }).then((cert) => {
-      if (!cancelled) setSignedCert(cert);
+      if (!cancelled) setChecksumRecord(cert);
     });
     return () => {
       cancelled = true;
@@ -641,12 +641,12 @@ export default function BoxSuiteStudioPage() {
       generatedAt: new Date().toISOString(),
       dataset: datasetLabel,
       annualizedOrderVolume: annualVolume,
-      cryptographicEvidenceGate: signedCert
+      integrityChecksum: checksumRecord
         ? {
             algorithm: "SHA-256",
-            sha256Hex: signedCert.sha256Hex,
-            fingerprint: signedCert.shortFingerprint,
-            payload: signedCert.payload,
+            sha256Hex: checksumRecord.sha256Hex,
+            fingerprint: checksumRecord.shortFingerprint,
+            payload: checksumRecord.payload,
           }
         : null,
       auditSummary: {
@@ -703,11 +703,11 @@ export default function BoxSuiteStudioPage() {
       return null;
     }
     return {
-      baseDrop: simulateIstaDropTest(heroComparison.baselineCarton, {
+      baseDrop: simulateDropVisualization(heroComparison.baselineCarton, {
         dropHeightIn,
         airPillowsActive: showVoidFill,
       }),
-      optDrop: simulateIstaDropTest(heroComparison.optimizedCarton, {
+      optDrop: simulateDropVisualization(heroComparison.optimizedCarton, {
         dropHeightIn,
         airPillowsActive: showVoidFill,
       }),
@@ -1691,7 +1691,7 @@ export default function BoxSuiteStudioPage() {
               onExportPassport={handleExportPassportJson}
               onOpenPackingSlip={() => setSlipModalOpen(true)}
               hasAuditData={Boolean(optOutput && impact)}
-              signedCert={signedCert}
+              checksumRecord={checksumRecord}
               onBackToStep2={() => setActiveTab("step2")}
               t={t}
             />

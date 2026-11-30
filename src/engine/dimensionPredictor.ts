@@ -27,6 +27,8 @@ export interface DimModel {
   byCategory: Record<string, ModelPoint[]>;
   /** Category-agnostic fallback pool (same layout) */
   global: ModelPoint[];
+  /** Rescale neighbours by the cube root of the weight ratio (chosen on validation) */
+  weightScaling?: boolean;
   /** Split-conformal multiplier on median dims for ≈(1 − alpha) coverage */
   conformalScale?: number;
   metrics?: DimModelMetrics;
@@ -45,23 +47,31 @@ type ModelKey = "globalMedian" | "categoryMedian" | "knn" | "knnConformal";
 export interface DimModelMetrics {
   trainSkus: number;
   validationSkus: number;
-  testSkus: number;
+  /** All held-out test SKUs */
+  testSkusTotal: number;
+  /** Test SKUs that fit some stock box (the box-choice metrics use these) */
+  testSkusWithStockBox: number;
   categories: number;
-  /** k chosen by median volume error on the validation split (test never consulted) */
+  /** k and weight scaling chosen by median volume error on validation (test never consulted) */
   selectedK: number;
-  kSearch: Array<{ k: number; validationVolumeErrorFactor: number }>;
+  selectedWeightScaling: boolean;
+  kSearch: Array<{ k: number; weightScaling: boolean; validationVolumeErrorFactor: number }>;
   conformal: {
     alpha: number;
     scale: number;
-    /** Share of test SKUs whose real dims fit inside the conformal prediction */
+    /** Share of all test SKUs whose real dims fit inside the conformal prediction */
     testCoverage: number;
+    /** Marginal coverage only: spread across categories with >= 30 test SKUs */
+    perCategory: { categories: number; minCoverage: number; maxCoverage: number };
   };
   /** exp(median |log(predVol / trueVol)|), e.g. 1.45 = typically within ×1.45 */
   medianVolumeErrorFactor: Record<ModelKey, number>;
   /** Share of test SKUs whose predicted dims pick the same smallest-fitting stock box */
   sameBoxRate: Record<ModelKey, number>;
-  /** Share of test SKUs where the predicted box is too small for the real item */
+  /** Share of test SKUs where a stock box was chosen but is too small for the real item */
   undersizeRate: Record<ModelKey, number>;
+  /** Share of test SKUs where the prediction is larger than every stock box */
+  noBoxRate: Record<ModelKey, number>;
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -170,7 +180,7 @@ export function predictDims(
   const nb = nearest(usedFallback ? globalPool(model) : pool, lw, model.k);
   const axes: number[][] = [[], [], []];
   for (const [nlw, a, b, c] of nb) {
-    const scale = Math.exp((lw - nlw) / 3);
+    const scale = model.weightScaling === false ? 1 : Math.exp((lw - nlw) / 3);
     axes[0].push(a * scale);
     axes[1].push(b * scale);
     axes[2].push(c * scale);
@@ -231,7 +241,7 @@ export function conformalScale(
 export function evaluateDimModel(
   labelled: Array<{ sku: string; row: DimRow }>,
   boxes: BoxSpec[],
-  kGrid: number[] = [5, 9, 15, 25],
+  kGrid: number[] = [5, 9, 15, 25, 40, 60],
   alpha = 0.1
 ): DimModelMetrics {
   const testRows = labelled.filter((r) => isTestSku(r.sku)).map((r) => r.row);
@@ -244,24 +254,36 @@ export function evaluateDimModel(
   const volErrFactor = (pairs: Array<[number, number]>) =>
     Math.round(Math.exp(med(pairs.map(([p, t]) => Math.abs(Math.log(p / t))))) * 100) / 100;
 
-  // 1. Hyper-parameter search on validation only
-  const kSearch = kGrid.map((k) => {
-    const m = fitDimModel(fitRows, k);
-    const pairs = valRows.map(([cat, wt, a, b, c]): [number, number] => {
-      const d = predictDims(m, cat, wt, "median").dims;
-      return [d.l * d.w * d.h, a * b * c];
-    });
-    return { k, validationVolumeErrorFactor: volErrFactor(pairs) };
-  });
-  const selectedK = kSearch.reduce((best, x) =>
-    x.validationVolumeErrorFactor < best.validationVolumeErrorFactor ? x : best
-  ).k;
+  // 1. Hyper-parameter search (k × weight-scaling ablation) on validation only
+  const kSearch = kGrid.flatMap((k) =>
+    [true, false].map((weightScaling) => {
+      const m: DimModel = { ...fitDimModel(fitRows, k), weightScaling };
+      const pairs = valRows.map(([cat, wt, a, b, c]): [number, number] => {
+        const d = predictDims(m, cat, wt, "median").dims;
+        return [d.l * d.w * d.h, a * b * c];
+      });
+      return { k, weightScaling, validationVolumeErrorFactor: volErrFactor(pairs) };
+    })
+  );
+  const best = kSearch.reduce((b, x) =>
+    x.validationVolumeErrorFactor < b.validationVolumeErrorFactor ? x : b
+  );
+  const selectedK = best.k;
+  const selectedWeightScaling = best.weightScaling;
 
   // 2. Conformal scale calibrated on validation with a model that never saw it
-  const scale = conformalScale(fitDimModel(fitRows, selectedK), valRows, alpha);
+  const scale = conformalScale(
+    { ...fitDimModel(fitRows, selectedK), weightScaling: selectedWeightScaling },
+    valRows,
+    alpha
+  );
 
   // 3. Final model on all training SKUs, scored once on test
-  const model: DimModel = { ...fitDimModel(trainRows, selectedK), conformalScale: scale };
+  const model: DimModel = {
+    ...fitDimModel(trainRows, selectedK),
+    weightScaling: selectedWeightScaling,
+    conformalScale: scale,
+  };
   const medDims = (rs: DimRow[]) =>
     [0, 1, 2].map((i) => med(rs.map((r) => rowDim(r, i)))) as [number, number, number];
   const globalMed = medDims(trainRows);
@@ -280,13 +302,19 @@ export function evaluateDimModel(
   };
   const same = zero();
   const under = zero();
+  const noBox = zero();
   let covered = 0;
   let n = 0;
+  const catCover: Record<string, [number, number]> = {};
 
   for (const [cat, wt, a, b, c] of testRows) {
     const truth: [number, number, number] = [a, b, c];
     const conf = predictDims(model, cat, wt, "conformal").dims;
-    if (a <= conf.l && b <= conf.w && c <= conf.h) covered++;
+    const isCovered = a <= conf.l && b <= conf.w && c <= conf.h;
+    if (isCovered) covered++;
+    const cc = (catCover[cat] ??= [0, 0]);
+    cc[0] += isCovered ? 1 : 0;
+    cc[1] += 1;
     const trueBox = smallestFittingBox({ l: a, w: b, h: c }, boxes);
     if (!trueBox) continue; // larger than every stock box: not a box-choice decision
     n++;
@@ -302,28 +330,41 @@ export function evaluateDimModel(
       volPairs[key].push([p[0] * p[1] * p[2], a * b * c]);
       const box = smallestFittingBox({ l: p[0], w: p[1], h: p[2] }, boxes);
       if (box?.id === trueBox.id) same[key]++;
-      if (!fits(truth, box)) under[key]++;
+      if (!box) noBox[key]++;
+      else if (!fits(truth, box)) under[key]++;
     }
   }
 
   const rate = (x: number) => Math.round((x / Math.max(1, n)) * 1000) / 1000;
   const mapKeys = (f: (k: ModelKey) => number) =>
     Object.fromEntries(keys.map((k) => [k, f(k)])) as Record<ModelKey, number>;
+  const r3 = (x: number) => Math.round(x * 1000) / 1000;
+  const bigCats = Object.values(catCover)
+    .filter(([, total]) => total >= 30)
+    .map(([hit, total]) => hit / total);
   return {
     trainSkus: trainRows.length,
     validationSkus: valRows.length,
-    testSkus: n,
+    testSkusTotal: testRows.length,
+    testSkusWithStockBox: n,
     categories: Object.keys(model.byCategory).length,
     selectedK,
+    selectedWeightScaling,
     kSearch,
     conformal: {
       alpha,
       scale,
-      testCoverage: Math.round((covered / Math.max(1, testRows.length)) * 1000) / 1000,
+      testCoverage: r3(covered / Math.max(1, testRows.length)),
+      perCategory: {
+        categories: bigCats.length,
+        minCoverage: r3(bigCats.length ? Math.min(...bigCats) : 0),
+        maxCoverage: r3(bigCats.length ? Math.max(...bigCats) : 0),
+      },
     },
     medianVolumeErrorFactor: mapKeys((k) => volErrFactor(volPairs[k])),
     sameBoxRate: mapKeys((k) => rate(same[k])),
     undersizeRate: mapKeys((k) => rate(under[k])),
+    noBoxRate: mapKeys((k) => rate(noBox[k])),
   };
 }
 

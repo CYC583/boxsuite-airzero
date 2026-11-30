@@ -385,7 +385,7 @@ function DimModelCard({ isZh }: { isZh: boolean }) {
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-hairline text-[11px] text-steel">
-                    <th className="py-2 pr-3 font-medium">{isZh ? `模型（測試 ${m.testSkus.toLocaleString()} SKU）` : `Model (${m.testSkus.toLocaleString()} test SKUs)`}</th>
+                    <th className="py-2 pr-3 font-medium">{isZh ? `模型（測試 ${m.testSkusWithStockBox.toLocaleString()} SKU）` : `Model (${m.testSkusWithStockBox.toLocaleString()} test SKUs)`}</th>
                     <th className="py-2 pr-3 font-medium">{isZh ? "體積誤差中位數" : "Median volume error"}</th>
                     <th className="py-2 pr-3 font-medium">{isZh ? "選到同一個箱" : "Same box chosen"}</th>
                     <th className="py-2 font-medium">{isZh ? "箱子太小" : "Box too small"}</th>
@@ -404,16 +404,16 @@ function DimModelCard({ isZh }: { isZh: boolean }) {
               </table>
               <p className="mt-2 text-[11px] leading-relaxed text-steel">
                 {isZh
-                  ? `k 由獨立驗證集（${m.validationSkus.toLocaleString()} SKU）選出，測試集只在最後評一次。Olist 尺寸是賣家申報的包裝尺寸。`
-                  : `k was chosen on a separate validation split (${m.validationSkus.toLocaleString()} SKUs); test SKUs were scored once. Olist dims are seller-declared package dims.`}
+                  ? `k（5–60）與「依重量立方根縮放」是否開啟，都在獨立驗證集（${m.validationSkus.toLocaleString()} SKU）上選出；測試集 ${m.testSkusTotal.toLocaleString()} SKU 只評一次，其中 ${m.testSkusWithStockBox.toLocaleString()} 個有庫存箱裝得下。Olist 尺寸是賣家申報的包裝尺寸。`
+                  : `k (5–60) and cube-root weight scaling on/off were chosen on a separate validation split (${m.validationSkus.toLocaleString()} SKUs); the ${m.testSkusTotal.toLocaleString()} test SKUs were scored once (${m.testSkusWithStockBox.toLocaleString()} fit some stock box). Olist dims are seller-declared package dims.`}
               </p>
               <div className="mt-3 rounded-xl border border-hairline-strong bg-sheet p-3 text-[11px] leading-relaxed text-ink">
                 <span className="font-semibold">
                   {isZh ? "分割式 Conformal 校準（誠實的負面結果）：" : "Split-conformal calibration (an honest negative result): "}
                 </span>
                 {isZh
-                  ? `要讓 ${Math.round((1 - m.conformal.alpha) * 100)}% 的真實商品裝得進預估尺寸，每邊需放大 ×${m.conformal.scale.toFixed(2)}（測試集實際覆蓋率 ${pct(m.conformal.testCoverage)}）。光靠類別＋重量無法保證單件裝得下，所以 BoxSuite 只用預估值規劃箱組，並提醒打包前實測。`
-                  : `Guaranteeing that ${Math.round((1 - m.conformal.alpha) * 100)}% of real items fit inside the estimate needs every side scaled ×${m.conformal.scale.toFixed(2)} (observed test coverage ${pct(m.conformal.testCoverage)}). Category + weight alone cannot guarantee a single item fits, so BoxSuite uses estimates only to plan the box set and asks you to measure before packing.`}
+                  ? `要讓 ${Math.round((1 - m.conformal.alpha) * 100)}% 的真實商品裝得進預估尺寸，每邊需放大 ×${m.conformal.scale.toFixed(2)}（測試集覆蓋率 ${pct(m.conformal.testCoverage)}；${m.conformal.perCategory.categories} 個主要類別介於 ${pct(m.conformal.perCategory.minCoverage)}–${pct(m.conformal.perCategory.maxCoverage)}）。放大後有 ${pct(m.noBoxRate.knnConformal)} 的商品超過所有庫存箱。光靠類別＋重量無法保證單件裝得下，所以 BoxSuite 只用預估值規劃箱組，並提醒打包前實測。`
+                  : `Guaranteeing that ${Math.round((1 - m.conformal.alpha) * 100)}% of real items fit inside the estimate needs every side scaled ×${m.conformal.scale.toFixed(2)} (test coverage ${pct(m.conformal.testCoverage)}; ${pct(m.conformal.perCategory.minCoverage)}–${pct(m.conformal.perCategory.maxCoverage)} across ${m.conformal.perCategory.categories} large categories), and ${pct(m.noBoxRate.knnConformal)} of scaled estimates then exceed every stock box. Category + weight alone cannot guarantee a single item fits, so BoxSuite uses estimates only to plan the box set and asks you to measure before packing.`}
               </div>
             </div>
             {d && (

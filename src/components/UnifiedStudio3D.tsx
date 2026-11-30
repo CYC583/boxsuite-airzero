@@ -15,7 +15,7 @@ import { PackedCarton, PlacedItem } from "@/engine/types";
 import { STUDIO_ITEM_PALETTE } from "@/components/studioPalette";
 import {
   computeCenterOfGravity,
-  simulateIstaDropTest,
+  simulateDropVisualization,
   DropTestResult,
   CenterOfGravityReport,
 } from "@/engine/dropPhysics";
@@ -652,7 +652,7 @@ function SingleCartonAssembly({
   const cog = useMemo(() => computeCenterOfGravity(carton), [carton]);
   const dropSim = useMemo(
     () =>
-      simulateIstaDropTest(carton, {
+      simulateDropVisualization(carton, {
         dropHeightIn,
         airPillowsActive: showVoidFill,
       }),
