@@ -70,7 +70,7 @@ test.describe("BoxSuite V4 Full Button, Workflow & Responsive Audit", () => {
       page.getByText(/3D Fold Preview/i)
     ).toBeVisible();
     await expect(
-      page.getByText(/SHA-256 Tamper-Evident Certificate/i)
+      page.getByText(/SHA-256 Integrity Checksum/i)
     ).toBeVisible();
     await page.getByRole("button", { name: /Verify Integrity/i }).click();
     await expect(page.getByText(/HASH VERIFIED/i)).toBeVisible();
