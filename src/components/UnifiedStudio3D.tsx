@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useMemo, useRef } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
+import React, { useEffect, useMemo, useRef } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   OrbitControls,
   Edges,
@@ -151,12 +151,11 @@ function CadDimensionRulers({
       />
       {/* Compact Dimension Readout at Right Corner */}
       <Html
-        position={[l / 2 + pad + 0.5, h / 2, w / 2]}
+        position={[l / 2 + pad + 0.45, h / 2, w / 2]}
         center
-        distanceFactor={19}
         style={{ pointerEvents: "none" }}
       >
-        <div className="rounded bg-sheet/90 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate shadow-xs">
+        <div className="whitespace-nowrap rounded border border-hairline/80 bg-sheet/92 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate shadow-xs">
           {l}×{w}×{h}&quot;
         </div>
       </Html>
@@ -551,37 +550,36 @@ function SingleCartonAssembly({
 
       {/* Floating Floor Callout Pill */}
       <Html
-        position={[0, -1.2, w / 2 + 2.2]}
+        position={[0, -0.65, w / 2 + 1.35]}
         center
-        distanceFactor={18}
         style={{ pointerEvents: "none" }}
       >
-        <div className="whitespace-nowrap rounded-full border border-hairline bg-sheet/95 px-3 py-1 font-mono text-[11px] font-semibold shadow-sm backdrop-blur-xs">
+        <div className="whitespace-nowrap rounded-full border border-hairline bg-sheet/95 px-2.5 py-0.5 font-mono text-[10px] font-semibold shadow-sm backdrop-blur-xs">
           <span
             className={variant === "baseline" ? "text-coral" : "text-sage"}
           >
             {variant === "baseline"
               ? isZh
-                ? "原本公版箱"
-                : "CURRENT BOX"
+                ? "公版箱"
+                : "CURRENT"
               : isZh
-                ? "BoxSuite 最佳化"
-                : "BOXSUITE FIT"}
+                ? "最佳化"
+                : "BOXSUITE"}
           </span>
-          <span className="mx-1.5 text-hairline-strong">|</span>
+          <span className="mx-1 text-hairline-strong">|</span>
           <span className="text-ink">
             {(carton.voidFill.emptySpaceRatio * 100).toFixed(0)}%{" "}
             {isZh ? "空氣" : "air"}
           </span>
           {showVoidFill && (
             <>
-              <span className="mx-1.5 text-hairline-strong">|</span>
+              <span className="mx-1 text-hairline-strong">|</span>
               <span className="text-cobalt">
-                {pillows.length} {isZh ? "顆氣泡袋" : "pillows"}
+                {pillows.length} {isZh ? "顆" : "pillows"}
               </span>
             </>
           )}
-          <span className="mx-1.5 text-hairline-strong">|</span>
+          <span className="mx-1 text-hairline-strong">|</span>
           <span className="text-ink">
             ${carton.carrier.totalShippingUsd.toFixed(2)}
           </span>
@@ -589,6 +587,26 @@ function SingleCartonAssembly({
       </Html>
     </group>
   );
+}
+
+function ResponsiveStudioCamera({ totalSpanX }: { totalSpanX: number }) {
+  const { camera, size } = useThree();
+
+  useEffect(() => {
+    const aspect = Math.max(0.55, size.width / Math.max(1, size.height));
+    const vFovRad = (34 * Math.PI) / 180;
+    const hFovHalfTan = Math.tan(vFovRad / 2) * aspect;
+    // Ensure both cartons + dimension rulers fit comfortably across narrow & wide viewports
+    const neededZ = (totalSpanX * 0.7) / hFovHalfTan;
+    const targetZ = Math.max(21.5, Math.min(36, neededZ));
+    const targetY = targetZ * 0.44;
+
+    camera.position.set(0, targetY, targetZ);
+    camera.lookAt(0, 1.8, 0);
+    camera.updateProjectionMatrix();
+  }, [camera, size.width, size.height, totalSpanX]);
+
+  return null;
 }
 
 export function UnifiedStudio3D(props: UnifiedStudio3DProps) {
@@ -601,23 +619,25 @@ export function UnifiedStudio3D(props: UnifiedStudio3DProps) {
     props.optimizedCarton.effectiveInnerDims.l,
     12
   );
-  const scale = 6.0 / maxDim;
+  const scale = 5.6 / maxDim;
   const baseHalfL = (props.baselineCarton.effectiveInnerDims.l * scale) / 2;
   const optHalfL = (props.optimizedCarton.effectiveInnerDims.l * scale) / 2;
-  const gap = 3.0;
+  const gap = 2.8;
   const leftX = -(baseHalfL + gap / 2);
   const rightX = optHalfL + gap / 2;
+  const totalSpanX = baseHalfL * 2 + optHalfL * 2 + gap;
 
   return (
     <div className="h-full w-full">
       <Canvas
         shadows
-        camera={{ position: [0, 8.8, 18.0], fov: 34 }}
+        camera={{ position: [0, 10.0, 23.0], fov: 34 }}
         dpr={[1, 2]}
         gl={{ antialias: true, alpha: false }}
       >
+        <ResponsiveStudioCamera totalSpanX={totalSpanX} />
         <color attach="background" args={["#EEF1F5"]} />
-        <fog attach="fog" args={["#EEF1F5", 28, 52]} />
+        <fog attach="fog" args={["#EEF1F5", 40, 74]} />
         <ambientLight intensity={0.62} />
         <directionalLight
           position={[12, 18, 12]}
@@ -668,10 +688,10 @@ export function UnifiedStudio3D(props: UnifiedStudio3DProps) {
 
         <OrbitControls
           enablePan={false}
-          minDistance={9}
-          maxDistance={32}
+          minDistance={10}
+          maxDistance={46}
           maxPolarAngle={Math.PI / 2 - 0.05}
-          target={[0, 2.2, 0]}
+          target={[0, 1.8, 0]}
         />
       </Canvas>
     </div>

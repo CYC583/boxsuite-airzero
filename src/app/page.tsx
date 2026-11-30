@@ -582,19 +582,19 @@ export default function BoxSuiteStudioPage() {
               )}
 
             {/* TOP-LEFT: Editorial Story Floating Card */}
-            <div className="pointer-events-none absolute top-4 left-4 right-4 z-10 flex flex-col justify-between gap-3 sm:top-6 sm:left-6 sm:right-6 md:flex-row md:items-start">
-              <div className="pointer-events-auto max-w-md rounded-2xl border border-white/80 bg-sheet/88 p-5 shadow-[0_10px_34px_rgba(15,23,42,0.08)] backdrop-blur-md">
-                <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">
+            <div className="pointer-events-none absolute top-3 left-3 right-3 z-10 flex flex-col justify-between gap-2.5 sm:top-5 sm:left-5 sm:right-5 md:flex-row md:items-start">
+              <div className="pointer-events-auto max-w-md rounded-2xl border border-white/80 bg-sheet/88 p-3.5 shadow-[0_10px_34px_rgba(15,23,42,0.08)] backdrop-blur-md sm:p-4.5">
+                <h1 className="text-lg font-bold tracking-tight text-ink sm:text-2xl">
                   {isZh
                     ? `你正在花錢寄送 ${baseAirPct}% 的空氣。`
                     : `You are paying to ship ${baseAirPct}% air.`}
                 </h1>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate">
+                <p className="mt-1 hidden text-xs leading-relaxed text-slate lg:block">
                   {t.step1.subhead}
                 </p>
 
                 {/* Live Delta Pill Row */}
-                <div className="mt-3.5 flex flex-wrap items-center gap-2 font-mono text-[11px]">
+                <div className="mt-2.5 flex flex-wrap items-center gap-1.5 font-mono text-[11px] sm:mt-3 sm:gap-2">
                   <span className="rounded-full border border-sage-border bg-sage-soft px-2.5 py-1 font-semibold text-sage tabular-nums">
                     {baseAirPct}% → {optAirPct}% {isZh ? "空箱率" : "air"}
                   </span>
