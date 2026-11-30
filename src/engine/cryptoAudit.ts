@@ -12,9 +12,11 @@ export interface EvidenceCertificatePayload {
   datasetSource: string;
   solverSeed: number;
   geometryProof: {
+    cartonsAudited: number;
     allValid: boolean;
     overlaps: number;
     outOfBounds: number;
+    unsupportedItems: number;
     baseSupportMinPct: number;
   };
   regulation: {

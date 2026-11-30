@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Camera,
   CheckCircle2,
@@ -8,6 +8,7 @@ import {
   Plus,
   RotateCcw,
   Upload,
+  Video,
   X,
 } from "lucide-react";
 import {
@@ -58,6 +59,8 @@ export function VisionScannerModal({
   const [weightLb, setWeightLb] = useState<number>(1.4);
   const [skuName, setSkuName] = useState<string>("CV-SCANNED-ITEM");
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [webcamActive, setWebcamActive] = useState<boolean>(false);
+  const [webcamError, setWebcamError] = useState<string | null>(null);
   const [dragging, setDragging] = useState<{
     group: "a4" | "obj";
     index: number;
@@ -65,6 +68,66 @@ export function VisionScannerModal({
 
   const svgRef = useRef<SVGSVGElement | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
+  const stopWebcam = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((tr) => tr.stop());
+      streamRef.current = null;
+    }
+    setWebcamActive(false);
+  };
+
+  useEffect(() => {
+    if (!open) stopWebcam();
+    return () => stopWebcam();
+  }, [open]);
+
+  const startWebcam = async () => {
+    setWebcamError(null);
+    if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+      setWebcamError(
+        isZh
+          ? "此瀏覽器環境不支援鏡頭擷取，請使用「上傳實拍照」。"
+          : "Webcam unavailable in this browser; use Upload Photo instead."
+      );
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false,
+      });
+      streamRef.current = stream;
+      setWebcamActive(true);
+      requestAnimationFrame(() => {
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          videoRef.current.play().catch(() => {});
+        }
+      });
+    } catch {
+      setWebcamError(
+        isZh
+          ? "無法開啟鏡頭（請確認權限），可改用「上傳實拍照」。"
+          : "Camera permission denied or no camera found; use Upload Photo."
+      );
+    }
+  };
+
+  const snapWebcamFrame = () => {
+    const vid = videoRef.current;
+    if (!vid || vid.videoWidth === 0) return;
+    const canvas = document.createElement("canvas");
+    canvas.width = vid.videoWidth;
+    canvas.height = vid.videoHeight;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.drawImage(vid, 0, 0, canvas.width, canvas.height);
+    setPhotoUrl(canvas.toDataURL("image/jpeg", 0.9));
+    stopWebcam();
+  };
 
   const measurement = useMemo(() => {
     try {
@@ -189,6 +252,26 @@ export function VisionScannerModal({
                 />
                 <button
                   type="button"
+                  onClick={() => (webcamActive ? stopWebcam() : startWebcam())}
+                  className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-medium ${
+                    webcamActive
+                      ? "border-coral-border bg-coral-soft text-coral"
+                      : "border-hairline bg-sheet text-ink hover:bg-stone"
+                  }`}
+                >
+                  <Video className="h-3 w-3 text-cobalt" />
+                  <span>
+                    {webcamActive
+                      ? isZh
+                        ? "關閉鏡頭"
+                        : "Stop Cam"
+                      : isZh
+                        ? "開啟鏡頭"
+                        : "Webcam"}
+                  </span>
+                </button>
+                <button
+                  type="button"
                   onClick={() => fileRef.current?.click()}
                   className="inline-flex items-center gap-1 rounded-lg border border-hairline bg-sheet px-2.5 py-1 text-[11px] font-medium text-ink hover:bg-stone"
                 >
@@ -198,6 +281,8 @@ export function VisionScannerModal({
                 <button
                   type="button"
                   onClick={() => {
+                    stopWebcam();
+                    setWebcamError(null);
                     setPhotoUrl(null);
                     setA4Corners(DEFAULT_A4_CORNERS);
                     setObjCorners(DEFAULT_OBJ_CORNERS);
@@ -209,6 +294,37 @@ export function VisionScannerModal({
                 </button>
               </div>
             </div>
+
+            {webcamError && (
+              <div className="rounded-lg border border-coral-border bg-coral-soft px-3 py-1.5 text-[11px] text-coral">
+                {webcamError}
+              </div>
+            )}
+
+            {webcamActive && (
+              <div className="relative overflow-hidden rounded-xl border border-cobalt-border bg-ink">
+                <video
+                  ref={videoRef}
+                  playsInline
+                  muted
+                  className="h-[240px] w-full object-cover"
+                />
+                <div className="absolute right-3 bottom-3 left-3 flex items-center justify-between">
+                  <span className="rounded-md bg-ink/75 px-2 py-1 font-mono text-[10px] text-white">
+                    {isZh
+                      ? "將商品放於 A4 紙上後點擊擷取"
+                      : "Place object on A4 sheet & snap frame"}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={snapWebcamFrame}
+                    className="rounded-lg bg-cobalt px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-cobalt-hover"
+                  >
+                    {isZh ? "擷取量測畫面" : "Snap Frame"}
+                  </button>
+                </div>
+              </div>
+            )}
 
             <div className="overflow-hidden rounded-xl border border-hairline bg-[#DCE3EC] select-none">
               <svg

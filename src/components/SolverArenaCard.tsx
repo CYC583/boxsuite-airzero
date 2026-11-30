@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   ResponsiveContainer,
   LineChart,
@@ -31,16 +31,30 @@ export function SolverArenaCard({
   const [raceRunId, setRaceRunId] = useState(1);
   const [visibleIter, setVisibleIter] = useState(64);
   const [isRacing, setIsRacing] = useState(false);
+  const [arena, setArena] = useState<SolverArenaResult | null>(null);
 
-  const arena: SolverArenaResult | null = useMemo(() => {
-    if (orders.length === 0) return null;
-    return runSolverArena({
-      orders,
-      targetK,
-      options,
-      seed: 20261221 + (raceRunId - 1) * 17,
-      iterations: 64,
-    });
+  // Run non-blocking via macrotask scheduling so switching K or opening Step 2 never blocks first paint
+  useEffect(() => {
+    if (orders.length === 0) {
+      setArena(null);
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      if (cancelled) return;
+      const res = runSolverArena({
+        orders,
+        targetK,
+        options,
+        seed: 20261221 + (raceRunId - 1) * 17,
+        iterations: 64,
+      });
+      if (!cancelled) setArena(res);
+    }, 0);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [orders, targetK, options, raceRunId]);
 
   useEffect(() => {
@@ -82,6 +96,11 @@ export function SolverArenaCard({
                 {isZh
                   ? `擊敗 Greedy -${Math.max(0, arena.saVsGreedySavingsPct)}%`
                   : `Beats Greedy -${Math.max(0, arena.saVsGreedySavingsPct)}%`}
+              </span>
+              <span className="rounded-full border border-hairline bg-stone px-2 py-0.5 font-mono text-[10px] text-slate">
+                {isZh
+                  ? `${arena.ordersEvaluated} 單即時競速子集`
+                  : `${arena.ordersEvaluated}-order live race slice`}
               </span>
             </div>
             <p className="mt-0.5 text-xs text-slate">

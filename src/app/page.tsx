@@ -513,15 +513,41 @@ export default function BoxSuiteStudioPage() {
       return;
     }
     let cancelled = false;
+
+    // Run real independent geometric verification over live packed cartons (zero hardcoded proofs)
+    let cartonsAudited = 0;
+    let overlaps = 0;
+    let outOfBounds = 0;
+    let unsupportedItems = 0;
+    let allValid = true;
+
+    const cartonsToAudit = optOutput.sampleResultsOptimized.flatMap((r) =>
+      r.success ? r.cartons : []
+    );
+    if (heroComparison.optimizedCarton) {
+      cartonsToAudit.push(heroComparison.optimizedCarton);
+    }
+
+    for (const c of cartonsToAudit) {
+      cartonsAudited++;
+      const check = verifyCartonGeometry(c);
+      if (!check.valid) allValid = false;
+      overlaps += check.overlapErrors.length;
+      outOfBounds += check.outOfBoundsErrors.length;
+      unsupportedItems += check.supportErrors.length;
+    }
+
     signEvidenceCertificate({
       schemaVersion: "boxsuite-ppwr-evidence-v2",
       generatedAtIso: new Date().toISOString().slice(0, 16) + ":00Z",
       datasetSource: datasetLabel,
       solverSeed: optOutput.telemetry.seed,
       geometryProof: {
-        allValid: true,
-        overlaps: 0,
-        outOfBounds: 0,
+        cartonsAudited,
+        allValid,
+        overlaps,
+        outOfBounds,
+        unsupportedItems,
         baseSupportMinPct: 60,
       },
       regulation: {
@@ -548,7 +574,7 @@ export default function BoxSuiteStudioPage() {
     return () => {
       cancelled = true;
     };
-  }, [optOutput, impact, datasetLabel]);
+  }, [optOutput, impact, datasetLabel, heroComparison.optimizedCarton]);
 
   const handleExportPassportJson = () => {
     if (!optOutput || !impact) return;
@@ -814,6 +840,11 @@ export default function BoxSuiteStudioPage() {
 
                 <button
                   type="button"
+                  title={
+                    isZh
+                      ? "簡化 ISTA-3A 90cm 空腔衝擊物理模型（牆面反彈動量；非 FEA 紙板壓潰）"
+                      : "Simplified ISTA-3A 36\" Cavity Impulse Model (wall restitution; not FEA crush)"
+                  }
                   onClick={() => {
                     setFlapsOpen(false);
                     setDropTrigger((d) => d + 1);
@@ -826,6 +857,7 @@ export default function BoxSuiteStudioPage() {
 
                 <button
                   type="button"
+                  title={isZh ? "顯示 3D 質心偏移與 BCT 承壓" : "3D Center of Gravity & BCT Stress"}
                   aria-label={isZh ? "重心熱圖 (CoG)" : "Center of Gravity (CoG)"}
                   onClick={() => setShowCogStress((v) => !v)}
                   className={`flex min-h-[36px] items-center gap-1.5 rounded-xl px-2.5 text-xs font-medium transition-colors ${
@@ -842,6 +874,7 @@ export default function BoxSuiteStudioPage() {
 
                 <button
                   type="button"
+                  title={isZh ? "零 API 電腦視覺：A4 紙單應性量測" : "Zero-API A4 Projective Homography Scanner"}
                   aria-label={isZh ? "視覺掃描 A4" : "Scan A4 Vision"}
                   onClick={() => setVisionModalOpen(true)}
                   className="flex min-h-[36px] items-center gap-1.5 rounded-xl border border-cobalt-border bg-cobalt-soft/70 px-2.5 text-xs font-semibold text-cobalt transition-colors hover:bg-cobalt-soft"

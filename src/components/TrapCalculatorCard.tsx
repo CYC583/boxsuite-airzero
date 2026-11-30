@@ -554,7 +554,14 @@ export function TrapCalculatorCard({
                       : "✗ TAMPER DETECTED! SHA-256 digest mismatch — certificate rejected."}
                   </div>
                 )}
-                <div className="mt-1.5 break-all rounded-lg bg-sheet/80 px-2.5 py-1.5 font-mono text-[10px] text-slate">
+                <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-slate">
+                  <span>
+                    {t.step3.cutLine.includes("裁切")
+                      ? `即時幾何驗證：${signedCert.payload.geometryProof.cartonsAudited} 箱 · ${signedCert.payload.geometryProof.overlaps} 穿模 · ${signedCert.payload.geometryProof.outOfBounds} 越界`
+                      : `Live Geometry Audit: ${signedCert.payload.geometryProof.cartonsAudited} cartons · ${signedCert.payload.geometryProof.overlaps} overlaps · ${signedCert.payload.geometryProof.outOfBounds} OOB`}
+                  </span>
+                </div>
+                <div className="mt-1 break-all rounded-lg bg-sheet/80 px-2.5 py-1.5 font-mono text-[10px] text-slate">
                   SHA-256: {signedCert.sha256Hex}
                 </div>
               </div>

@@ -146,9 +146,11 @@ describe("Breakthrough 4: SHA-256 Tamper-Evident Evidence Gate", () => {
       datasetSource: "Kaggle Olist 10,000 Real Orders",
       solverSeed: 20261221,
       geometryProof: {
+        cartonsAudited: 250,
         allValid: true,
         overlaps: 0,
         outOfBounds: 0,
+        unsupportedItems: 0,
         baseSupportMinPct: 60,
       },
       regulation: {

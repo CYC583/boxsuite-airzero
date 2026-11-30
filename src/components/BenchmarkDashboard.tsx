@@ -278,8 +278,8 @@ export function BenchmarkDashboard({
               </div>
               <div className="mt-0.5 text-xs text-slate">
                 {isZh
-                  ? `計入 ${kCount} 組客製刀模一次性開模費 ($${dieToolingCapexUsd.toLocaleString()}) 與新增 ${extraSlots} 個倉庫棧板儲位年持有成本 ($${slotCarryingUsdYr.toLocaleString()}/年)。`
-                  : `Factors one-time die-cut tooling for ${kCount} SKUs ($${dieToolingCapexUsd.toLocaleString()}) + ${extraSlots} added warehouse pallet slots ($${slotCarryingUsdYr.toLocaleString()}/yr) against conservative 70% savings floor.`}
+                  ? `以公開承運商牌告費率為基準（可調左側合約折扣壓力測試），計入 ${kCount} 組客製刀模開模費 ($${dieToolingCapexUsd.toLocaleString()}) 與新增 ${extraSlots} 儲位年費 ($${slotCarryingUsdYr.toLocaleString()}/年)。`
+                  : `Published carrier retail/daily tariff basis (stress-test negotiated rates via Discount slider). Factors ${kCount} SKU die-cut tooling ($${dieToolingCapexUsd.toLocaleString()}) + ${extraSlots} pallet slots ($${slotCarryingUsdYr.toLocaleString()}/yr) against 70% conservative floor.`}
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
