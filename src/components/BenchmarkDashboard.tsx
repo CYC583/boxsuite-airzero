@@ -16,7 +16,10 @@ import {
 import { ArrowRight, Box, Cpu, Download, FileSpreadsheet, Recycle } from "lucide-react";
 import { ImpactDelta, PackingOptions, ParetoPoint } from "@/engine/types";
 import { SuiteOptimizationOutput } from "@/engine/suiteOptimizer";
-import { wastePerThousandOrders } from "@/engine/impactCalculator";
+import {
+  CONSERVATIVE_SAVINGS_FACTOR,
+  wastePerThousandOrders,
+} from "@/engine/impactCalculator";
 import {
   computeOuterDims,
   evaluateBoardMetrics,
@@ -224,8 +227,8 @@ export function BenchmarkDashboard({
           </div>
           <div className="mt-2 text-[11px] text-steel">
             {isZh
-              ? `包裝材料總重減少 ${(perThousand.totalReductionPct * 100).toFixed(1)}%（對比左側基準箱組）。下方年度數字為依你設定的年出貨量 ${annualVolume.toLocaleString()} 單推算。`
-              : `${(perThousand.totalReductionPct * 100).toFixed(1)}% less packaging material by mass vs. the baseline box set. Yearly figures below are projected to your ${annualVolume.toLocaleString()} orders/yr.`}
+              ? `對比 ${output!.baselineSuite.length} 款常見庫存箱，包材總重減少 ${(perThousand.totalReductionPct * 100).toFixed(1)}%；仍有 ${(100 - perThousand.optimizedPpwrRate * 100).toFixed(1)}% 訂單超過 2030 上限（增加箱型、讓堅固單品原包裝出貨可再改善）。只比較兩邊都裝得下的訂單；年度數字依年出貨量 ${annualVolume.toLocaleString()} 單推算。`
+              : `vs. ${output!.baselineSuite.length} common stock boxes: ${(perThousand.totalReductionPct * 100).toFixed(1)}% less packaging by mass, yet ${(100 - perThousand.optimizedPpwrRate * 100).toFixed(1)}% of orders are still over the 2030 cap (more box sizes and shipping sturdy single items in their own packaging close more of the gap). Only orders both sets can pack are compared; yearly figures are projected to ${annualVolume.toLocaleString()} orders/yr.`}
           </div>
         </div>
       )}
@@ -263,8 +266,11 @@ export function BenchmarkDashboard({
                 {impact.totalCo2eSavedMT.toFixed(2)}{" "}
                 <span className="text-xs font-medium text-steel">MTCO₂e</span>
               </div>
-              <div className="mt-1 text-[11px] text-steel">
-                {t.step2.kpiCo2Sub}
+              <div className="mt-1 font-mono text-[11px] text-steel tabular-nums">
+                {isZh ? "材料" : "Material"}{" "}
+                {(impact.corrugatedCo2eSavedMT + impact.ldpeCo2eSavedMT).toFixed(1)} t ·{" "}
+                {isZh ? "貨運（推估）" : "freight (estimate)"}{" "}
+                {impact.freightScope3Co2eSavedMT.toFixed(1)} t
               </div>
             </>
           )}
@@ -317,60 +323,39 @@ export function BenchmarkDashboard({
         </div>
       </div>
 
-      {/* CFO Unit Economics: Die-Cut Tooling CapEx, Slot Carrying & Payback Period */}
+      {/* Unit economics per order (no tooling: RSC stock/custom sizes need no cutting die) */}
       {output && impact && (() => {
-        const kCount = output.optimizedSuite.length;
-        const baseK = output.baselineSuite.length;
-        const dieToolingCapexUsd = options.enableDimSafe ? kCount * 450 : 0;
-        const extraSlots = Math.max(0, kCount - baseK);
-        const slotCarryingUsdYr = extraSlots * 180;
-        const conservativeAnnualSave = Math.round(impact.totalSavedUsd * 0.7);
-        const year1NetUsd = Math.max(
+        const perOrder = (m: typeof output.baselineMetrics) =>
+          m.totalCostUsd / Math.max(1, m.packedCount);
+        const baseCost = perOrder(output.baselineMetrics);
+        const optCost = perOrder(output.optimizedMetrics);
+        const saved = baseCost - optCost;
+        const extraSizes = Math.max(
           0,
-          conservativeAnnualSave - dieToolingCapexUsd - slotCarryingUsdYr
+          output.optimizedSuite.length - output.baselineSuite.length
         );
-        const totalUpfront = dieToolingCapexUsd + slotCarryingUsdYr;
-        const paybackDays =
-          conservativeAnnualSave > 0
-            ? Math.max(1, Math.round((totalUpfront / conservativeAnnualSave) * 365))
-            : 0;
-        const netRoiPct =
-          totalUpfront > 0
-            ? Math.round((year1NetUsd / totalUpfront) * 100)
-            : 999;
-
         return (
           <div className="studio-card flex flex-wrap items-center justify-between gap-4 px-5 py-3.5">
-            <div>
+            <div className="max-w-xl">
               <div className="font-mono text-[10px] font-semibold tracking-wider text-cobalt uppercase">
-                {isZh
-                  ? "CFO 單位經濟效益 · 刀模 CapEx 與倉儲儲位回本期"
-                  : "CFO Unit Economics · Die-Cut Tooling CapEx & Payback"}
+                {isZh ? "每單成本（運費＋包材）" : "Cost per order (shipping + packaging)"}
               </div>
               <div className="mt-0.5 text-xs text-slate">
                 {isZh
-                  ? `以公開承運商牌告費率為基準（可調左側合約折扣壓力測試），計入 ${kCount} 組客製刀模開模費 ($${dieToolingCapexUsd.toLocaleString()}) 與新增 ${extraSlots} 儲位年費 ($${slotCarryingUsdYr.toLocaleString()}/年)。`
-                  : `Published carrier retail/daily tariff basis (stress-test negotiated rates via Discount slider). Factors ${kCount} SKU die-cut tooling ($${dieToolingCapexUsd.toLocaleString()}) + ${extraSlots} pallet slots ($${slotCarryingUsdYr.toLocaleString()}/yr) against 70% conservative floor.`}
+                  ? `以承運商公告費率 × ${options.carrierRateDiscount} 計算；大客戶合約價會讓差額縮小，所以另列 ${Math.round(CONSERVATIVE_SAVINGS_FACTOR * 100)}% 保守值。多備 ${extraSizes} 種箱型。`
+                  : `Published carrier rates × ${options.carrierRateDiscount}; deeper negotiated contracts shrink the gap, so a ${Math.round(CONSERVATIVE_SAVINGS_FACTOR * 100)}% conservative value is shown too. Stocks ${extraSizes} more box size${extraSizes === 1 ? "" : "s"}.`}
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
-              <span className="rounded-lg border border-hairline bg-stone px-2.5 py-1 text-ink tabular-nums">
-                {isZh ? "首年淨現金流" : "Yr-1 Net"}:{" "}
-                <strong className="text-sage">
-                  +${year1NetUsd.toLocaleString()}
-                </strong>
+            <div className="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums">
+              <span className="rounded-lg border border-hairline bg-stone px-2.5 py-1 text-ink">
+                ${baseCost.toFixed(2)} → <strong>${optCost.toFixed(2)}</strong>
               </span>
-              <span className="rounded-lg border border-cobalt-border bg-cobalt-soft px-2.5 py-1 font-semibold text-cobalt tabular-nums">
-                {isZh ? "回本期" : "Payback"}:{" "}
-                {paybackDays <= 45
-                  ? `${paybackDays} ${isZh ? "天" : "days"}`
-                  : `${(paybackDays / 30).toFixed(1)} ${isZh ? "個月" : "mo"}`}
+              <span className="rounded-lg border border-sage-border bg-sage-soft px-2.5 py-1 font-semibold text-sage">
+                {isZh ? "每單省" : "Saves"} ${saved.toFixed(2)}
               </span>
-              <span className="rounded-lg border border-sage-border bg-sage-soft px-2.5 py-1 font-semibold text-sage tabular-nums">
-                {isZh ? "淨 ROI" : "Net ROI"}:{" "}
-                {netRoiPct >= 1000
-                  ? `${Math.round(netRoiPct / 100)}× ${isZh ? "前期成本" : "upfront cost"}`
-                  : `${netRoiPct.toLocaleString()}%`}
+              <span className="rounded-lg border border-hairline bg-stone px-2.5 py-1 text-slate">
+                {isZh ? "保守" : "Conservative"} $
+                {(saved * CONSERVATIVE_SAVINGS_FACTOR).toFixed(2)}
               </span>
             </div>
           </div>

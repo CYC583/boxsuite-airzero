@@ -38,14 +38,14 @@ const TOUR_STEPS: TourStepDef[] = [
   {
     selector: '[data-tour="drop-test"]',
     tab: "step1",
-    badgeEn: "2 / 5 · ISTA-3A Physics",
-    badgeZh: "2 / 5 · ISTA-3A 物理摔落",
+    badgeEn: "2 / 5 · Drop Visualization",
+    badgeZh: "2 / 5 · 摔落示意",
     titleEn: "Run real 46–122 cm drop tests",
     titleZh: "實測 46–122cm 剛體摔落與 G 值",
     bodyEn:
-      "Click here to simulate real ISTA-3A parcel drops with pairwise 3D collision physics (0 overlap), live impact velocity v₀, kinetic energy (J), and moving 3D Center-of-Gravity.",
+      "Click here to visualize a parcel dropped from ISTA-3A heights: items collide without overlapping, and you see impact velocity v₀, kinetic energy (J) and the moving center of gravity. Illustrative only — not a certified drop test.",
     bodyZh:
-      "點這裡就能即時模擬 ISTA-3A 多高度摔落（46/76/91/122 cm），直接顯示真實撞擊速度 v₀、動能（焦耳）、峰值 G 值與零穿模碰撞軌跡。",
+      "點這裡可示意包裹從 ISTA-3A 高度（46/76/91/122 cm）摔落時，箱內商品如何碰撞，並顯示撞擊速度 v₀、動能（焦耳）與質心移動。僅為示意，不是經認證的摔落測試。",
   },
   {
     selector: '[data-tour="vision-scan"]',
@@ -75,13 +75,13 @@ const TOUR_STEPS: TourStepDef[] = [
     selector: '[data-tour="step3-tab"]',
     tab: "step3",
     badgeEn: "5 / 5 · Factory DXF & SHA-256",
-    badgeZh: "5 / 5 · 工廠刀模與防竄改憑證",
+    badgeZh: "5 / 5 · 工廠刀模與完整性校驗",
     titleEn: "Download 1:1 .DXF & verify SHA-256",
-    titleZh: "下載 1:1 工廠刀模與防竄改驗證",
+    titleZh: "下載 1:1 工廠刀模與完整性校驗",
     bodyEn:
-      "Audit 6 Uline/USPS benchmark boxes, fold the 3D dieline, download 1:1 AutoCAD R12 .DXF cut files, and test live SHA-256 tamper detection.",
+      "Audit 6 Uline/USPS benchmark boxes, fold the 3D dieline, download 1:1 AutoCAD R12 .DXF cut files, and check the SHA-256 integrity checksum of the exported passport.",
     bodyZh:
-      "這頁可體檢 6 款常見基準箱、拉動 3D 摺箱動畫、下載 1:1 工廠 .DXF 刀模，並用 Web Crypto SHA-256 驗證與模擬竄改。",
+      "這頁可體檢 6 款常見基準箱、拉動 3D 摺箱動畫、下載 1:1 工廠 .DXF 刀模，並用 Web Crypto SHA-256 校驗匯出報告是否被改動。",
   },
 ];
 

@@ -81,12 +81,12 @@ export function MethodologyView({
     },
     {
       name: isZh
-        ? "ISTA-3A 多高度（46/76/91/122 cm）剛體空腔衝擊與 0 穿模碰撞"
-        : "ISTA-3A Multi-Height (46/76/91/122 cm) Rigid-Body Cavity Impulse",
+        ? "摔落運動學示意（取 ISTA-3A 的 46/76/91/122 cm 高度）"
+        : "Drop Kinematics Visualization (ISTA-3A heights 46/76/91/122 cm)",
       expr: "v₀ = √(2gh) [3.00–4.89 m/s]  |  E_k = ½mv₀² (J)  |  J = mv₀ (N·s)  |  6-pass Gauss-Seidel MTV => 0 overlap",
       note: isZh
-        ? "依據 ISTA-3A 包裹運輸測試規範（46cm 重件平摔、76cm 中件、91cm 小件標準、122cm 分揀滑槽極限），逐幀（dt=0.02s）計算壁面反彈、成對商品 3D AABB 碰撞與動態質心偏移。"
-        : "Grounded in ISTA-3A parcel drop tiers (46/76/91/122 cm). Integrates sub-stepped wall restitution, 6-pass Gauss-Seidel pairwise AABB MTV separation (0 overlap across 90 frames), and live mass-weighted CoG.",
+        ? "採用 ISTA-3A 的摔落高度，逐幀（dt=0.02s）計算撞擊速度、動能、壁面反彈、商品間 3D AABB 碰撞與質心偏移，用來看「箱內留空多少、商品會怎麼晃」。這不是經認證的 ISTA-3A 測試：沒有緩衝材料模型，實際破損率要在試點中用實體摔箱驗證。"
+        : "Uses ISTA-3A drop heights and integrates impact velocity, kinetic energy, sub-stepped wall restitution, pairwise AABB separation and the moving center of gravity frame by frame (dt = 0.02 s) to show how items move in the void. It is not a certified ISTA-3A test — there is no cushioning model; real breakage must be verified with physical drops in a pilot.",
     },
     {
       name: isZh
@@ -99,8 +99,8 @@ export function MethodologyView({
     },
     {
       name: isZh
-        ? "Web Crypto SHA-256 防竄改證據閘門（Evidence Gate）"
-        : "Web Crypto SHA-256 Tamper-Evident Evidence Gate",
+        ? "Web Crypto SHA-256 完整性校驗碼（非數位簽章）"
+        : "Web Crypto SHA-256 Integrity Checksum (not a signature)",
       expr: "Digest = SHA-256( CanonicalSortedJSON(seed, live_verifyCartonGeometry(), PPWR_metrics) )",
       note: isZh
         ? "對實際執行 verifyCartonGeometry() 掃描的箱數、0 穿模證明與減碳指標做標準化排序序列化並計算 SHA-256，改動任何一位數字即作廢。"

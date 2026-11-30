@@ -1,5 +1,7 @@
 /**
- * Tamper-Evident SHA-256 Evidence Gate for EU PPWR Art. 24 Compliance Passports.
+ * SHA-256 integrity checksum for exported EU PPWR Art. 24 compliance passports.
+ * Detects edits made after export when compared with the published digest; it is computed
+ * client-side, so anyone can recompute it — it is not a signature or proof of origin.
  *
  * Uses native Web Crypto API (`crypto.subtle.digest`) in the browser and Node >= 19,
  * producing canonical sorted-key JSON digests so any modification to order data,

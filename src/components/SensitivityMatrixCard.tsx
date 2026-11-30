@@ -48,8 +48,8 @@ export function SensitivityMatrixCard({
             </h3>
             <p className="mt-0.5 text-xs text-slate">
               {isZh
-                ? "點選任一列可即時套用緩衝厚度——證明即使加入嚴格防撞餘裕，減廢與合規依然成立。"
-                : "Click any tier to apply — proves waste & EU PPWR gains hold even under strict fragile cushioning."}
+                ? "點選任一列可套用該緩衝厚度。緩衝越厚，減少的包材仍在，但符合 2030 上限的訂單會明顯變少——易碎品需要另外的解法。"
+                : "Click a tier to apply it. With thicker cushioning the packaging savings remain, but far fewer orders meet the 2030 cap — fragile goods need a different fix."}
             </p>
           </div>
         </div>

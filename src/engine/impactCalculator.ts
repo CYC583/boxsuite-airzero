@@ -16,6 +16,9 @@ import {
  * - Medium/Heavy-Duty Freight Truck: 1.309 kg CO2e / vehicle-mile; 53-ft trailer usable volume
  *   3,000 ft^3; conservative average parcel linehaul distance 750 miles.
  */
+/** Conservative lower bound: deeper negotiated carrier contracts shrink the saving */
+export const CONSERVATIVE_SAVINGS_FACTOR = 0.65;
+
 export const EPA_FACTORS = {
   corrugatedAvoidedMTPerShortTon: 3.32,
   ldpeAvoidedMTPerShortTon: 1.82,
@@ -159,8 +162,7 @@ export function computeImpactDelta(
     (baseline.totalPackagingUsd / baseN - optimized.totalPackagingUsd / optN) *
     targetOrders;
   const totalSavedUsd = shippingSavedUsd + packagingSavedUsd;
-  // Conservative lower bound (e.g., 65% of list/SMB savings for deep enterprise negotiated tariffs)
-  const conservativeSavedUsd = totalSavedUsd * 0.65;
+  const conservativeSavedUsd = totalSavedUsd * CONSERVATIVE_SAVINGS_FACTOR;
 
   return {
     annualizedOrders: targetOrders,

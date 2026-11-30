@@ -497,7 +497,7 @@ export function TrapCalculatorCard({
               </button>
             </div>
 
-            {/* SHA-256 Tamper-Evident Evidence Gate */}
+            {/* SHA-256 integrity checksum (detects edits to an exported passport; not a signature) */}
             {signedCert && (
               <div className="mt-3 rounded-xl border border-sage-border bg-sage-soft/50 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -505,8 +505,8 @@ export function TrapCalculatorCard({
                     <ShieldCheck className="h-3.5 w-3.5" />
                     <span>
                       {t.step3.cutLine.includes("裁切")
-                        ? "SHA-256 防竄改證據憑證（Web Crypto API）"
-                        : "SHA-256 Tamper-Evident Certificate (Web Crypto)"}
+                        ? "SHA-256 完整性校驗碼（Web Crypto，非數位簽章）"
+                        : "SHA-256 Integrity Checksum (Web Crypto, not a signature)"}
                     </span>
                   </div>
                   <div className="flex items-center gap-1.5">
@@ -523,7 +523,7 @@ export function TrapCalculatorCard({
                           ? "✓ 雜湊驗證通過"
                           : "✓ HASH VERIFIED"
                         : t.step3.cutLine.includes("裁切")
-                          ? "驗證防竄改雜湊"
+                          ? "驗證校驗碼"
                           : "Verify Integrity"}
                     </button>
                     <button
@@ -557,16 +557,16 @@ export function TrapCalculatorCard({
                       className="rounded-lg border border-coral-border bg-sheet px-2 py-0.5 font-mono text-[10px] font-semibold text-coral hover:bg-coral-soft"
                     >
                       {t.step3.cutLine.includes("裁切")
-                        ? "模擬竄改"
-                        : "Test Tamper"}
+                        ? "模擬改動一個數字"
+                        : "Edit One Number"}
                     </button>
                   </div>
                 </div>
                 {verifyState === "failed" && (
                   <div className="mt-1.5 rounded-lg border border-coral-border bg-coral-soft px-2.5 py-1 font-mono text-[10px] font-bold text-coral">
                     {t.step3.cutLine.includes("裁切")
-                      ? "✗ 偵測到數據竄改！SHA-256 雜湊值不符，憑證已自動作廢。"
-                      : "✗ TAMPER DETECTED! SHA-256 digest mismatch — certificate rejected."}
+                      ? "✗ 數字被改動：SHA-256 校驗碼不符。（校驗碼可偵測匯出後的改動，但任何人都能重新計算，並非防偽簽章。）"
+                      : "✗ Changed: the SHA-256 checksum no longer matches. (It detects edits after export; anyone can recompute it, so it is not a signature.)"}
                   </div>
                 )}
                 <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-slate">
