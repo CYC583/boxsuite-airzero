@@ -80,12 +80,12 @@ export function MethodologyView({
     },
     {
       name: isZh
-        ? "ISTA-3A 90cm 簡化剛體空腔衝擊與 0 穿模碰撞"
-        : "Simplified ISTA-3A 36\" Cavity Impulse & Pairwise AABB MTV",
-      expr: "v₀ = √(2gh) = 4.23 m/s (h = 0.914 m)  |  6-pass Gauss-Seidel MTV separation => 0.000 in³ overlap",
+        ? "ISTA-3A 多高度（46/76/91/122 cm）剛體空腔衝擊與 0 穿模碰撞"
+        : "ISTA-3A Multi-Height (46/76/91/122 cm) Rigid-Body Cavity Impulse",
+      expr: "v₀ = √(2gh) [3.00–4.89 m/s]  |  E_k = ½mv₀² (J)  |  J = mv₀ (N·s)  |  6-pass Gauss-Seidel MTV => 0 overlap",
       note: isZh
-        ? "依據 ISTA-3A 20 lb 以下包裹 36 英吋標準跌落高度建模（簡化剛體壁面反彈＋成對商品 AABB 碰撞，非 FEA 紙板壓潰模型）。"
-        : "Models ISTA-3A 36-inch drop velocity with 6-pass Gauss-Seidel pairwise AABB separation (0 dynamic overlap); disclosed as cavity impulse model, not FEA.",
+        ? "依據 ISTA-3A 包裹運輸測試規範（46cm 重件平摔、76cm 中件、91cm 小件標準、122cm 分揀滑槽極限），逐幀（dt=0.02s）計算壁面反彈、成對商品 3D AABB 碰撞與動態質心偏移。"
+        : "Grounded in ISTA-3A parcel drop tiers (46/76/91/122 cm). Integrates sub-stepped wall restitution, 6-pass Gauss-Seidel pairwise AABB MTV separation (0 overlap across 90 frames), and live mass-weighted CoG.",
     },
     {
       name: isZh

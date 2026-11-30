@@ -63,6 +63,10 @@ import {
   SignedEvidenceCertificate,
 } from "@/engine/cryptoAudit";
 import {
+  ISTA_3A_DROP_PRESETS,
+  simulateIstaDropTest,
+} from "@/engine/dropPhysics";
+import {
   CleaningReport,
   MethodologyView,
 } from "@/components/MethodologyView";
@@ -133,6 +137,7 @@ export default function BoxSuiteStudioPage() {
   const [flapsOpen, setFlapsOpen] = useState<boolean>(true);
   const [showCogStress, setShowCogStress] = useState<boolean>(false);
   const [dropTrigger, setDropTrigger] = useState<number>(0);
+  const [dropHeightIn, setDropHeightIn] = useState<number>(36);
   const [visionModalOpen, setVisionModalOpen] = useState<boolean>(false);
   const [signedCert, setSignedCert] = useState<SignedEvidenceCertificate | null>(null);
   const [animSeed, setAnimSeed] = useState<number>(1);
@@ -673,6 +678,32 @@ export default function BoxSuiteStudioPage() {
             heroComparison.optimizedCarton.carrier.totalShippingUsd
         )
       : 0;
+  const dropHudStats = useMemo(() => {
+    if (
+      dropTrigger <= 0 ||
+      !heroComparison.baselineCarton ||
+      !heroComparison.optimizedCarton
+    ) {
+      return null;
+    }
+    return {
+      baseDrop: simulateIstaDropTest(heroComparison.baselineCarton, {
+        dropHeightIn,
+        airPillowsActive: showVoidFill,
+      }),
+      optDrop: simulateIstaDropTest(heroComparison.optimizedCarton, {
+        dropHeightIn,
+        airPillowsActive: showVoidFill,
+      }),
+    };
+  }, [
+    dropTrigger,
+    dropHeightIn,
+    showVoidFill,
+    heroComparison.baselineCarton,
+    heroComparison.optimizedCarton,
+  ]);
+
   const totalItems = Math.max(
     1,
     heroComparison.optimizedCarton?.placements.length ?? 1
@@ -704,6 +735,7 @@ export default function BoxSuiteStudioPage() {
                   flapsOpen={flapsOpen}
                   showCogStress={showCogStress}
                   dropTrigger={dropTrigger}
+                  dropHeightIn={dropHeightIn}
                   animSeed={animSeed}
                   visibleStepCount={visibleStep}
                   highlightedIndex={highlightedIndex}
@@ -713,7 +745,10 @@ export default function BoxSuiteStudioPage() {
 
             {/* TOP-LEFT: Editorial Story Floating Card */}
             <div className="pointer-events-none absolute top-3 left-3 right-3 z-10 flex flex-col justify-between gap-2.5 sm:top-5 sm:left-5 sm:right-5 md:flex-row md:items-start">
-              <div className="pointer-events-auto max-w-md rounded-2xl border border-white/80 bg-sheet/88 p-3.5 shadow-[0_10px_34px_rgba(15,23,42,0.08)] backdrop-blur-md sm:p-4.5">
+              <div
+                data-tour="studio-hero"
+                className="pointer-events-auto max-w-md rounded-2xl border border-white/80 bg-sheet/88 p-3.5 shadow-[0_10px_34px_rgba(15,23,42,0.08)] backdrop-blur-md sm:p-4.5"
+              >
                 <h1 className="text-lg font-bold tracking-tight text-ink sm:text-2xl">
                   {isZh
                     ? `你正在花錢寄送 ${baseAirPct}% 的空氣。`
@@ -823,6 +858,69 @@ export default function BoxSuiteStudioPage() {
               </div>
             </div>
 
+            {/* LIVE ISTA-3A DROP PHYSICS TELEMETRY HUD (shown when Drop Test is active) */}
+            {dropHudStats && (
+              <div className="pointer-events-none absolute right-3 bottom-20 left-3 z-10 flex justify-center sm:bottom-22 no-print">
+                <div className="pointer-events-auto flex max-w-3xl flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-hairline bg-sheet/95 px-3.5 py-2 shadow-lg backdrop-blur-md">
+                  <div className="flex flex-wrap items-center gap-1">
+                    <span className="mr-1 font-mono text-[10px] font-bold text-slate uppercase">
+                      ISTA-3A:
+                    </span>
+                    {ISTA_3A_DROP_PRESETS.map((p) => (
+                      <button
+                        key={p.heightIn}
+                        type="button"
+                        onClick={() => {
+                          setDropHeightIn(p.heightIn);
+                          setDropTrigger((d) => d + 1);
+                        }}
+                        className={`rounded-lg px-2 py-0.5 font-mono text-[10px] font-semibold transition-all ${
+                          dropHeightIn === p.heightIn
+                            ? "bg-cobalt text-white"
+                            : "bg-stone text-slate hover:text-ink"
+                        }`}
+                      >
+                        {p.heightCm}cm
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] tabular-nums">
+                    <span className="text-slate">
+                      v₀=√2gh=
+                      <strong className="text-ink">
+                        {dropHudStats.baseDrop.impactVelocityMs}m/s
+                      </strong>
+                    </span>
+                    <span className="text-hairline-strong">|</span>
+                    <span className="text-slate">
+                      E_k=
+                      <strong className="text-ink">
+                        {dropHudStats.baseDrop.kineticEnergyJ}J
+                      </strong>
+                    </span>
+                    <span className="text-hairline-strong">|</span>
+                    <span className="font-semibold text-coral">
+                      {isZh ? "公版" : "Cur"}: {dropHudStats.baseDrop.peakGForce}G ·{" "}
+                      {dropHudStats.baseDrop.maxInternalTravelCm}cm
+                    </span>
+                    <span className="text-steel">→</span>
+                    <span className="font-semibold text-sage">
+                      BoxSuite: {dropHudStats.optDrop.peakGForce}G ·{" "}
+                      {dropHudStats.optDrop.maxInternalTravelCm}cm
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setDropTrigger(0)}
+                      aria-label="Close Drop HUD"
+                      className="ml-1 rounded p-0.5 text-steel hover:bg-stone hover:text-ink"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* BOTTOM-CENTER: Figma-Style Floating Studio Dock */}
             <div className="pointer-events-none absolute right-2 bottom-3 left-2 z-10 flex justify-center sm:right-4 sm:bottom-5 sm:left-4 no-print">
               <div className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1 rounded-2xl border border-white/85 bg-sheet/92 px-2 py-1.5 shadow-[0_12px_36px_rgba(15,23,42,0.12)] backdrop-blur-md sm:gap-1.5 sm:px-3 sm:py-2">
@@ -878,10 +976,11 @@ export default function BoxSuiteStudioPage() {
 
                 <button
                   type="button"
+                  data-tour="drop-test"
                   title={
                     isZh
-                      ? "簡化 ISTA-3A 90cm 空腔衝擊物理模型（牆面反彈動量；非 FEA 紙板壓潰）"
-                      : "Simplified ISTA-3A 36\" Cavity Impulse Model (wall restitution; not FEA crush)"
+                      ? "ISTA-3A 多高度空腔衝擊物理模型（46/76/91/122cm；v₀=√2gh，6輪成對碰撞 0 穿模）"
+                      : "ISTA-3A Multi-Height Cavity Impulse Model (46/76/91/122cm; v₀=√2gh, 0-overlap AABB)"
                   }
                   onClick={() => {
                     setFlapsOpen(false);
@@ -890,7 +989,11 @@ export default function BoxSuiteStudioPage() {
                   className="flex min-h-[36px] items-center gap-1.5 rounded-xl border border-coral-border bg-coral-soft px-3 text-xs font-semibold text-coral transition-colors hover:bg-coral-soft/80"
                 >
                   <Activity className="h-3.5 w-3.5" />
-                  <span>{isZh ? "90cm 摔落" : "Drop Test"}</span>
+                  <span>
+                    {isZh
+                      ? `${Math.round(dropHeightIn * 2.54)}cm 摔落`
+                      : "Drop Test"}
+                  </span>
                 </button>
 
                 <button
@@ -912,6 +1015,7 @@ export default function BoxSuiteStudioPage() {
 
                 <button
                   type="button"
+                  data-tour="vision-scan"
                   title={isZh ? "零 API 電腦視覺：A4 紙單應性量測" : "Zero-API A4 Projective Homography Scanner"}
                   aria-label={isZh ? "視覺掃描 A4" : "Scan A4 Vision"}
                   onClick={() => setVisionModalOpen(true)}

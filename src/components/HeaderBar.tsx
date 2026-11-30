@@ -188,6 +188,7 @@ export function HeaderBar({
                 <li key={step.id} className="flex items-center">
                   <button
                     type="button"
+                    data-tour={`${step.id}-tab`}
                     onClick={() => onSelectTab(step.id)}
                     className={`group flex min-h-[36px] items-center gap-1.5 rounded-xl px-2 py-1 transition-all sm:gap-2 sm:px-3 ${
                       isActive

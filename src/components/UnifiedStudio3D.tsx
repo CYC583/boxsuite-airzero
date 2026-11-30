@@ -28,6 +28,7 @@ interface UnifiedStudio3DProps {
   flapsOpen: boolean;
   showCogStress?: boolean;
   dropTrigger?: number;
+  dropHeightIn?: number;
   animSeed: number;
   visibleStepCount: number;
   highlightedIndex: number | null;
@@ -615,6 +616,7 @@ function SingleCartonAssembly({
   flapsOpen,
   showCogStress,
   dropTrigger,
+  dropHeightIn,
   animSeed,
   visibleStepCount,
   highlightedIndex,
@@ -630,6 +632,7 @@ function SingleCartonAssembly({
   flapsOpen: boolean;
   showCogStress: boolean;
   dropTrigger: number;
+  dropHeightIn: number;
   animSeed: number;
   visibleStepCount: number;
   highlightedIndex: number | null;
@@ -648,8 +651,12 @@ function SingleCartonAssembly({
 
   const cog = useMemo(() => computeCenterOfGravity(carton), [carton]);
   const dropSim = useMemo(
-    () => simulateIstaDropTest(carton, { airPillowsActive: showVoidFill }),
-    [carton, showVoidFill]
+    () =>
+      simulateIstaDropTest(carton, {
+        dropHeightIn,
+        airPillowsActive: showVoidFill,
+      }),
+    [carton, dropHeightIn, showVoidFill]
   );
 
   const assemblyRef = useRef<THREE.Group>(null);
@@ -966,6 +973,7 @@ export function UnifiedStudio3D(props: UnifiedStudio3DProps) {
           flapsOpen={props.flapsOpen}
           showCogStress={props.showCogStress ?? false}
           dropTrigger={props.dropTrigger ?? 0}
+          dropHeightIn={props.dropHeightIn ?? 36}
           animSeed={props.animSeed}
           visibleStepCount={props.visibleStepCount}
           highlightedIndex={props.highlightedIndex}
@@ -983,6 +991,7 @@ export function UnifiedStudio3D(props: UnifiedStudio3DProps) {
           flapsOpen={props.flapsOpen}
           showCogStress={props.showCogStress ?? false}
           dropTrigger={props.dropTrigger ?? 0}
+          dropHeightIn={props.dropHeightIn ?? 36}
           animSeed={props.animSeed}
           visibleStepCount={props.visibleStepCount}
           highlightedIndex={props.highlightedIndex}

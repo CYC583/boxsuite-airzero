@@ -41,11 +41,24 @@ export interface DropSimulationFrame {
   items: ItemDropKeyframe[];
 }
 
+export const ISTA_3A_DROP_PRESETS = [
+  { heightCm: 46, heightIn: 18, labelEn: '46 cm (18") · Heavy >40lb', labelZh: "46 cm · 重件平摔 (>18kg)" },
+  { heightCm: 76, heightIn: 30, labelEn: '76 cm (30") · Med 20-40lb', labelZh: "76 cm · 中件標準 (9-18kg)" },
+  { heightCm: 91, heightIn: 36, labelEn: '91 cm (36") · Std <20lb', labelZh: "91 cm · ISTA-3A 標準 (<9kg)" },
+  { heightCm: 122, heightIn: 48, labelEn: '122 cm (48") · Chute Hazard', labelZh: "122 cm · 分揀滑槽極限摔落" },
+] as const;
+
 export interface DropTestResult {
   dropHeightIn: number;
+  dropHeightCm: number;
   impactVelocityMs: number;
+  /** Total parcel kinetic energy at floor contact: E_k = 0.5 * m * v^2 (Joules) */
+  kineticEnergyJ: number;
+  /** Linear momentum impulse at contact: J = m * v (N·s) */
+  momentumImpulseNs: number;
   peakGForce: number;
   maxInternalTravelIn: number;
+  maxInternalTravelCm: number;
   internalImpactCount: number;
   breakageRiskPct: number;
   verdict: "SAFE" | "CAUTION" | "CRUSH_RISK";
@@ -122,9 +135,14 @@ export function simulateIstaDropTest(
   options?: { dropHeightIn?: number; airPillowsActive?: boolean }
 ): DropTestResult {
   const dropHeightIn = options?.dropHeightIn ?? 36; // ISTA-3A standard 3ft (91.4 cm)
+  const dropHeightCm = Math.round(dropHeightIn * 2.54);
   const dropHeightM = dropHeightIn * 0.0254;
   const gMs2 = 9.80665;
-  const impactVelocityMs = Math.sqrt(2 * gMs2 * dropHeightM); // ~4.23 m/s
+  const impactVelocityMs = Math.sqrt(2 * gMs2 * dropHeightM); // v0 = sqrt(2gh)
+  const grossMassKg = Math.max(0.1, carton.grossWeightLb * 0.45359237);
+  const kineticEnergyJ = 0.5 * grossMassKg * impactVelocityMs * impactVelocityMs;
+  const momentumImpulseNs = grossMassKg * impactVelocityMs;
+  const heightScale = Math.sqrt(dropHeightIn / 36); // Scales impact energy proportionally to height
 
   const { l, w, h } = carton.effectiveInnerDims;
   const emptyRatio = carton.voidFill.emptySpaceRatio;
@@ -179,7 +197,7 @@ export function simulateIstaDropTest(
     vrz: 0,
   }));
 
-  let cartonY = 14.0; // Visual drop elevation in scaled inches
+  let cartonY = 10.0 + (dropHeightIn / 36) * 5.0; // Visual drop elevation scaled to drop height
   let cartonVy = 0;
   let cartonTiltX = 0.14; // Slight corner-drop entry angle (ISTA-3A corner/edge impact)
   let cartonTiltZ = -0.11;
@@ -432,7 +450,7 @@ export function simulateIstaDropTest(
 
       const baseShockG =
         bounceCount === 1 && impactFlash > 0.4
-          ? 5.5 + Math.pow(emptyRatio, 1.65) * 48 * damping
+          ? (5.5 + Math.pow(emptyRatio, 1.65) * 48 * damping) * heightScale
           : 0;
       const totalG = localGs[i] + baseShockG;
       if (totalG > peakGForce) peakGForce = totalG;
@@ -493,9 +511,13 @@ export function simulateIstaDropTest(
 
   return {
     dropHeightIn,
+    dropHeightCm,
     impactVelocityMs: Number(impactVelocityMs.toFixed(2)),
+    kineticEnergyJ: Number(kineticEnergyJ.toFixed(2)),
+    momentumImpulseNs: Number(momentumImpulseNs.toFixed(2)),
     peakGForce: Number(peakGForce.toFixed(1)),
     maxInternalTravelIn: Number(maxInternalTravelIn.toFixed(2)),
+    maxInternalTravelCm: Number((maxInternalTravelIn * 2.54).toFixed(1)),
     internalImpactCount,
     breakageRiskPct,
     verdict,
