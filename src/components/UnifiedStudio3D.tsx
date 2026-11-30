@@ -319,62 +319,125 @@ function HingedTopFlaps({
   );
 }
 
-function AirPillowsLayer({
-  l,
-  w,
-  h,
-  maxZ,
-  emptyRatio,
-}: {
-  l: number;
-  w: number;
-  h: number;
-  maxZ: number;
-  emptyRatio: number;
-}) {
-  const pillows = useMemo(() => {
-    if (emptyRatio < 0.16) return [];
-    const list: Array<{
-      pos: [number, number, number];
-      scale: [number, number, number];
-    }> = [];
-    const headspace = Math.max(0, h - maxZ);
-    if (headspace > 0.7) {
-      const cols = Math.min(3, Math.max(1, Math.floor(l / 4)));
-      const rows = Math.min(2, Math.max(1, Math.floor(w / 4.2)));
-      const cellL = (l - 0.8) / cols;
-      const cellW = (w - 0.8) / rows;
-      const pH = Math.min(headspace * 0.72, 2.2);
-      for (let ix = 0; ix < cols; ix++) {
-        for (let iz = 0; iz < rows; iz++) {
-          list.push({
-            pos: [
-              -l / 2 + 0.4 + cellL * (ix + 0.5),
-              maxZ + headspace * 0.5,
-              -w / 2 + 0.4 + cellW * (iz + 0.5),
-            ],
-            scale: [cellL * 0.44, pH * 0.44, cellW * 0.44],
+interface AirPillowSpec {
+  pos: [number, number, number];
+  size: [number, number, number];
+  rotY: number;
+}
+
+function computeAirPillows(
+  l: number,
+  w: number,
+  h: number,
+  items: PlacedItem[],
+  emptyRatio: number
+): AirPillowSpec[] {
+  if (emptyRatio < 0.08) return [];
+
+  // Target realistic LDPE air pillow dimensions (~3.5" x 2.0" x 3.0")
+  const cols = Math.min(4, Math.max(2, Math.round(l / 3.6)));
+  const rows = Math.min(3, Math.max(2, Math.round(w / 3.4)));
+  const layers = Math.min(4, Math.max(1, Math.round(h / 2.2)));
+
+  const margin = 0.25;
+  const cellL = (l - margin * 2) / cols;
+  const cellW = (w - margin * 2) / rows;
+  const cellH = (h - margin * 2) / layers;
+
+  const pillows: AirPillowSpec[] = [];
+
+  for (let iy = 0; iy < layers; iy++) {
+    for (let ix = 0; ix < cols; ix++) {
+      for (let iz = 0; iz < rows; iz++) {
+        // Cell bounds in carton-origin coordinates: x in [0, l], y in [0, w], z in [0, h]
+        const x0 = margin + ix * cellL;
+        const x1 = x0 + cellL;
+        const y0 = margin + iz * cellW;
+        const y1 = y0 + cellW;
+        const z0 = margin + iy * cellH;
+        const z1 = z0 + cellH;
+
+        const pad = 0.12;
+        const collides = items.some((it) => {
+          const overlapX = x0 + pad < it.x + it.dx && x1 - pad > it.x;
+          const overlapY = y0 + pad < it.y + it.dy && y1 - pad > it.y;
+          const overlapZ = z0 + pad < it.z + it.dz && z1 - pad > it.z;
+          return overlapX && overlapY && overlapZ;
+        });
+
+        if (!collides) {
+          const cx = (x0 + x1) / 2 - l / 2;
+          const cy = (z0 + z1) / 2;
+          const cz = (y0 + y1) / 2 - w / 2;
+          const seed = (ix * 7 + iz * 13 + iy * 19) % 5;
+          pillows.push({
+            pos: [cx, cy, cz],
+            size: [cellL * 0.45, cellH * 0.42, cellW * 0.45],
+            rotY: (seed - 2) * 0.08,
           });
         }
       }
     }
-    return list;
-  }, [l, w, h, maxZ, emptyRatio]);
+  }
+
+  // Cap for visual clarity & 60fps
+  return pillows.slice(0, 32);
+}
+
+function AirPillowsLayer({
+  pillows,
+}: {
+  pillows: AirPillowSpec[];
+}) {
+  const groupRef = useRef<THREE.Group>(null);
+  const progressRef = useRef<number>(0);
+
+  useFrame((_, delta) => {
+    if (!groupRef.current) return;
+    if (progressRef.current < 1) {
+      progressRef.current = Math.min(1, progressRef.current + delta * 4.5);
+      const t = progressRef.current;
+      // Subtle spring pop-in
+      const ease = 1 - Math.pow(1 - t, 3);
+      groupRef.current.scale.setScalar(0.82 + 0.18 * ease);
+    }
+  });
+
+  if (pillows.length === 0) return null;
 
   return (
-    <group>
+    <group ref={groupRef}>
       {pillows.map((p, i) => (
-        <mesh key={i} position={p.pos} scale={p.scale}>
-          <sphereGeometry args={[1, 20, 14]} />
-          <meshPhysicalMaterial
-            color="#93C5FD"
-            transparent
-            opacity={0.36}
-            roughness={0.1}
-            clearcoat={0.8}
-            clearcoatRoughness={0.12}
-          />
-        </mesh>
+        <group key={i} position={p.pos} rotation={[0, p.rotY, 0]}>
+          {/* Inflated translucent LDPE air cushion */}
+          <mesh scale={p.size} renderOrder={4}>
+            <sphereGeometry args={[1, 20, 14]} />
+            <meshPhysicalMaterial
+              color="#38BDF8"
+              emissive="#0284C7"
+              emissiveIntensity={0.08}
+              transparent
+              opacity={0.56}
+              roughness={0.1}
+              metalness={0.05}
+              clearcoat={1}
+              clearcoatRoughness={0.08}
+              depthWrite={false}
+            />
+          </mesh>
+          {/* Heat-sealed plastic seam flange around pillow waist */}
+          <mesh renderOrder={5}>
+            <boxGeometry
+              args={[p.size[0] * 1.96, 0.04, p.size[2] * 1.96]}
+            />
+            <meshBasicMaterial
+              color="#E0F2FE"
+              transparent
+              opacity={0.52}
+              depthWrite={false}
+            />
+          </mesh>
+        </group>
       ))}
     </group>
   );
@@ -411,29 +474,36 @@ function SingleCartonAssembly({
   const origH = carton.boxSpec.innerDims.h;
   const accentHex = variant === "baseline" ? "#E11D48" : "#059669";
   const shown = carton.placements.filter((p) => p.stepOrder <= visibleStepCount);
-  const maxZ = shown.reduce((m, p) => Math.max(m, p.z + p.dz), 0);
+
+  const pillows = useMemo(
+    () =>
+      computeAirPillows(l, w, h, shown, carton.voidFill.emptySpaceRatio),
+    [l, w, h, shown, carton.voidFill.emptySpaceRatio]
+  );
+
+  const shellOpacity = xrayMode ? 0.16 : showVoidFill ? 0.36 : 0.54;
 
   return (
     <group position={[offsetX, 0, 0]} scale={[scale, scale, scale]}>
-      {/* Carton Outer Shell */}
-      <mesh position={[0, h / 2, 0]} castShadow receiveShadow>
+      {/* Solid Carton Floor */}
+      <mesh position={[0, 0.05, 0]} receiveShadow renderOrder={0}>
+        <boxGeometry args={[l, 0.1, w]} />
+        <meshStandardMaterial color="#B88A5A" roughness={0.92} />
+      </mesh>
+
+      {/* Carton Outer Shell (depthWrite=false so interior items & air pillows are never occluded) */}
+      <mesh position={[0, h / 2, 0]} castShadow receiveShadow renderOrder={10}>
         <boxGeometry args={[l, h, w]} />
         <meshStandardMaterial
           map={kraftTex ?? undefined}
           color="#CFA172"
           transparent
-          opacity={xrayMode ? 0.2 : 0.72}
+          opacity={shellOpacity}
           roughness={0.86}
-          depthWrite={!xrayMode}
+          depthWrite={false}
           side={THREE.DoubleSide}
         />
         <Edges color={accentHex} threshold={15} />
-      </mesh>
-
-      {/* Solid Carton Floor */}
-      <mesh position={[0, 0.05, 0]} receiveShadow>
-        <boxGeometry args={[l, 0.1, w]} />
-        <meshStandardMaterial color="#B88A5A" roughness={0.92} />
       </mesh>
 
       {/* 3D CAD Dimension Rulers */}
@@ -478,15 +548,9 @@ function SingleCartonAssembly({
         />
       ))}
 
-      {/* Air Pillows */}
+      {/* Air Pillows (Headspace + Side Voids) */}
       {showVoidFill && visibleStepCount >= carton.placements.length && (
-        <AirPillowsLayer
-          l={l}
-          w={w}
-          h={h}
-          maxZ={maxZ}
-          emptyRatio={carton.voidFill.emptySpaceRatio}
-        />
+        <AirPillowsLayer pillows={pillows} />
       )}
 
       {/* Floating Floor Callout Pill */}
@@ -513,6 +577,14 @@ function SingleCartonAssembly({
             {(carton.voidFill.emptySpaceRatio * 100).toFixed(0)}%{" "}
             {isZh ? "空氣" : "air"}
           </span>
+          {showVoidFill && (
+            <>
+              <span className="mx-1.5 text-hairline-strong">|</span>
+              <span className="text-brand">
+                {pillows.length} {isZh ? "顆氣泡袋" : "pillows"}
+              </span>
+            </>
+          )}
           <span className="mx-1.5 text-hairline-strong">|</span>
           <span className="text-ink">
             ${carton.carrier.totalShippingUsd.toFixed(2)}
