@@ -300,7 +300,7 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       smartWin: "Stays right under the laser limit — zero round-up penalty.",
       blueprintTitle: "1:1 Flat Cardboard Cut Blueprint (FEFCO 0201)",
       blueprintSub:
-        "Send this .DXF file directly to any box factory. Red solid lines = cut, green dashed lines = fold.",
+        "Send this .DXF file directly to any box factory. Red solid lines = cut, blue dashed lines = fold.",
       cutLine: "Cut Line (Solid)",
       foldLine: "Fold Line (Dashed)",
       stackLimit: "Safe Warehouse Stack Load",
@@ -471,7 +471,7 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       smartWin: "剛好壓在雷射進位線以下，一毛冤枉錢都不用多繳。",
       blueprintTitle: "1:1 紙箱平面展開刀模圖（FEFCO 0201）",
       blueprintSub:
-        "下載 .DXF 後可直接寄給紙箱廠開模。紅實線＝裁切線，綠虛線＝壓痕折線。",
+        "下載 .DXF 後可直接寄給紙箱廠開模。紅實線＝裁切線，藍虛線＝壓痕折線。",
       cutLine: "裁切線（實線）",
       foldLine: "壓痕折線（虛線）",
       stackLimit: "倉庫安全堆疊承重",
