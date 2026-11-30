@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import dynamic from "next/dynamic";
 import {
   ResponsiveContainer,
   ComposedChart,
@@ -22,6 +23,17 @@ import {
 import { generateFefco0201Dxf } from "@/engine/dxfGenerator";
 import { Dictionary, Locale } from "@/i18n/translations";
 import { SensitivityMatrixCard } from "@/components/SensitivityMatrixCard";
+
+const PalletCanvas3D = dynamic(
+  () =>
+    import("@/components/PalletCanvas3D").then((mod) => mod.PalletCanvas3D),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-[290px] w-full animate-pulse rounded-2xl bg-stage" />
+    ),
+  }
+);
 
 interface BenchmarkDashboardProps {
   output: SuiteOptimizationOutput | null;
@@ -503,6 +515,21 @@ export function BenchmarkDashboard({
           </button>
         </div>
       </div>
+
+      {/* 3D 48x40 Warehouse Pallet Load Comparison */}
+      {output && output.optimizedSuite.length > 0 && (
+        <PalletCanvas3D
+          baselineBoxIn={
+            output.baselineSuite[0]?.innerDims ?? { l: 12, w: 10, h: 8 }
+          }
+          optimizedBoxIn={
+            output.optimizedSuite[
+              Math.min(1, output.optimizedSuite.length - 1)
+            ]?.innerDims ?? { l: 10, w: 7, h: 5 }
+          }
+          isZh={isZh}
+        />
+      )}
 
       {/* 4-Tier Fragile-Padding Sensitivity Stress Test Matrix */}
       {output?.sensitivityMatrix && (

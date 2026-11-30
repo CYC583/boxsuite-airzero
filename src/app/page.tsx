@@ -11,10 +11,14 @@ import {
   Download,
   Eye,
   Layers,
+  PackageOpen,
   Play,
   Printer,
   RotateCcw,
+  Shuffle,
+  SlidersHorizontal,
   Upload,
+  X,
 } from "lucide-react";
 import {
   BoardGrade,
@@ -33,6 +37,7 @@ import {
   HERO_SHOWCASE_ORDER,
 } from "@/engine/boxCatalog";
 import { packOrderWithSuite } from "@/engine/packer3d";
+import { verifyCartonGeometry } from "@/engine/geometryVerifier";
 import {
   optimizeBoxSuite,
   parseOrdersCsv,
@@ -47,19 +52,20 @@ import { BenchmarkDashboard } from "@/components/BenchmarkDashboard";
 import { OrderSandboxDrawer } from "@/components/OrderSandboxDrawer";
 import { PackingSlipModal } from "@/components/PackingSlipModal";
 import { CarrierShowdownStrip } from "@/components/CarrierShowdownStrip";
-import type { SyncedCameraState } from "@/components/CartonCanvas3D";
 import {
   CleaningReport,
   MethodologyView,
 } from "@/components/MethodologyView";
 
-const CartonCanvas3D = dynamic(
+const UnifiedStudio3D = dynamic(
   () =>
-    import("@/components/CartonCanvas3D").then((mod) => mod.CartonCanvas3D),
+    import("@/components/UnifiedStudio3D").then((mod) => mod.UnifiedStudio3D),
   {
     ssr: false,
     loading: () => (
-      <div className="h-[310px] w-full animate-pulse bg-stage sm:h-[360px]" />
+      <div className="flex h-full w-full items-center justify-center bg-stage font-mono text-xs text-steel">
+        Loading 3D Packaging Studio...
+      </div>
     ),
   }
 );
@@ -105,21 +111,20 @@ export default function BoxSuiteStudioPage() {
   const [locale, setLocale] = useState<Locale>("en");
   const [activeTab, setActiveTab] = useState<StudioTab>("step1");
   const t = TRANSLATIONS[locale];
+  const isZh = locale === "zh-TW";
 
-  // Step 1: 3D Studio View Controls
+  // Step 1: Full-Bleed 3D Studio Controls
   const [presetKey, setPresetKey] = useState<
     "hero" | "diagonal" | "multidepth" | "custom"
   >("hero");
   const [customOrder, setCustomOrder] = useState<Order>(HERO_SHOWCASE_ORDER);
   const [showVoidFill, setShowVoidFill] = useState<boolean>(true);
   const [xrayMode, setXrayMode] = useState<boolean>(true);
+  const [flapsOpen, setFlapsOpen] = useState<boolean>(true);
   const [animSeed, setAnimSeed] = useState<number>(1);
   const [visibleStep, setVisibleStep] = useState<number>(99);
   const [highlightedIndex, setHighlightedIndex] = useState<number | null>(null);
-  const cameraSyncRef = useRef<SyncedCameraState>({
-    position: [12, 9, 13],
-    activeViewport: null,
-  });
+  const [inspectorOpen, setInspectorOpen] = useState<boolean>(false);
   const olistDrawIdxRef = useRef<number>(0);
 
   // Step 2: Optimizer Settings
@@ -380,7 +385,22 @@ export default function BoxSuiteStudioPage() {
       baselineCarton: baselineRes.cartons[0],
       optimizedCarton: optRes.cartons[0],
     };
-  }, [presetKey, customOrder, boardGrade, options, enableDimSafe, enableMultiDepth]);
+  }, [
+    presetKey,
+    customOrder,
+    boardGrade,
+    options,
+    enableDimSafe,
+    enableMultiDepth,
+  ]);
+
+  const geoCheck = useMemo(
+    () =>
+      heroComparison.optimizedCarton
+        ? verifyCartonGeometry(heroComparison.optimizedCarton)
+        : null,
+    [heroComparison.optimizedCarton]
+  );
 
   const handleUpdateCustomOrder = (items: OrderItem[]) => {
     setCustomOrder({
@@ -401,7 +421,7 @@ export default function BoxSuiteStudioPage() {
     const pool = multiPool.length > 0 ? multiPool : orders;
     if (pool.length === 0) return;
     const picked = pool[olistDrawIdxRef.current % pool.length];
-    olistDrawIdxRef.current += 7; // deterministic stride across real Olist orders
+    olistDrawIdxRef.current += 7;
     setCustomOrder({
       orderId: `OLIST-${picked.orderId}`,
       items: picked.items,
@@ -512,6 +532,25 @@ export default function BoxSuiteStudioPage() {
     URL.revokeObjectURL(url);
   };
 
+  const baseAirPct = heroComparison.baselineCarton
+    ? Math.round(heroComparison.baselineCarton.voidFill.emptySpaceRatio * 100)
+    : 77;
+  const optAirPct = heroComparison.optimizedCarton
+    ? Math.round(heroComparison.optimizedCarton.voidFill.emptySpaceRatio * 100)
+    : 27;
+  const parcelSaveUsd =
+    heroComparison.baselineCarton && heroComparison.optimizedCarton
+      ? Math.max(
+          0,
+          heroComparison.baselineCarton.carrier.totalShippingUsd -
+            heroComparison.optimizedCarton.carrier.totalShippingUsd
+        )
+      : 0;
+  const totalItems = Math.max(
+    1,
+    heroComparison.optimizedCarton?.placements.length ?? 1
+  );
+
   return (
     <div className="min-h-[100dvh] bg-mist text-ink">
       <HeaderBar
@@ -522,784 +561,704 @@ export default function BoxSuiteStudioPage() {
         t={t}
       />
 
-      <main className="mx-auto max-w-[1400px] px-5 py-7 sm:px-8 sm:py-9">
-        {/* ================= STEP 1: SEE THE WASTE ================= */}
-        {activeTab === "step1" && (
-          <div className="space-y-6">
-            <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
-              <div className="max-w-2xl">
-                <h1
-                  className="font-bold tracking-tight text-ink"
-                  style={{ fontSize: "clamp(1.75rem, 3vw, 2.5rem)", lineHeight: 1.14 }}
-                >
-                  {t.step1.headline}
+      {/* ================= STEP 1: FULL-BLEED 3D STUDIO + FLOATING HUD ================= */}
+      {activeTab === "step1" && (
+        <div className="relative flex flex-col">
+          {/* Full-Viewport 3D Stage */}
+          <div className="relative h-[calc(100dvh-64px)] min-h-[600px] w-full overflow-hidden bg-stage">
+            {heroComparison.baselineCarton &&
+              heroComparison.optimizedCarton && (
+                <UnifiedStudio3D
+                  baselineCarton={heroComparison.baselineCarton}
+                  optimizedCarton={heroComparison.optimizedCarton}
+                  showVoidFill={showVoidFill}
+                  xrayMode={xrayMode}
+                  flapsOpen={flapsOpen}
+                  animSeed={animSeed}
+                  visibleStepCount={visibleStep}
+                  highlightedIndex={highlightedIndex}
+                  isZh={isZh}
+                />
+              )}
+
+            {/* TOP-LEFT: Editorial Story Floating Card */}
+            <div className="pointer-events-none absolute top-4 left-4 right-4 z-10 flex flex-col justify-between gap-3 sm:top-6 sm:left-6 sm:right-6 md:flex-row md:items-start">
+              <div className="pointer-events-auto max-w-md rounded-2xl border border-white/80 bg-sheet/88 p-5 shadow-[0_10px_34px_rgba(15,23,42,0.08)] backdrop-blur-md">
+                <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">
+                  {isZh
+                    ? `你正在花錢寄送 ${baseAirPct}% 的空氣。`
+                    : `You are paying to ship ${baseAirPct}% air.`}
                 </h1>
-                <p className="mt-2 text-sm leading-relaxed text-slate">
+                <p className="mt-1.5 text-xs leading-relaxed text-slate">
                   {t.step1.subhead}
                 </p>
-              </div>
 
-              {/* Example Preset Chips */}
-              <div className="flex flex-wrap items-center gap-2 no-print">
-                <span className="mr-1 text-xs font-medium text-steel">
-                  {t.step1.pickExample}
-                </span>
-                {(
-                  [
-                    { id: "hero", label: t.step1.presetHero },
-                    { id: "diagonal", label: t.step1.presetDiagonal },
-                    { id: "multidepth", label: t.step1.presetMultiDepth },
-                  ] as const
-                ).map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => {
-                      setPresetKey(p.id);
-                      setVisibleStep(99);
-                      setHighlightedIndex(null);
-                      setAnimSeed((s) => s + 1);
-                    }}
-                    className={`min-h-[38px] rounded-xl border px-3.5 text-xs font-medium transition-all ${
-                      presetKey === p.id
-                        ? "border-cobalt-border bg-cobalt-soft text-cobalt shadow-xs"
-                        : "border-hairline bg-sheet text-slate hover:border-hairline-strong hover:text-ink"
-                    }`}
-                  >
-                    {p.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Clean Elevated Dual 3D Viewports (zero harsh outer red/green borders) */}
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-              {heroComparison.baselineCarton && (
-                <div className="studio-card overflow-hidden">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-5 py-4">
-                    <div>
-                      <h2 className="text-sm font-semibold text-ink">
-                        {t.step1.beforeTitle}
-                      </h2>
-                      <p className="text-xs text-slate">{t.step1.beforeSub}</p>
-                    </div>
+                {/* Live Delta Pill Row */}
+                <div className="mt-3.5 flex flex-wrap items-center gap-2 font-mono text-[11px]">
+                  <span className="rounded-full border border-sage-border bg-sage-soft px-2.5 py-1 font-semibold text-sage tabular-nums">
+                    {baseAirPct}% → {optAirPct}% {isZh ? "空箱率" : "air"}
+                  </span>
+                  <span className="rounded-full border border-cobalt-border bg-cobalt-soft px-2.5 py-1 font-semibold text-cobalt tabular-nums">
+                    -${parcelSaveUsd.toFixed(2)}/{isZh ? "單" : "box"}
+                  </span>
+                  {heroComparison.optimizedCarton && (
                     <span
-                      className={`rounded-full border px-2.5 py-1 font-mono text-[10px] font-semibold ${
-                        heroComparison.baselineCarton.voidFill.ppwrCompliant
+                      className={`rounded-full border px-2.5 py-1 font-semibold ${
+                        heroComparison.optimizedCarton.voidFill.ppwrCompliant
                           ? "border-sage-border bg-sage-soft text-sage"
                           : "border-coral-border bg-coral-soft text-coral"
                       }`}
                     >
-                      {heroComparison.baselineCarton.voidFill.ppwrCompliant
-                        ? t.step1.euPass
-                        : t.step1.euFail}
+                      {heroComparison.optimizedCarton.voidFill.ppwrCompliant
+                        ? isZh
+                          ? "歐盟 50% 合規"
+                          : "EU PPWR PASS"
+                        : isZh
+                          ? "歐盟超標"
+                          : "EU >50%"}
+                    </span>
+                  )}
+                </div>
+
+                {/* Preset Switcher */}
+                <div className="mt-3.5 flex flex-wrap gap-1.5">
+                  {(
+                    [
+                      { id: "hero", label: isZh ? "3 件多品項" : "3-Item Order" },
+                      { id: "diagonal", label: isZh ? "15\" 斜放腳架" : '15" Angled' },
+                      { id: "multidepth", label: isZh ? "折線壓低" : "Fold-Down" },
+                    ] as const
+                  ).map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => {
+                        setPresetKey(p.id);
+                        setVisibleStep(99);
+                        setHighlightedIndex(null);
+                        setAnimSeed((s) => s + 1);
+                      }}
+                      className={`min-h-[30px] rounded-lg border px-2.5 text-[11px] font-medium transition-all ${
+                        presetKey === p.id
+                          ? "border-cobalt-border bg-cobalt-soft text-cobalt"
+                          : "border-hairline bg-sheet text-slate hover:text-ink"
+                      }`}
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    disabled={orders.length === 0}
+                    onClick={handleDrawRealOlistOrder}
+                    className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-hairline bg-sheet px-2.5 text-[11px] font-medium text-ink hover:border-cobalt-border hover:bg-cobalt-soft hover:text-cobalt disabled:opacity-40"
+                  >
+                    <Shuffle className="h-3 w-3 text-cobalt" />
+                    <span>{isZh ? "抽真實訂單" : "Real Olist"}</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* TOP-RIGHT: Geometry Stamp + Slide-Over Inspector Toggle */}
+              <div className="pointer-events-auto flex flex-wrap items-center gap-2">
+                {geoCheck && geoCheck.valid && (
+                  <div className="hidden items-center gap-1.5 rounded-full border border-white/80 bg-sheet/88 px-3 py-1.5 font-mono text-[11px] font-medium text-sage shadow-sm backdrop-blur-md sm:inline-flex">
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    <span>
+                      {isZh
+                        ? "0 穿模 · 100% 支撐"
+                        : "0 overlaps · 100% supported"}
                     </span>
                   </div>
+                )}
 
-                  <CartonCanvas3D
-                    viewportId="baseline"
-                    carton={heroComparison.baselineCarton}
-                    variant="baseline"
-                    showVoidFill={showVoidFill}
-                    xrayMode={xrayMode}
-                    animSeed={animSeed}
-                    visibleStepCount={visibleStep}
-                    highlightedIndex={highlightedIndex}
-                    cameraSyncRef={cameraSyncRef}
-                  />
-
-                  <div className="grid grid-cols-2 divide-x divide-hairline border-t border-hairline bg-sheet sm:grid-cols-4">
-                    <div className="px-4 py-3.5">
-                      <div className="text-[11px] text-steel">
-                        {t.step1.emptyAir}
-                      </div>
-                      <div className="mt-0.5 font-mono text-base font-bold text-coral tabular-nums">
-                        {(
-                          heroComparison.baselineCarton.voidFill
-                            .emptySpaceRatio * 100
-                        ).toFixed(1)}
-                        %
-                      </div>
-                    </div>
-                    <div className="px-4 py-3.5">
-                      <div className="text-[11px] text-steel">
-                        {t.step1.billedSize}
-                      </div>
-                      <div className="mt-0.5 font-mono text-sm font-semibold text-ink tabular-nums">
-                        {
-                          heroComparison.baselineCarton.carrier.billedOuterDims
-                            .l
-                        }
-                        ×
-                        {
-                          heroComparison.baselineCarton.carrier.billedOuterDims
-                            .w
-                        }
-                        ×
-                        {
-                          heroComparison.baselineCarton.carrier.billedOuterDims
-                            .h
-                        }
-                        &quot;
-                      </div>
-                    </div>
-                    <div className="px-4 py-3.5">
-                      <div className="text-[11px] text-steel">
-                        {t.step1.billedWeight}
-                      </div>
-                      <div className="mt-0.5 font-mono text-sm font-semibold text-coral tabular-nums">
-                        {heroComparison.baselineCarton.carrier.billableWeightLb}{" "}
-                        lb
-                      </div>
-                    </div>
-                    <div className="px-4 py-3.5">
-                      <div className="text-[11px] text-steel">
-                        {t.step1.estCost}
-                      </div>
-                      <div className="mt-0.5 font-mono text-sm font-semibold text-ink tabular-nums">
-                        $
-                        {heroComparison.baselineCarton.carrier.totalShippingUsd.toFixed(
-                          2
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {heroComparison.optimizedCarton && (
-                <div className="studio-card overflow-hidden">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-5 py-4">
-                    <div>
-                      <h2 className="text-sm font-semibold text-ink">
-                        {t.step1.afterTitle}
-                      </h2>
-                      <p className="text-xs text-slate">{t.step1.afterSub}</p>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      {heroComparison.optimizedCarton.usedDiagonalRotation && (
-                        <span className="rounded-full border border-cobalt-border bg-cobalt-soft px-2.5 py-1 font-mono text-[10px] font-semibold text-cobalt">
-                          {t.step1.diagonalTag}
-                        </span>
-                      )}
-                      {heroComparison.optimizedCarton.wasCutDown && (
-                        <span className="rounded-full border border-cobalt-border bg-cobalt-soft px-2.5 py-1 font-mono text-[10px] font-semibold text-cobalt">
-                          {t.step1.cutDownTag}
-                        </span>
-                      )}
-                      <span
-                        className={`rounded-full border px-2.5 py-1 font-mono text-[10px] font-semibold ${
-                          heroComparison.optimizedCarton.voidFill.ppwrCompliant
-                            ? "border-sage-border bg-sage-soft text-sage"
-                            : "border-coral-border bg-coral-soft text-coral"
-                        }`}
-                      >
-                        {heroComparison.optimizedCarton.voidFill.ppwrCompliant
-                          ? t.step1.euPass
-                          : t.step1.euFail}
-                      </span>
-                    </div>
-                  </div>
-
-                  <CartonCanvas3D
-                    viewportId="optimized"
-                    carton={heroComparison.optimizedCarton}
-                    variant="optimized"
-                    showVoidFill={showVoidFill}
-                    xrayMode={xrayMode}
-                    animSeed={animSeed}
-                    visibleStepCount={visibleStep}
-                    highlightedIndex={highlightedIndex}
-                    cameraSyncRef={cameraSyncRef}
-                  />
-
-                  <div className="grid grid-cols-2 divide-x divide-hairline border-t border-hairline bg-sheet sm:grid-cols-4">
-                    <div className="px-4 py-3.5">
-                      <div className="text-[11px] text-steel">
-                        {t.step1.emptyAir}
-                      </div>
-                      <div className="mt-0.5 font-mono text-base font-bold text-sage tabular-nums">
-                        {(
-                          heroComparison.optimizedCarton.voidFill
-                            .emptySpaceRatio * 100
-                        ).toFixed(1)}
-                        %
-                      </div>
-                    </div>
-                    <div className="px-4 py-3.5">
-                      <div className="text-[11px] text-steel">
-                        {t.step1.billedSize}
-                      </div>
-                      <div className="mt-0.5 font-mono text-sm font-semibold text-ink tabular-nums">
-                        {
-                          heroComparison.optimizedCarton.carrier.billedOuterDims
-                            .l
-                        }
-                        ×
-                        {
-                          heroComparison.optimizedCarton.carrier.billedOuterDims
-                            .w
-                        }
-                        ×
-                        {
-                          heroComparison.optimizedCarton.carrier.billedOuterDims
-                            .h
-                        }
-                        &quot;
-                      </div>
-                    </div>
-                    <div className="px-4 py-3.5">
-                      <div className="text-[11px] text-steel">
-                        {t.step1.billedWeight}
-                      </div>
-                      <div className="mt-0.5 font-mono text-sm font-semibold text-sage tabular-nums">
-                        {
-                          heroComparison.optimizedCarton.carrier
-                            .billableWeightLb
-                        }{" "}
-                        lb
-                      </div>
-                    </div>
-                    <div className="px-4 py-3.5">
-                      <div className="text-[11px] text-steel">
-                        {t.step1.estCost}
-                      </div>
-                      <div className="mt-0.5 font-mono text-sm font-semibold text-sage tabular-nums">
-                        $
-                        {heroComparison.optimizedCarton.carrier.totalShippingUsd.toFixed(
-                          2
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
+                <button
+                  type="button"
+                  onClick={() => setInspectorOpen((v) => !v)}
+                  className={`flex min-h-[38px] items-center gap-1.5 rounded-full border px-4 text-xs font-semibold shadow-sm backdrop-blur-md transition-all ${
+                    inspectorOpen
+                      ? "border-ink bg-ink text-white"
+                      : "border-white/80 bg-sheet/90 text-ink hover:bg-sheet"
+                  }`}
+                >
+                  {inspectorOpen ? (
+                    <X className="h-3.5 w-3.5" />
+                  ) : (
+                    <SlidersHorizontal className="h-3.5 w-3.5 text-cobalt" />
+                  )}
+                  <span>
+                    {isZh ? "詳情、三家運費與自訂" : "Inspect, Rates & Edit"}
+                  </span>
+                </button>
+              </div>
             </div>
 
-            {/* Interactive Step Scrubber, Item Legend & Custom Order Sandbox */}
-            <OrderSandboxDrawer
-              order={heroComparison.order}
-              optimizedCarton={heroComparison.optimizedCarton}
-              visibleStep={visibleStep}
-              onChangeVisibleStep={setVisibleStep}
-              highlightedIndex={highlightedIndex}
-              onHoverItem={setHighlightedIndex}
-              onUpdateCustomOrder={handleUpdateCustomOrder}
-              onDrawRealOlistOrder={handleDrawRealOlistOrder}
-              hasRealOlistOrders={orders.length > 0}
-              locale={locale}
-            />
-
-            {/* Live 3-Carrier Tariff Shock Showdown (UPS vs FedEx vs USPS) */}
-            <CarrierShowdownStrip
-              baselineCarton={heroComparison.baselineCarton}
-              optimizedCarton={heroComparison.optimizedCarton}
-              locale={locale}
-            />
-
-            {/* Bottom Utility Dock + Single Primary CTA */}
-            <div className="studio-card flex flex-col items-start justify-between gap-4 px-5 py-4 sm:flex-row sm:items-center no-print">
-              <div className="flex flex-wrap items-center gap-2">
+            {/* BOTTOM-CENTER: Figma-Style Floating Studio Dock */}
+            <div className="pointer-events-none absolute right-4 bottom-5 left-4 z-10 flex justify-center no-print">
+              <div className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-white/85 bg-sheet/92 px-3 py-2 shadow-[0_12px_36px_rgba(15,23,42,0.12)] backdrop-blur-md">
                 <button
                   type="button"
                   onClick={() => setAnimSeed((s) => s + 1)}
-                  className="flex min-h-[38px] items-center gap-1.5 rounded-xl border border-hairline bg-sheet px-3.5 text-xs font-medium text-ink shadow-xs transition-all hover:border-hairline-strong hover:bg-stone"
+                  className="flex min-h-[36px] items-center gap-1.5 rounded-xl px-3 text-xs font-medium text-ink hover:bg-stone"
                 >
                   <Play className="h-3.5 w-3.5 text-cobalt" />
-                  <span>{t.step1.replay}</span>
+                  <span className="hidden sm:inline">{t.step1.replay}</span>
                 </button>
+
+                <button
+                  type="button"
+                  onClick={() => setFlapsOpen((v) => !v)}
+                  className={`flex min-h-[36px] items-center gap-1.5 rounded-xl px-3 text-xs font-medium transition-colors ${
+                    flapsOpen
+                      ? "bg-cobalt-soft text-cobalt"
+                      : "text-slate hover:bg-stone hover:text-ink"
+                  }`}
+                >
+                  <PackageOpen className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">
+                    {isZh ? "開合上蓋" : "Flaps"}
+                  </span>
+                </button>
+
                 <button
                   type="button"
                   onClick={() => setShowVoidFill((v) => !v)}
-                  className={`flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3.5 text-xs font-medium transition-all ${
+                  className={`flex min-h-[36px] items-center gap-1.5 rounded-xl px-3 text-xs font-medium transition-colors ${
                     showVoidFill
-                      ? "border-cobalt-border bg-cobalt-soft text-cobalt"
-                      : "border-hairline bg-sheet text-slate hover:text-ink"
+                      ? "bg-cobalt-soft text-cobalt"
+                      : "text-slate hover:bg-stone hover:text-ink"
                   }`}
                 >
                   <Layers className="h-3.5 w-3.5" />
-                  <span>{t.step1.showBubbles}</span>
+                  <span className="hidden sm:inline">{t.step1.showBubbles}</span>
                 </button>
+
                 <button
                   type="button"
                   onClick={() => setXrayMode((v) => !v)}
-                  className={`flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3.5 text-xs font-medium transition-all ${
+                  className={`flex min-h-[36px] items-center gap-1.5 rounded-xl px-3 text-xs font-medium transition-colors ${
                     xrayMode
-                      ? "border-cobalt-border bg-cobalt-soft text-cobalt"
-                      : "border-hairline bg-sheet text-slate hover:text-ink"
+                      ? "bg-cobalt-soft text-cobalt"
+                      : "text-slate hover:bg-stone hover:text-ink"
                   }`}
                 >
                   <Eye className="h-3.5 w-3.5" />
-                  <span>{t.step1.xrayBox}</span>
+                  <span className="hidden sm:inline">{t.step1.xrayBox}</span>
                 </button>
+
+                <div className="mx-1 hidden h-5 w-px bg-hairline sm:block" />
+
+                <div className="hidden items-center gap-2 px-2 sm:flex">
+                  <span className="font-mono text-[11px] text-steel">
+                    {Math.min(visibleStep, totalItems)}/{totalItems}
+                  </span>
+                  <input
+                    type="range"
+                    min={1}
+                    max={totalItems}
+                    step={1}
+                    value={Math.min(visibleStep, totalItems)}
+                    onChange={(e) => setVisibleStep(Number(e.target.value))}
+                    className="studio-range w-20"
+                  />
+                </div>
+
+                <div className="mx-1 hidden h-5 w-px bg-hairline sm:block" />
+
                 <button
                   type="button"
                   onClick={() => setSlipModalOpen(true)}
-                  className="flex min-h-[38px] items-center gap-1.5 rounded-xl border border-hairline bg-sheet px-3.5 text-xs font-medium text-ink shadow-xs transition-all hover:border-hairline-strong hover:bg-stone"
+                  className="hidden min-h-[36px] items-center gap-1.5 rounded-xl px-3 text-xs font-medium text-slate hover:bg-stone hover:text-ink md:flex"
                 >
                   <Printer className="h-3.5 w-3.5 text-cobalt" />
-                  <span>
-                    {locale === "zh-TW" ? "打包指引卡 / JSON" : "Packing Slip & JSON"}
-                  </span>
+                  <span>{isZh ? "打包單" : "Slip"}</span>
                 </button>
-                <span className="ml-2 hidden font-mono text-[11px] text-steel xl:inline">
-                  {t.step1.dragTip}
-                </span>
-              </div>
 
-              <button
-                type="button"
-                onClick={() => setActiveTab("step2")}
-                className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-ink px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-ink/90 active:translate-y-[1px] sm:w-auto"
-              >
-                <span>{t.step1.nextCta}</span>
-                <ArrowRight className="h-4 w-4" />
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("step2")}
+                  className="flex min-h-[38px] items-center gap-1.5 rounded-xl bg-ink px-4 text-xs font-semibold text-white shadow-xs transition-all hover:bg-ink/90"
+                >
+                  <span>{t.step1.nextCta}</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
             </div>
           </div>
-        )}
 
-        {/* ================= STEP 2: FIND YOUR BEST BOXES ================= */}
-        {activeTab === "step2" && (
-          <div className="space-y-6">
-            <div className="max-w-3xl">
-              <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-                {t.step2.title}
-              </h1>
-              <p className="mt-1.5 text-sm text-slate">{t.step2.subtitle}</p>
-            </div>
+          {/* Expandable Below-Stage Deep Inspector (only shown when user clicks "Inspect, Rates & Edit") */}
+          {inspectorOpen && (
+            <section className="mx-auto w-full max-w-[1400px] space-y-5 px-5 py-7 sm:px-8">
+              <OrderSandboxDrawer
+                order={heroComparison.order}
+                optimizedCarton={heroComparison.optimizedCarton}
+                visibleStep={visibleStep}
+                onChangeVisibleStep={setVisibleStep}
+                highlightedIndex={highlightedIndex}
+                onHoverItem={setHighlightedIndex}
+                onUpdateCustomOrder={handleUpdateCustomOrder}
+                onDrawRealOlistOrder={handleDrawRealOlistOrder}
+                hasRealOlistOrders={orders.length > 0}
+                locale={locale}
+              />
+              <CarrierShowdownStrip
+                baselineCarton={heroComparison.baselineCarton}
+                optimizedCarton={heroComparison.optimizedCarton}
+                locale={locale}
+              />
+            </section>
+          )}
+        </div>
+      )}
 
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-              {/* Left Guided Inspector (4 cols) */}
-              <aside className="space-y-5 lg:col-span-4 no-print">
-                {/* 1. Choose Data */}
-                <div className="studio-card p-5">
-                  <h2 className="text-xs font-bold tracking-wide text-ink uppercase">
-                    {t.step2.section1Title}
-                  </h2>
-                  <p className="mt-1 text-xs text-slate">
-                    {t.step2.section1Hint}
-                  </p>
-                  <div className="mt-3.5 space-y-2">
-                    <button
-                      type="button"
-                      onClick={() => setDatasetMode("olist-3k-multi")}
-                      className={`flex min-h-[42px] w-full items-center justify-between rounded-xl border px-3.5 text-xs font-medium transition-all ${
-                        datasetMode === "olist-3k-multi"
-                          ? "border-cobalt-border bg-cobalt-soft text-cobalt"
-                          : "border-hairline bg-stone text-slate hover:border-hairline-strong hover:text-ink"
-                      }`}
-                    >
-                      <span>{t.step2.datasetMulti3k}</span>
-                      <span className="font-mono text-[10px] opacity-75">
-                        Olist
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDatasetMode("olist-10k")}
-                      className={`flex min-h-[42px] w-full items-center justify-between rounded-xl border px-3.5 text-xs font-medium transition-all ${
-                        datasetMode === "olist-10k"
-                          ? "border-cobalt-border bg-cobalt-soft text-cobalt"
-                          : "border-hairline bg-stone text-slate hover:border-hairline-strong hover:text-ink"
-                      }`}
-                    >
-                      <span>{t.step2.datasetMixed10k}</span>
-                      <span className="font-mono text-[10px] opacity-75">
-                        Olist
-                      </span>
-                    </button>
+      {/* ================= STEP 2, STEP 3, METHOD (Editorial Studio Container) ================= */}
+      {activeTab !== "step1" && (
+        <main className="mx-auto max-w-[1400px] px-5 py-8 sm:px-8 sm:py-10">
+          {activeTab === "step2" && (
+            <div className="space-y-6">
+              <div className="max-w-3xl">
+                <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+                  {t.step2.title}
+                </h1>
+                <p className="mt-1.5 text-sm text-slate">{t.step2.subtitle}</p>
+              </div>
 
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept=".csv,text/csv"
-                      onChange={handleCsvUpload}
-                      className="hidden"
-                    />
-                    <div className="grid grid-cols-2 gap-2 pt-1.5">
-                      <button
-                        type="button"
-                        onClick={() => fileInputRef.current?.click()}
-                        className="flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-hairline bg-sheet px-3 text-xs font-medium text-ink shadow-xs transition-all hover:border-hairline-strong hover:bg-stone"
-                      >
-                        <Upload className="h-3.5 w-3.5 text-cobalt" />
-                        <span>{t.step2.uploadCsv}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleDownloadSampleCsv}
-                        className="flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-hairline bg-stone px-3 text-xs font-medium text-slate transition-all hover:text-ink"
-                      >
-                        <Download className="h-3.5 w-3.5" />
-                        <span>{t.step2.downloadTemplate}</span>
-                      </button>
-                    </div>
-
-                    {datasetMode === "custom" && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setDatasetMode("olist-3k-multi");
-                          setCustomCsvInfo(null);
-                          setCsvError(null);
-                        }}
-                        className="flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-xl border border-hairline bg-stone text-xs text-slate hover:text-ink"
-                      >
-                        <RotateCcw className="h-3 w-3" />
-                        <span>{t.step2.resetData}</span>
-                      </button>
-                    )}
-
-                    {csvError && (
-                      <div className="flex items-start gap-2 rounded-xl border border-coral-border bg-coral-soft p-3 text-xs text-coral">
-                        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                        <span>{csvError}</span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* 2. Basic Setup */}
-                <div className="studio-card space-y-5 p-5">
-                  <h2 className="text-xs font-bold tracking-wide text-ink uppercase">
-                    {t.step2.section2Title}
-                  </h2>
-
-                  <div>
-                    <div className="mb-2 flex items-center justify-between text-xs">
-                      <span className="font-medium text-slate">
-                        {t.step2.boxCountLabel}
-                      </span>
-                      <span className="font-mono font-bold text-cobalt tabular-nums">
-                        {targetK}
-                      </span>
-                    </div>
-                    <input
-                      type="range"
-                      min={3}
-                      max={12}
-                      step={1}
-                      value={targetK}
-                      onChange={(e) => setTargetK(Number(e.target.value))}
-                      className="studio-range"
-                    />
-                    <p className="mt-1.5 text-[11px] text-steel">
-                      {t.step2.boxCountHint}
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+                {/* Left Guided Inspector (4 cols) */}
+                <aside className="space-y-5 lg:col-span-4 no-print">
+                  <div className="studio-card p-5">
+                    <h2 className="text-xs font-bold tracking-wide text-ink uppercase">
+                      {t.step2.section1Title}
+                    </h2>
+                    <p className="mt-1 text-xs text-slate">
+                      {t.step2.section1Hint}
                     </p>
-                  </div>
+                    <div className="mt-3.5 space-y-2">
+                      <button
+                        type="button"
+                        onClick={() => setDatasetMode("olist-3k-multi")}
+                        className={`flex min-h-[42px] w-full items-center justify-between rounded-xl border px-3.5 text-xs font-medium transition-all ${
+                          datasetMode === "olist-3k-multi"
+                            ? "border-cobalt-border bg-cobalt-soft text-cobalt"
+                            : "border-hairline bg-stone text-slate hover:border-hairline-strong hover:text-ink"
+                        }`}
+                      >
+                        <span>{t.step2.datasetMulti3k}</span>
+                        <span className="font-mono text-[10px] opacity-75">
+                          Olist
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDatasetMode("olist-10k")}
+                        className={`flex min-h-[42px] w-full items-center justify-between rounded-xl border px-3.5 text-xs font-medium transition-all ${
+                          datasetMode === "olist-10k"
+                            ? "border-cobalt-border bg-cobalt-soft text-cobalt"
+                            : "border-hairline bg-stone text-slate hover:border-hairline-strong hover:text-ink"
+                        }`}
+                      >
+                        <span>{t.step2.datasetMixed10k}</span>
+                        <span className="font-mono text-[10px] opacity-75">
+                          Olist
+                        </span>
+                      </button>
 
-                  <div>
-                    <label className="mb-1.5 block text-xs font-medium text-slate">
-                      {t.step2.carrierLabel}
-                    </label>
-                    <select
-                      value={carrier}
-                      onChange={(e) =>
-                        setCarrier(e.target.value as CarrierName)
-                      }
-                      className="min-h-[40px] w-full rounded-xl border border-hairline bg-stone px-3 font-mono text-xs text-ink focus:border-cobalt focus:outline-none"
-                    >
-                      <option value="UPS">UPS Ground</option>
-                      <option value="FedEx">FedEx Ground</option>
-                      <option value="USPS">USPS Ground Advantage</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <div className="mb-1.5 text-xs font-medium text-slate">
-                      {t.step2.annualOrdersLabel}
-                    </div>
-                    <div className="grid grid-cols-3 gap-2">
-                      {[10000, 50000, 250000].map((vol) => (
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept=".csv,text/csv"
+                        onChange={handleCsvUpload}
+                        className="hidden"
+                      />
+                      <div className="grid grid-cols-2 gap-2 pt-1.5">
                         <button
-                          key={vol}
                           type="button"
-                          onClick={() => setAnnualVolume(vol)}
-                          className={`min-h-[38px] rounded-xl border font-mono text-xs font-medium tabular-nums transition-all ${
-                            annualVolume === vol
-                              ? "border-cobalt bg-cobalt text-white shadow-xs"
-                              : "border-hairline bg-stone text-slate hover:text-ink"
-                          }`}
+                          onClick={() => fileInputRef.current?.click()}
+                          className="flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-hairline bg-sheet px-3 text-xs font-medium text-ink shadow-xs transition-all hover:border-hairline-strong hover:bg-stone"
                         >
-                          {vol.toLocaleString()}
+                          <Upload className="h-3.5 w-3.5 text-cobalt" />
+                          <span>{t.step2.uploadCsv}</span>
                         </button>
-                      ))}
+                        <button
+                          type="button"
+                          onClick={handleDownloadSampleCsv}
+                          className="flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-hairline bg-stone px-3 text-xs font-medium text-slate transition-all hover:text-ink"
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                          <span>{t.step2.downloadTemplate}</span>
+                        </button>
+                      </div>
+
+                      {datasetMode === "custom" && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDatasetMode("olist-3k-multi");
+                            setCustomCsvInfo(null);
+                            setCsvError(null);
+                          }}
+                          className="flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-xl border border-hairline bg-stone text-xs text-slate hover:text-ink"
+                        >
+                          <RotateCcw className="h-3 w-3" />
+                          <span>{t.step2.resetData}</span>
+                        </button>
+                      )}
+
+                      {csvError && (
+                        <div className="flex items-start gap-2 rounded-xl border border-coral-border bg-coral-soft p-3 text-xs text-coral">
+                          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                          <span>{csvError}</span>
+                        </div>
+                      )}
                     </div>
                   </div>
-                </div>
 
-                {/* 3. Collapsible Advanced Options */}
-                <div className="studio-card overflow-hidden">
-                  <button
-                    type="button"
-                    onClick={() => setAdvancedOpen((v) => !v)}
-                    className="flex min-h-[54px] w-full items-center justify-between px-5 py-3.5 text-left transition-colors hover:bg-stone"
-                  >
+                  <div className="studio-card space-y-5 p-5">
+                    <h2 className="text-xs font-bold tracking-wide text-ink uppercase">
+                      {t.step2.section2Title}
+                    </h2>
+
                     <div>
-                      <div className="text-xs font-semibold text-ink">
-                        {t.step2.advancedToggle}
+                      <div className="mb-2 flex items-center justify-between text-xs">
+                        <span className="font-medium text-slate">
+                          {t.step2.boxCountLabel}
+                        </span>
+                        <span className="font-mono font-bold text-cobalt tabular-nums">
+                          {targetK}
+                        </span>
                       </div>
-                      <div className="text-[11px] text-steel">
-                        {t.step2.advancedHint}
-                      </div>
+                      <input
+                        type="range"
+                        min={3}
+                        max={12}
+                        step={1}
+                        value={targetK}
+                        onChange={(e) => setTargetK(Number(e.target.value))}
+                        className="studio-range"
+                      />
+                      <p className="mt-1.5 text-[11px] text-steel">
+                        {t.step2.boxCountHint}
+                      </p>
                     </div>
-                    {advancedOpen ? (
-                      <ChevronUp className="h-4 w-4 text-steel" />
-                    ) : (
-                      <ChevronDown className="h-4 w-4 text-steel" />
-                    )}
-                  </button>
 
-                  {advancedOpen && (
-                    <div className="space-y-4 border-t border-hairline p-5">
-                      <div>
-                        <div className="mb-1.5 text-xs font-medium text-slate">
-                          {t.step2.tariffRuleLabel}
-                        </div>
-                        <div className="grid grid-cols-2 gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setRegime("legacy-2024")}
-                            className={`min-h-[36px] rounded-xl border px-2 text-xs font-medium ${
-                              regime === "legacy-2024"
-                                ? "border-ink bg-ink text-white"
-                                : "border-hairline bg-stone text-slate"
-                            }`}
-                          >
-                            {t.step2.legacy2024}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setRegime("current-2026-12-21")}
-                            className={`min-h-[36px] rounded-xl border px-2 font-mono text-xs font-semibold ${
-                              regime === "current-2026-12-21"
-                                ? "border-coral-border bg-coral-soft text-coral"
-                                : "border-hairline bg-stone text-slate"
-                            }`}
-                          >
-                            {t.step2.current2026}
-                          </button>
-                        </div>
+                    <div>
+                      <label className="mb-1.5 block text-xs font-medium text-slate">
+                        {t.step2.carrierLabel}
+                      </label>
+                      <select
+                        value={carrier}
+                        onChange={(e) =>
+                          setCarrier(e.target.value as CarrierName)
+                        }
+                        className="min-h-[40px] w-full rounded-xl border border-hairline bg-stone px-3 font-mono text-xs text-ink focus:border-cobalt focus:outline-none"
+                      >
+                        <option value="UPS">UPS Ground</option>
+                        <option value="FedEx">FedEx Ground</option>
+                        <option value="USPS">USPS Ground Advantage</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <div className="mb-1.5 text-xs font-medium text-slate">
+                        {t.step2.annualOrdersLabel}
                       </div>
-
-                      <div>
-                        <div className="mb-1.5 flex justify-between text-xs">
-                          <span className="font-medium text-slate">
-                            {t.step2.paddingLabel}
-                          </span>
-                          <span className="font-mono font-semibold text-ink tabular-nums">
-                            {bufferPaddingCm.toFixed(1)} {t.step2.paddingUnit}
-                          </span>
-                        </div>
-                        <input
-                          type="range"
-                          min={0}
-                          max={2}
-                          step={0.5}
-                          value={bufferPaddingCm}
-                          onChange={(e) =>
-                            setBufferPaddingCm(Number(e.target.value))
-                          }
-                          className="studio-range"
-                        />
-                      </div>
-
-                      <div className="grid grid-cols-1 gap-3">
-                        <div>
-                          <label className="mb-1 block text-xs font-medium text-slate">
-                            {t.step2.boardGradeLabel}
-                          </label>
-                          <select
-                            value={boardGrade}
-                            onChange={(e) =>
-                              setBoardGrade(e.target.value as BoardGrade)
-                            }
-                            className="min-h-[38px] w-full rounded-xl border border-hairline bg-stone px-3 text-xs text-ink"
-                          >
-                            <option value="32-ECT-C">{t.step2.board32}</option>
-                            <option value="44-ECT-C">{t.step2.board44}</option>
-                            <option value="48-ECT-BC">{t.step2.board48}</option>
-                          </select>
-                        </div>
-                        <div>
-                          <label className="mb-1 block text-xs font-medium text-slate">
-                            {t.step2.mailerLabel}
-                          </label>
-                          <select
-                            value={mailerPolicy}
-                            onChange={(e) =>
-                              setMailerPolicy(e.target.value as MailerPolicy)
-                            }
-                            className="min-h-[38px] w-full rounded-xl border border-hairline bg-stone px-3 text-xs text-ink"
-                          >
-                            <option value="curbside-paper">
-                              {t.step2.mailerPaper}
-                            </option>
-                            <option value="lightweight-poly">
-                              {t.step2.mailerPoly}
-                            </option>
-                            <option value="disabled">
-                              {t.step2.mailerDisabled}
-                            </option>
-                          </select>
-                        </div>
-                      </div>
-
-                      <div className="space-y-2">
-                        {[
-                          {
-                            on: enableDimSafe,
-                            fn: () => setEnableDimSafe((v) => !v),
-                            label: t.step2.dimSafeLabel,
-                          },
-                          {
-                            on: enableDiagonalRotation,
-                            fn: () => setEnableDiagonalRotation((v) => !v),
-                            label: t.step2.diagonalLabel,
-                          },
-                          {
-                            on: enableMultiDepth,
-                            fn: () => setEnableMultiDepth((v) => !v),
-                            label: t.step2.multiDepthLabel,
-                          },
-                          {
-                            on: enableMultiBoxSplit,
-                            fn: () => setEnableMultiBoxSplit((v) => !v),
-                            label: t.step2.splitLabel,
-                          },
-                          {
-                            on: enableSipp,
-                            fn: () => setEnableSipp((v) => !v),
-                            label: t.step2.sippLabel,
-                          },
-                        ].map((sw) => (
+                      <div className="grid grid-cols-3 gap-2">
+                        {[10000, 50000, 250000].map((vol) => (
                           <button
-                            key={sw.label}
+                            key={vol}
                             type="button"
-                            onClick={sw.fn}
-                            className={`flex min-h-[40px] w-full items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-left text-xs font-medium transition-all ${
-                              sw.on
-                                ? "border-cobalt-border bg-cobalt-soft text-cobalt"
+                            onClick={() => setAnnualVolume(vol)}
+                            className={`min-h-[38px] rounded-xl border font-mono text-xs font-medium tabular-nums transition-all ${
+                              annualVolume === vol
+                                ? "border-cobalt bg-cobalt text-white shadow-xs"
                                 : "border-hairline bg-stone text-slate hover:text-ink"
                             }`}
                           >
-                            <span>{sw.label}</span>
-                            <CheckCircle2
-                              className={`h-4 w-4 shrink-0 ${
-                                sw.on ? "text-cobalt" : "text-hairline-strong"
-                              }`}
-                            />
+                            {vol.toLocaleString()}
                           </button>
                         ))}
                       </div>
-                      {/* Editable Current Warehouse Baseline Boxes */}
-                      <div className="border-t border-hairline pt-3">
-                        <div className="mb-2 flex items-center justify-between">
-                          <span className="text-xs font-medium text-slate">
-                            {locale === "zh-TW"
-                              ? "我目前倉庫用的紙箱（對照組）"
-                              : "My Current Warehouse Boxes (Baseline)"}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setCustomBaseline(getSmbBaselineSuite(boardGrade))
-                            }
-                            className="font-mono text-[10px] text-cobalt hover:underline"
-                          >
-                            {locale === "zh-TW" ? "還原預設" : "Reset"}
-                          </button>
+                    </div>
+                  </div>
+
+                  {/* Collapsible Advanced Options */}
+                  <div className="studio-card overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => setAdvancedOpen((v) => !v)}
+                      className="flex min-h-[54px] w-full items-center justify-between px-5 py-3.5 text-left transition-colors hover:bg-stone"
+                    >
+                      <div>
+                        <div className="text-xs font-semibold text-ink">
+                          {t.step2.advancedToggle}
                         </div>
-                        <div className="space-y-1.5">
-                          {customBaseline.slice(0, 3).map((box, bIdx) => (
-                            <div
-                              key={box.id}
-                              className="grid grid-cols-3 gap-1.5 font-mono text-[11px]"
-                            >
-                              {(["l", "w", "h"] as const).map((axis) => (
-                                <input
-                                  key={axis}
-                                  type="number"
-                                  min={4}
-                                  max={36}
-                                  step={1}
-                                  aria-label={`${box.id} ${axis}`}
-                                  value={box.innerDims[axis]}
-                                  onChange={(e) => {
-                                    const v = Math.max(
-                                      4,
-                                      Math.min(36, Number(e.target.value) || 8)
-                                    );
-                                    setCustomBaseline((prev) =>
-                                      prev.map((b, i) =>
-                                        i === bIdx
-                                          ? {
-                                              ...b,
-                                              innerDims: {
-                                                ...b.innerDims,
-                                                [axis]: v,
-                                              },
-                                            }
-                                          : b
-                                      )
-                                    );
-                                  }}
-                                  className="rounded-lg border border-hairline bg-stone px-2 py-1 text-center text-xs text-ink focus:border-cobalt focus:outline-none"
-                                />
-                              ))}
-                            </div>
-                          ))}
+                        <div className="text-[11px] text-steel">
+                          {t.step2.advancedHint}
                         </div>
                       </div>
-                    </div>
-                  )}
-                </div>
-              </aside>
+                      {advancedOpen ? (
+                        <ChevronUp className="h-4 w-4 text-steel" />
+                      ) : (
+                        <ChevronDown className="h-4 w-4 text-steel" />
+                      )}
+                    </button>
 
-              {/* Right Main Results Stage (8 cols) */}
-              <div className="lg:col-span-8">
-                <BenchmarkDashboard
-                  output={optOutput}
-                  impact={impact}
-                  options={options}
-                  annualVolume={annualVolume}
-                  datasetLabel={datasetLabel}
-                  isLoading={isOptimizing}
-                  onSelectPadding={setBufferPaddingCm}
-                  onInspectOrderIn3D={handleInspectOrderIn3D}
-                  onGoStep3={() => setActiveTab("step3")}
-                  locale={locale}
-                  t={t}
-                />
+                    {advancedOpen && (
+                      <div className="space-y-4 border-t border-hairline p-5">
+                        <div>
+                          <div className="mb-1.5 text-xs font-medium text-slate">
+                            {t.step2.tariffRuleLabel}
+                          </div>
+                          <div className="grid grid-cols-2 gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setRegime("legacy-2024")}
+                              className={`min-h-[36px] rounded-xl border px-2 text-xs font-medium ${
+                                regime === "legacy-2024"
+                                  ? "border-ink bg-ink text-white"
+                                  : "border-hairline bg-stone text-slate"
+                              }`}
+                            >
+                              {t.step2.legacy2024}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setRegime("current-2026-12-21")}
+                              className={`min-h-[36px] rounded-xl border px-2 font-mono text-xs font-semibold ${
+                                regime === "current-2026-12-21"
+                                  ? "border-coral-border bg-coral-soft text-coral"
+                                  : "border-hairline bg-stone text-slate"
+                              }`}
+                            >
+                              {t.step2.current2026}
+                            </button>
+                          </div>
+                        </div>
+
+                        <div>
+                          <div className="mb-1.5 flex justify-between text-xs">
+                            <span className="font-medium text-slate">
+                              {t.step2.paddingLabel}
+                            </span>
+                            <span className="font-mono font-semibold text-ink tabular-nums">
+                              {bufferPaddingCm.toFixed(1)} {t.step2.paddingUnit}
+                            </span>
+                          </div>
+                          <input
+                            type="range"
+                            min={0}
+                            max={2}
+                            step={0.5}
+                            value={bufferPaddingCm}
+                            onChange={(e) =>
+                              setBufferPaddingCm(Number(e.target.value))
+                            }
+                            className="studio-range"
+                          />
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-3">
+                          <div>
+                            <label className="mb-1 block text-xs font-medium text-slate">
+                              {t.step2.boardGradeLabel}
+                            </label>
+                            <select
+                              value={boardGrade}
+                              onChange={(e) =>
+                                setBoardGrade(e.target.value as BoardGrade)
+                              }
+                              className="min-h-[38px] w-full rounded-xl border border-hairline bg-stone px-3 text-xs text-ink"
+                            >
+                              <option value="32-ECT-C">
+                                {t.step2.board32}
+                              </option>
+                              <option value="44-ECT-C">
+                                {t.step2.board44}
+                              </option>
+                              <option value="48-ECT-BC">
+                                {t.step2.board48}
+                              </option>
+                            </select>
+                          </div>
+                          <div>
+                            <label className="mb-1 block text-xs font-medium text-slate">
+                              {t.step2.mailerLabel}
+                            </label>
+                            <select
+                              value={mailerPolicy}
+                              onChange={(e) =>
+                                setMailerPolicy(e.target.value as MailerPolicy)
+                              }
+                              className="min-h-[38px] w-full rounded-xl border border-hairline bg-stone px-3 text-xs text-ink"
+                            >
+                              <option value="curbside-paper">
+                                {t.step2.mailerPaper}
+                              </option>
+                              <option value="lightweight-poly">
+                                {t.step2.mailerPoly}
+                              </option>
+                              <option value="disabled">
+                                {t.step2.mailerDisabled}
+                              </option>
+                            </select>
+                          </div>
+                        </div>
+
+                        <div className="space-y-2">
+                          {[
+                            {
+                              on: enableDimSafe,
+                              fn: () => setEnableDimSafe((v) => !v),
+                              label: t.step2.dimSafeLabel,
+                            },
+                            {
+                              on: enableDiagonalRotation,
+                              fn: () => setEnableDiagonalRotation((v) => !v),
+                              label: t.step2.diagonalLabel,
+                            },
+                            {
+                              on: enableMultiDepth,
+                              fn: () => setEnableMultiDepth((v) => !v),
+                              label: t.step2.multiDepthLabel,
+                            },
+                            {
+                              on: enableMultiBoxSplit,
+                              fn: () => setEnableMultiBoxSplit((v) => !v),
+                              label: t.step2.splitLabel,
+                            },
+                            {
+                              on: enableSipp,
+                              fn: () => setEnableSipp((v) => !v),
+                              label: t.step2.sippLabel,
+                            },
+                          ].map((sw) => (
+                            <button
+                              key={sw.label}
+                              type="button"
+                              onClick={sw.fn}
+                              className={`flex min-h-[40px] w-full items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-left text-xs font-medium transition-all ${
+                                sw.on
+                                  ? "border-cobalt-border bg-cobalt-soft text-cobalt"
+                                  : "border-hairline bg-stone text-slate hover:text-ink"
+                              }`}
+                            >
+                              <span>{sw.label}</span>
+                              <CheckCircle2
+                                className={`h-4 w-4 shrink-0 ${
+                                  sw.on ? "text-cobalt" : "text-hairline-strong"
+                                }`}
+                              />
+                            </button>
+                          ))}
+                        </div>
+
+                        <div className="border-t border-hairline pt-3">
+                          <div className="mb-2 flex items-center justify-between">
+                            <span className="text-xs font-medium text-slate">
+                              {isZh
+                                ? "我目前倉庫用的紙箱（對照組）"
+                                : "My Current Warehouse Boxes (Baseline)"}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setCustomBaseline(
+                                  getSmbBaselineSuite(boardGrade)
+                                )
+                              }
+                              className="font-mono text-[10px] text-cobalt hover:underline"
+                            >
+                              {isZh ? "還原預設" : "Reset"}
+                            </button>
+                          </div>
+                          <div className="space-y-1.5">
+                            {customBaseline.slice(0, 3).map((box, bIdx) => (
+                              <div
+                                key={box.id}
+                                className="grid grid-cols-3 gap-1.5 font-mono text-[11px]"
+                              >
+                                {(["l", "w", "h"] as const).map((axis) => (
+                                  <input
+                                    key={axis}
+                                    type="number"
+                                    min={4}
+                                    max={36}
+                                    step={1}
+                                    aria-label={`${box.id} ${axis}`}
+                                    value={box.innerDims[axis]}
+                                    onChange={(e) => {
+                                      const v = Math.max(
+                                        4,
+                                        Math.min(36, Number(e.target.value) || 8)
+                                      );
+                                      setCustomBaseline((prev) =>
+                                        prev.map((b, i) =>
+                                          i === bIdx
+                                            ? {
+                                                ...b,
+                                                innerDims: {
+                                                  ...b.innerDims,
+                                                  [axis]: v,
+                                                },
+                                              }
+                                            : b
+                                        )
+                                      );
+                                    }}
+                                    className="rounded-lg border border-hairline bg-stone px-2 py-1 text-center text-xs text-ink focus:border-cobalt focus:outline-none"
+                                  />
+                                ))}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </aside>
+
+                {/* Right Main Results Stage (8 cols) */}
+                <div className="lg:col-span-8">
+                  <BenchmarkDashboard
+                    output={optOutput}
+                    impact={impact}
+                    options={options}
+                    annualVolume={annualVolume}
+                    datasetLabel={datasetLabel}
+                    isLoading={isOptimizing}
+                    onSelectPadding={setBufferPaddingCm}
+                    onInspectOrderIn3D={handleInspectOrderIn3D}
+                    onGoStep3={() => setActiveTab("step3")}
+                    locale={locale}
+                    t={t}
+                  />
+                </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* ================= STEP 3: BOX CHECKUP & CUT FILES ================= */}
-        {activeTab === "step3" && (
-          <TrapCalculatorCard
-            carrier={carrier}
-            regime={regime}
-            boardGrade={boardGrade}
-            onExportPassport={handleExportPassportJson}
-            onOpenPackingSlip={() => setSlipModalOpen(true)}
-            hasAuditData={Boolean(optOutput && impact)}
-            onBackToStep2={() => setActiveTab("step2")}
-            t={t}
-          />
-        )}
+          {activeTab === "step3" && (
+            <TrapCalculatorCard
+              carrier={carrier}
+              regime={regime}
+              boardGrade={boardGrade}
+              onExportPassport={handleExportPassportJson}
+              onOpenPackingSlip={() => setSlipModalOpen(true)}
+              hasAuditData={Boolean(optOutput && impact)}
+              onBackToStep2={() => setActiveTab("step2")}
+              t={t}
+            />
+          )}
 
-        {/* ================= TAB 4: HOW WE CALCULATE ================= */}
-        {activeTab === "method" && (
-          <MethodologyView
-            cleaningReport={cleaningReport}
-            locale={locale}
-            t={t}
-          />
-        )}
-      </main>
+          {activeTab === "method" && (
+            <MethodologyView
+              cleaningReport={cleaningReport}
+              locale={locale}
+              t={t}
+            />
+          )}
+        </main>
+      )}
 
       <PackingSlipModal
         open={slipModalOpen}
