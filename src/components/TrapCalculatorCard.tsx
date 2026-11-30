@@ -10,7 +10,12 @@ import {
   FileCheck2,
   Printer,
   Ruler,
+  ShieldCheck,
 } from "lucide-react";
+import {
+  SignedEvidenceCertificate,
+  verifyEvidenceCertificate,
+} from "@/engine/cryptoAudit";
 
 const FoldingBox3D = dynamic(
   () => import("@/components/FoldingBox3D").then((m) => m.FoldingBox3D),
@@ -41,6 +46,7 @@ interface TrapCalculatorCardProps {
   onExportPassport: () => void;
   onOpenPackingSlip: () => void;
   hasAuditData: boolean;
+  signedCert?: SignedEvidenceCertificate | null;
   onBackToStep2: () => void;
   t: Dictionary;
 }
@@ -52,6 +58,7 @@ export function TrapCalculatorCard({
   onExportPassport,
   onOpenPackingSlip,
   hasAuditData,
+  signedCert,
   onBackToStep2,
   t,
 }: TrapCalculatorCardProps) {
@@ -60,6 +67,7 @@ export function TrapCalculatorCard({
   const [h, setH] = useState(12);
   const [weightLb, setWeightLb] = useState(4);
   const [foldProgress, setFoldProgress] = useState(0.72);
+  const [verifyState, setVerifyState] = useState<"idle" | "verified" | "failed">("idle");
 
   const audit = useMemo(() => {
     const stdInner = { l, w, h };
@@ -473,6 +481,73 @@ export function TrapCalculatorCard({
                 <span>{t.step3.exportGuide}</span>
               </button>
             </div>
+
+            {/* SHA-256 Tamper-Evident Evidence Gate */}
+            {signedCert && (
+              <div className="mt-3 rounded-xl border border-sage-border bg-sage-soft/50 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-sage">
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                    <span>
+                      {t.step3.cutLine.includes("裁切")
+                        ? "SHA-256 防竄改證據憑證（Web Crypto API）"
+                        : "SHA-256 Tamper-Evident Certificate (Web Crypto)"}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const res = await verifyEvidenceCertificate(signedCert);
+                        setVerifyState(res.valid ? "verified" : "failed");
+                      }}
+                      className="rounded-lg border border-sage-border bg-sheet px-2 py-0.5 font-mono text-[10px] font-semibold text-sage hover:bg-sage-soft"
+                    >
+                      {verifyState === "verified"
+                        ? t.step3.cutLine.includes("裁切")
+                          ? "✓ 雜湊驗證通過"
+                          : "✓ HASH VERIFIED"
+                        : t.step3.cutLine.includes("裁切")
+                          ? "驗證防竄改雜湊"
+                          : "Verify Integrity"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const tampered = {
+                          ...signedCert,
+                          payload: {
+                            ...signedCert.payload,
+                            metrics: {
+                              ...signedCert.payload.metrics,
+                              co2eAvoidedMtYear:
+                                signedCert.payload.metrics.co2eAvoidedMtYear + 99.9,
+                            },
+                          },
+                        };
+                        const res = await verifyEvidenceCertificate(tampered);
+                        setVerifyState(res.valid ? "verified" : "failed");
+                      }}
+                      className="rounded-lg border border-coral-border bg-sheet px-2 py-0.5 font-mono text-[10px] font-semibold text-coral hover:bg-coral-soft"
+                    >
+                      {t.step3.cutLine.includes("裁切")
+                        ? "模擬竄改"
+                        : "Test Tamper"}
+                    </button>
+                  </div>
+                </div>
+                {verifyState === "failed" && (
+                  <div className="mt-1.5 rounded-lg border border-coral-border bg-coral-soft px-2.5 py-1 font-mono text-[10px] font-bold text-coral">
+                    {t.step3.cutLine.includes("裁切")
+                      ? "✗ 偵測到數據竄改！SHA-256 雜湊值不符，憑證已自動作廢。"
+                      : "✗ TAMPER DETECTED! SHA-256 digest mismatch — certificate rejected."}
+                  </div>
+                )}
+                <div className="mt-1.5 break-all rounded-lg bg-sheet/80 px-2.5 py-1.5 font-mono text-[10px] text-slate">
+                  SHA-256: {signedCert.sha256Hex}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>

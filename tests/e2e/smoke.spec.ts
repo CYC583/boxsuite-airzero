@@ -12,12 +12,19 @@ test.describe("BoxSuite V4 Full Button, Workflow & Responsive Audit", () => {
 
     await page.goto("/");
 
-    // 1. Step 1 Full-Bleed 3D Studio + Floating HUD
+    // 1. Step 1 Full-Bleed 3D Studio + Floating HUD + Drop Test + CoG + Vision Scanner
     await expect(page.getByRole("heading", { level: 1 })).toContainText(
       "You are paying to ship"
     );
     await expect(page.getByRole("button", { name: /Flaps/i })).toBeVisible();
     await page.getByRole("button", { name: /Flaps/i }).click();
+    await page.getByRole("button", { name: /Drop Test/i }).click();
+    await page.getByRole("button", { name: /CoG/i }).click();
+    await page.getByRole("button", { name: /Scan A4/i }).click();
+    await expect(
+      page.getByText(/Snap-to-3D Zero-API Vision Scanner/i)
+    ).toBeVisible();
+    await page.getByRole("button", { name: /Inject Scanned Item/i }).click();
     await page.getByRole("button", { name: /Real Olist/i }).click();
 
     // Open Inspect, Rates & Edit drawer and verify 3-Carrier Showdown + Sandbox
@@ -52,12 +59,21 @@ test.describe("BoxSuite V4 Full Button, Workflow & Responsive Audit", () => {
     await expect(
       page.getByText(/Fragile-Padding Sensitivity Stress Test/i)
     ).toBeVisible();
+    await expect(
+      page.getByText(/Live Multi-Algorithm Solver Arena/i)
+    ).toBeVisible();
+    await page.getByRole("button", { name: /Replay Live Race/i }).click();
 
-    // 4. Step 3: Checkup & DXF + 3D Folding Preview
+    // 4. Step 3: Checkup & DXF + 3D Folding Preview + SHA-256 Evidence Gate
     await page.getByRole("button", { name: /Checkup & DXF/i }).click();
     await expect(
       page.getByText(/3D Fold Preview/i)
     ).toBeVisible();
+    await expect(
+      page.getByText(/SHA-256 Tamper-Evident Certificate/i)
+    ).toBeVisible();
+    await page.getByRole("button", { name: /Verify Integrity/i }).click();
+    await expect(page.getByText(/HASH VERIFIED/i)).toBeVisible();
     await expect(
       page.getByRole("button", { name: /Download 1:1 Factory .DXF/i })
     ).toBeVisible();

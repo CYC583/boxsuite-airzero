@@ -13,6 +13,12 @@ import {
 import * as THREE from "three";
 import { PackedCarton, PlacedItem } from "@/engine/types";
 import { STUDIO_ITEM_PALETTE } from "@/components/studioPalette";
+import {
+  computeCenterOfGravity,
+  simulateIstaDropTest,
+  DropTestResult,
+  CenterOfGravityReport,
+} from "@/engine/dropPhysics";
 
 interface UnifiedStudio3DProps {
   baselineCarton: PackedCarton;
@@ -20,6 +26,8 @@ interface UnifiedStudio3DProps {
   showVoidFill: boolean;
   xrayMode: boolean;
   flapsOpen: boolean;
+  showCogStress?: boolean;
+  dropTrigger?: number;
   animSeed: number;
   visibleStepCount: number;
   highlightedIndex: number | null;
@@ -153,6 +161,7 @@ function CadDimensionRulers({
       <Html
         position={[l / 2 + pad + 0.45, h / 2, w / 2]}
         center
+        zIndexRange={[10, 0]}
         style={{ pointerEvents: "none" }}
       >
         <div className="whitespace-nowrap rounded border border-hairline/80 bg-sheet/92 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate shadow-xs">
@@ -172,6 +181,9 @@ function StudioProductBox({
   animSeed,
   isHighlighted,
   isDimmed,
+  dropSim,
+  dropElapsedRef,
+  dropActiveRef,
 }: {
   item: PlacedItem;
   index: number;
@@ -181,6 +193,9 @@ function StudioProductBox({
   animSeed: number;
   isHighlighted: boolean;
   isDimmed: boolean;
+  dropSim: DropTestResult;
+  dropElapsedRef: React.MutableRefObject<number>;
+  dropActiveRef: React.MutableRefObject<boolean>;
 }) {
   const groupRef = useRef<THREE.Group>(null);
   const startRef = useRef<number | null>(null);
@@ -210,10 +225,37 @@ function StudioProductBox({
     const delay = index * 0.16;
     const rawT = Math.max(0, Math.min(1, (elapsed - delay) / 0.52));
     const ease = 1 - Math.pow(1 - rawT, 3);
-    const drop = (1 - ease) * (boxH * 0.9 + 3.2);
+    const introDrop = (1 - ease) * (boxH * 0.9 + 3.2);
 
-    groupRef.current.position.set(targetX, targetY + drop, targetZ);
-    groupRef.current.rotation.set(0, rotY * ease, 0);
+    let dX = 0;
+    let dY = 0;
+    let dZ = 0;
+    let rX = 0;
+    let rY = rotY * ease;
+    let rZ = 0;
+
+    if (dropActiveRef.current && dropSim.frames.length > 0) {
+      const fIdx = Math.min(
+        dropSim.frames.length - 1,
+        Math.floor(dropElapsedRef.current / 0.02)
+      );
+      const kf = dropSim.frames[fIdx]?.items[index];
+      if (kf) {
+        dX = kf.dx;
+        dY = kf.dz; // Z in engine = Y up in Three.js
+        dZ = kf.dy; // Y in engine = Z depth in Three.js
+        rX = kf.rx;
+        rY = rotY + kf.ry;
+        rZ = kf.rz;
+      }
+    }
+
+    groupRef.current.position.set(
+      targetX + dX,
+      targetY + introDrop + dY,
+      targetZ + dZ
+    );
+    groupRef.current.rotation.set(rX, rY, rZ);
     const sc = 0.88 + 0.12 * ease;
     groupRef.current.scale.setScalar(isHighlighted ? sc * 1.03 : sc);
   });
@@ -438,6 +480,83 @@ function AirPillowsLayer({
   );
 }
 
+function CogStressOverlay({
+  cog,
+  l,
+  w,
+  isZh,
+}: {
+  cog: CenterOfGravityReport;
+  l: number;
+  w: number;
+  isZh: boolean;
+}) {
+  const accent = cog.tippingRisk ? "#E11D48" : "#059669";
+  const ringR = Math.min(l, w) * 0.24;
+
+  return (
+    <group>
+      {/* Glowing 3D Center-of-Gravity Sphere */}
+      <mesh position={[cog.cogOffsetXIn, cog.cogHeightZIn, cog.cogOffsetYIn]} renderOrder={12}>
+        <sphereGeometry args={[0.55, 20, 20]} />
+        <meshStandardMaterial
+          color={accent}
+          emissive={accent}
+          emissiveIntensity={0.65}
+          roughness={0.2}
+        />
+      </mesh>
+
+      {/* Plumb-Line from CoG straight down to carton floor */}
+      <Line
+        points={[
+          [cog.cogOffsetXIn, cog.cogHeightZIn, cog.cogOffsetYIn],
+          [cog.cogOffsetXIn, 0.14, cog.cogOffsetYIn],
+        ]}
+        color={accent}
+        lineWidth={2}
+        dashed
+        dashSize={0.35}
+        gapSize={0.2}
+      />
+
+      {/* Radial offset vector from geometric center to CoG footprint */}
+      <Line
+        points={[
+          [0, 0.16, 0],
+          [cog.cogOffsetXIn, 0.16, cog.cogOffsetYIn],
+        ]}
+        color={accent}
+        lineWidth={2}
+      />
+
+      {/* Floor Balance Target Ring centered at (0,0) */}
+      <mesh position={[0, 0.15, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={11}>
+        <ringGeometry args={[ringR * 0.85, ringR, 36]} />
+        <meshBasicMaterial color={accent} transparent opacity={0.55} side={THREE.DoubleSide} />
+      </mesh>
+
+      {/* Compact CoG + BCT Telemetry Tag */}
+      <Html
+        position={[cog.cogOffsetXIn, cog.cogHeightZIn + 1.15, cog.cogOffsetYIn]}
+        center
+        zIndexRange={[10, 0]}
+        style={{ pointerEvents: "none" }}
+      >
+        <div
+          className={`whitespace-nowrap rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-bold shadow-xs ${
+            cog.tippingRisk
+              ? "border-coral-border bg-coral-soft/95 text-coral"
+              : "border-sage-border bg-sage-soft/95 text-sage"
+          }`}
+        >
+          {isZh ? "重心偏心" : "CoG Δ"} {cog.eccentricityPct.toFixed(0)}% · BCT {cog.bctSafetyRatio}×
+        </div>
+      </Html>
+    </group>
+  );
+}
+
 function SingleCartonAssembly({
   carton,
   offsetX,
@@ -447,6 +566,8 @@ function SingleCartonAssembly({
   showVoidFill,
   xrayMode,
   flapsOpen,
+  showCogStress,
+  dropTrigger,
   animSeed,
   visibleStepCount,
   highlightedIndex,
@@ -460,6 +581,8 @@ function SingleCartonAssembly({
   showVoidFill: boolean;
   xrayMode: boolean;
   flapsOpen: boolean;
+  showCogStress: boolean;
+  dropTrigger: number;
   animSeed: number;
   visibleStepCount: number;
   highlightedIndex: number | null;
@@ -476,115 +599,233 @@ function SingleCartonAssembly({
     [l, w, h, shown, carton.voidFill.emptySpaceRatio]
   );
 
-  const shellOpacity = xrayMode ? 0.16 : showVoidFill ? 0.36 : 0.54;
+  const cog = useMemo(() => computeCenterOfGravity(carton), [carton]);
+  const dropSim = useMemo(
+    () => simulateIstaDropTest(carton, { airPillowsActive: showVoidFill }),
+    [carton, showVoidFill]
+  );
+
+  const assemblyRef = useRef<THREE.Group>(null);
+  const shockRingRef = useRef<THREE.Mesh>(null);
+  const dropElapsedRef = useRef<number>(0);
+  const dropActiveRef = useRef<boolean>(false);
+  const lastTriggerRef = useRef<number>(dropTrigger);
+
+  if (lastTriggerRef.current !== dropTrigger) {
+    lastTriggerRef.current = dropTrigger;
+    dropElapsedRef.current = 0;
+    dropActiveRef.current = dropTrigger > 0;
+  }
+
+  useFrame((_, delta) => {
+    if (!assemblyRef.current) return;
+    if (!dropActiveRef.current) {
+      assemblyRef.current.position.set(offsetX, 0, 0);
+      assemblyRef.current.rotation.set(0, 0, 0);
+      if (shockRingRef.current) shockRingRef.current.visible = false;
+      return;
+    }
+
+    dropElapsedRef.current += Math.min(0.05, delta);
+    const maxTime = (dropSim.frames.length - 1) * 0.02;
+    if (dropElapsedRef.current > maxTime + 0.5) {
+      dropActiveRef.current = false;
+      assemblyRef.current.position.set(offsetX, 0, 0);
+      assemblyRef.current.rotation.set(0, 0, 0);
+      if (shockRingRef.current) shockRingRef.current.visible = false;
+      return;
+    }
+
+    const fIdx = Math.min(
+      dropSim.frames.length - 1,
+      Math.floor(dropElapsedRef.current / 0.02)
+    );
+    const frame = dropSim.frames[fIdx];
+    assemblyRef.current.position.set(offsetX, frame.cartonY * scale, 0);
+    assemblyRef.current.rotation.set(frame.cartonTiltX, 0, frame.cartonTiltZ);
+
+    if (shockRingRef.current) {
+      if (frame.impactFlash > 0.15) {
+        shockRingRef.current.visible = true;
+        const pulse = 1 + (1 - frame.impactFlash) * 1.4;
+        shockRingRef.current.scale.set(pulse, pulse, 1);
+        const mat = shockRingRef.current.material as THREE.MeshBasicMaterial;
+        mat.opacity = frame.impactFlash * 0.72;
+      } else {
+        shockRingRef.current.visible = false;
+      }
+    }
+  });
+
+  const shellOpacity = xrayMode || showCogStress ? 0.18 : showVoidFill ? 0.36 : 0.54;
+  const shockColor =
+    dropSim.verdict === "CRUSH_RISK"
+      ? "#E11D48"
+      : dropSim.verdict === "CAUTION"
+        ? "#D97706"
+        : "#059669";
 
   return (
-    <group position={[offsetX, 0, 0]} scale={[scale, scale, scale]}>
-      {/* Solid Carton Floor */}
-      <mesh position={[0, 0.05, 0]} receiveShadow renderOrder={0}>
-        <boxGeometry args={[l, 0.1, w]} />
-        <meshStandardMaterial color="#B88A5A" roughness={0.92} />
-      </mesh>
-
-      {/* Carton Outer Shell (depthWrite=false so interior items & air pillows are never occluded) */}
-      <mesh position={[0, h / 2, 0]} castShadow receiveShadow renderOrder={10}>
-        <boxGeometry args={[l, h, w]} />
-        <meshStandardMaterial
-          map={kraftTex ?? undefined}
-          color="#CFA172"
-          transparent
-          opacity={shellOpacity}
-          roughness={0.86}
-          depthWrite={false}
-          side={THREE.DoubleSide}
-        />
-        <Edges color={accentHex} threshold={15} />
-      </mesh>
-
-      {/* 3D CAD Dimension Rulers */}
-      <CadDimensionRulers l={l} w={w} h={h} accentHex={accentHex} />
-
-      {/* Hinged Top Flaps */}
-      <HingedTopFlaps
-        l={l}
-        w={w}
-        h={h}
-        flapsOpen={flapsOpen}
-        kraftTex={kraftTex}
-        xrayMode={xrayMode}
-      />
-
-      {/* Multi-Depth Cut-Down Ghost Height */}
-      {carton.wasCutDown && origH > h + 0.1 && (
-        <mesh position={[0, h + (origH - h) / 2, 0]}>
-          <boxGeometry args={[l, origH - h, w]} />
-          <meshStandardMaterial
-            color="#059669"
-            transparent
-            opacity={0.05}
-            depthWrite={false}
-          />
-          <Edges color="#94A3B8" threshold={15} />
-        </mesh>
-      )}
-
-      {/* Packed Items with Numbered Badges */}
-      {shown.map((item, idx) => (
-        <StudioProductBox
-          key={`${item.sku}-${idx}`}
-          item={item}
-          index={idx}
-          boxL={l}
-          boxW={w}
-          boxH={h}
-          animSeed={animSeed}
-          isHighlighted={highlightedIndex === idx}
-          isDimmed={highlightedIndex !== null && highlightedIndex !== idx}
-        />
-      ))}
-
-      {/* Air Pillows (Headspace + Side Voids) */}
-      {showVoidFill && visibleStepCount >= carton.placements.length && (
-        <AirPillowsLayer key={`${carton.boxSpec.id}-${pillows.length}`} pillows={pillows} />
-      )}
-
-      {/* Floating Floor Callout Pill */}
-      <Html
-        position={[0, -0.65, w / 2 + 1.35]}
-        center
-        style={{ pointerEvents: "none" }}
+    <group>
+      {/* Floor Impact Shockwave Ring (visible during ISTA-3A Drop Test impact) */}
+      <mesh
+        ref={shockRingRef}
+        position={[offsetX, 0.04, 0]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        visible={false}
       >
-        <div className="whitespace-nowrap rounded-full border border-hairline bg-sheet/95 px-2.5 py-0.5 font-mono text-[10px] font-semibold shadow-sm backdrop-blur-xs">
-          <span
-            className={variant === "baseline" ? "text-coral" : "text-sage"}
-          >
-            {variant === "baseline"
-              ? isZh
-                ? "公版箱"
-                : "CURRENT"
-              : isZh
-                ? "最佳化"
-                : "BOXSUITE"}
-          </span>
-          <span className="mx-1 text-hairline-strong">|</span>
-          <span className="text-ink">
-            {(carton.voidFill.emptySpaceRatio * 100).toFixed(0)}%{" "}
-            {isZh ? "空氣" : "air"}
-          </span>
-          {showVoidFill && (
-            <>
-              <span className="mx-1 text-hairline-strong">|</span>
-              <span className="text-cobalt">
-                {pillows.length} {isZh ? "顆" : "pillows"}
-              </span>
-            </>
-          )}
-          <span className="mx-1 text-hairline-strong">|</span>
-          <span className="text-ink">
-            ${carton.carrier.totalShippingUsd.toFixed(2)}
-          </span>
-        </div>
-      </Html>
+        <ringGeometry args={[2.2, 3.1, 48]} />
+        <meshBasicMaterial
+          color={shockColor}
+          transparent
+          opacity={0.65}
+          side={THREE.DoubleSide}
+          depthWrite={false}
+        />
+      </mesh>
+
+      <group ref={assemblyRef} position={[offsetX, 0, 0]} scale={[scale, scale, scale]}>
+        {/* Solid Carton Floor */}
+        <mesh position={[0, 0.05, 0]} receiveShadow renderOrder={0}>
+          <boxGeometry args={[l, 0.1, w]} />
+          <meshStandardMaterial color="#B88A5A" roughness={0.92} />
+        </mesh>
+
+        {/* Carton Outer Shell (depthWrite=false so interior items & air pillows are never occluded) */}
+        <mesh position={[0, h / 2, 0]} castShadow receiveShadow renderOrder={10}>
+          <boxGeometry args={[l, h, w]} />
+          <meshStandardMaterial
+            map={kraftTex ?? undefined}
+            color="#CFA172"
+            transparent
+            opacity={shellOpacity}
+            roughness={0.86}
+            depthWrite={false}
+            side={THREE.DoubleSide}
+          />
+          <Edges color={accentHex} threshold={15} />
+        </mesh>
+
+        {/* 3D CAD Dimension Rulers */}
+        <CadDimensionRulers l={l} w={w} h={h} accentHex={accentHex} />
+
+        {/* Hinged Top Flaps */}
+        <HingedTopFlaps
+          l={l}
+          w={w}
+          h={h}
+          flapsOpen={flapsOpen}
+          kraftTex={kraftTex}
+          xrayMode={xrayMode || showCogStress}
+        />
+
+        {/* Multi-Depth Cut-Down Ghost Height */}
+        {carton.wasCutDown && origH > h + 0.1 && (
+          <mesh position={[0, h + (origH - h) / 2, 0]}>
+            <boxGeometry args={[l, origH - h, w]} />
+            <meshStandardMaterial
+              color="#059669"
+              transparent
+              opacity={0.05}
+              depthWrite={false}
+            />
+            <Edges color="#94A3B8" threshold={15} />
+          </mesh>
+        )}
+
+        {/* Packed Items with Numbered Badges + Drop Physics */}
+        {shown.map((item, idx) => (
+          <StudioProductBox
+            key={`${item.sku}-${idx}`}
+            item={item}
+            index={idx}
+            boxL={l}
+            boxW={w}
+            boxH={h}
+            animSeed={animSeed}
+            isHighlighted={highlightedIndex === idx}
+            isDimmed={highlightedIndex !== null && highlightedIndex !== idx}
+            dropSim={dropSim}
+            dropElapsedRef={dropElapsedRef}
+            dropActiveRef={dropActiveRef}
+          />
+        ))}
+
+        {/* Air Pillows (Headspace + Side Voids) */}
+        {showVoidFill && visibleStepCount >= carton.placements.length && (
+          <AirPillowsLayer key={`${carton.boxSpec.id}-${pillows.length}`} pillows={pillows} />
+        )}
+
+        {/* 3D Center-of-Gravity & McKee Crush Stress Overlay */}
+        {showCogStress && <CogStressOverlay cog={cog} l={l} w={w} isZh={isZh} />}
+
+        {/* Floating Floor Callout Pill */}
+        <Html
+          position={[0, -0.65, w / 2 + 1.35]}
+          center
+          zIndexRange={[10, 0]}
+          style={{ pointerEvents: "none" }}
+        >
+          <div className="whitespace-nowrap rounded-full border border-hairline bg-sheet/95 px-2.5 py-0.5 font-mono text-[10px] font-semibold shadow-sm backdrop-blur-xs">
+            <span
+              className={variant === "baseline" ? "text-coral" : "text-sage"}
+            >
+              {variant === "baseline"
+                ? isZh
+                  ? "公版箱"
+                  : "CURRENT"
+                : isZh
+                  ? "最佳化"
+                  : "BOXSUITE"}
+            </span>
+            <span className="mx-1 text-hairline-strong">|</span>
+            <span className="text-ink">
+              {(carton.voidFill.emptySpaceRatio * 100).toFixed(0)}%{" "}
+              {isZh ? "空氣" : "air"}
+            </span>
+            {dropTrigger > 0 ? (
+              <>
+                <span className="mx-1 text-hairline-strong">|</span>
+                <span
+                  className={
+                    dropSim.verdict === "CRUSH_RISK"
+                      ? "text-coral"
+                      : dropSim.verdict === "CAUTION"
+                        ? "text-amber"
+                        : "text-sage"
+                  }
+                >
+                  {dropSim.peakGForce}G{" "}
+                  {dropSim.verdict === "CRUSH_RISK"
+                    ? isZh
+                      ? "易碎風險"
+                      : "CRUSH"
+                    : dropSim.verdict === "CAUTION"
+                      ? isZh
+                        ? "警戒"
+                        : "WARN"
+                      : isZh
+                        ? "安全"
+                        : "SAFE"}
+                </span>
+              </>
+            ) : (
+              showVoidFill && (
+                <>
+                  <span className="mx-1 text-hairline-strong">|</span>
+                  <span className="text-cobalt">
+                    {pillows.length} {isZh ? "顆" : "pillows"}
+                  </span>
+                </>
+              )
+            )}
+            <span className="mx-1 text-hairline-strong">|</span>
+            <span className="text-ink">
+              ${carton.carrier.totalShippingUsd.toFixed(2)}
+            </span>
+          </div>
+        </Html>
+      </group>
     </group>
   );
 }
@@ -665,6 +906,8 @@ export function UnifiedStudio3D(props: UnifiedStudio3DProps) {
           showVoidFill={props.showVoidFill}
           xrayMode={props.xrayMode}
           flapsOpen={props.flapsOpen}
+          showCogStress={props.showCogStress ?? false}
+          dropTrigger={props.dropTrigger ?? 0}
           animSeed={props.animSeed}
           visibleStepCount={props.visibleStepCount}
           highlightedIndex={props.highlightedIndex}
@@ -680,6 +923,8 @@ export function UnifiedStudio3D(props: UnifiedStudio3DProps) {
           showVoidFill={props.showVoidFill}
           xrayMode={props.xrayMode}
           flapsOpen={props.flapsOpen}
+          showCogStress={props.showCogStress ?? false}
+          dropTrigger={props.dropTrigger ?? 0}
           animSeed={props.animSeed}
           visibleStepCount={props.visibleStepCount}
           highlightedIndex={props.highlightedIndex}

@@ -114,7 +114,7 @@ export function FoldingBox3D({ dims, foldProgress }: FoldingBox3DProps) {
     <div className="h-[200px] w-full overflow-hidden rounded-xl border border-hairline bg-stage">
       <Canvas
         shadows
-        camera={{ position: [9.5, 9.5, 11.5], fov: 34 }}
+        camera={{ position: [11.5, 11.2, 13.8], fov: 34 }}
         dpr={[1, 2]}
       >
         <color attach="background" args={["#EEF1F5"]} />
