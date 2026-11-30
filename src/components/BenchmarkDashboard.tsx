@@ -267,10 +267,11 @@ export function BenchmarkDashboard({
                 <span className="text-xs font-medium text-steel">MTCO₂e</span>
               </div>
               <div className="mt-1 font-mono text-[11px] text-steel tabular-nums">
-                {isZh ? "材料" : "Material"}{" "}
-                {(impact.corrugatedCo2eSavedMT + impact.ldpeCo2eSavedMT).toFixed(1)} t ·{" "}
-                {isZh ? "貨運（推估）" : "freight (estimate)"}{" "}
-                {impact.freightScope3Co2eSavedMT.toFixed(1)} t
+                {isZh ? "材料" : "Materials"}{" "}
+                {(impact.corrugatedCo2eSavedMT + impact.ldpeCo2eSavedMT).toFixed(1)}&nbsp;t ·{" "}
+                {isZh ? "貨運約" : "freight ~"}
+                {impact.freightScope3Co2eSavedMT.toFixed(1)}&nbsp;t{" "}
+                {isZh ? "（推估）" : "(est.)"}
               </div>
             </>
           )}
