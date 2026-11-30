@@ -42,7 +42,7 @@ export default function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <body className="min-h-[100dvh] bg-obsidian text-chalk antialiased">
+      <body className="min-h-[100dvh] bg-mist text-ink antialiased">
         {children}
       </body>
     </html>

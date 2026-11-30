@@ -15,12 +15,12 @@ interface CartonCanvas3DProps {
 }
 
 const ITEM_PALETTE = [
-  "#F97316", // Safety Orange
-  "#38BDF8", // Blueprint Cyan
-  "#A3E635", // Industrial Lime
-  "#EAB308", // Caution Amber
-  "#FB7185", // Coral
-  "#94A3B8", // Brushed Steel
+  "#2563EB", // Architectural Cobalt
+  "#0F172A", // Deep Slate Ink
+  "#059669", // Sage Green
+  "#D97706", // Warm Ochre
+  "#4F46E5", // Indigo
+  "#64748B", // Cool Steel
 ];
 
 function AnimatedItemMesh({
@@ -67,11 +67,11 @@ function AnimatedItemMesh({
     const duration = 0.5;
     const rawT = Math.max(0, Math.min(1, (elapsed - delay) / duration));
     const ease = 1 - Math.pow(1 - rawT, 3);
-    const dropOffset = (1 - ease) * (boxH * 0.9 + 3);
+    const dropOffset = (1 - ease) * (boxH * 0.85 + 2.8);
 
     groupRef.current.position.set(targetX, targetY + dropOffset, targetZ);
     groupRef.current.rotation.set(0, rotY * ease, 0);
-    groupRef.current.scale.setScalar(0.86 + 0.14 * ease);
+    groupRef.current.scale.setScalar(0.88 + 0.12 * ease);
   });
 
   const color = ITEM_PALETTE[index % ITEM_PALETTE.length];
@@ -88,10 +88,10 @@ function AnimatedItemMesh({
         />
         <meshStandardMaterial
           color={color}
-          roughness={0.35}
-          metalness={0.12}
+          roughness={0.42}
+          metalness={0.05}
         />
-        <Edges color="#0E1013" threshold={15} />
+        <Edges color="#FFFFFF" threshold={15} />
       </mesh>
     </group>
   );
@@ -147,8 +147,8 @@ function VoidFillPillows({
             color="#60A5FA"
             transparent
             opacity={0.34}
-            roughness={0.12}
-            metalness={0.05}
+            roughness={0.14}
+            metalness={0.02}
           />
         </mesh>
       ))}
@@ -167,7 +167,7 @@ function CartonScene({
   const origH = carton.boxSpec.innerDims.h;
   const scale = 9.5 / Math.max(l, w, origH, 12);
 
-  const edgeHex = variant === "baseline" ? "#EF4444" : "#10B981";
+  const edgeHex = variant === "baseline" ? "#E11D48" : "#059669";
   const maxItemZ = carton.placements.reduce(
     (m, p) => Math.max(m, p.z + p.dz),
     0
@@ -180,12 +180,12 @@ function CartonScene({
         args={[26, 26]}
         cellSize={1.2}
         cellThickness={0.5}
-        cellColor="#232833"
+        cellColor="#CBD5E1"
         sectionSize={4.8}
         sectionThickness={0.9}
-        sectionColor="#333A48"
+        sectionColor="#94A3B8"
         fadeDistance={24}
-        fadeStrength={1.2}
+        fadeStrength={1.4}
       />
 
       <group scale={[scale, scale, scale]}>
@@ -193,10 +193,10 @@ function CartonScene({
         <mesh position={[0, h / 2, 0]}>
           <boxGeometry args={[l, h, w]} />
           <meshStandardMaterial
-            color="#D4A373"
+            color="#CFA172"
             transparent
-            opacity={xrayMode ? 0.16 : 0.45}
-            roughness={0.82}
+            opacity={xrayMode ? 0.16 : 0.46}
+            roughness={0.86}
             depthWrite={false}
             side={THREE.DoubleSide}
           />
@@ -206,7 +206,7 @@ function CartonScene({
         {/* Carton Floor */}
         <mesh position={[0, 0.02, 0]}>
           <boxGeometry args={[l, 0.08, w]} />
-          <meshStandardMaterial color="#B5835A" roughness={0.88} />
+          <meshStandardMaterial color="#C29263" roughness={0.9} />
         </mesh>
 
         {/* Multi-Depth Cut-Down Ghost Top */}
@@ -214,12 +214,12 @@ function CartonScene({
           <mesh position={[0, h + (origH - h) / 2, 0]}>
             <boxGeometry args={[l, origH - h, w]} />
             <meshStandardMaterial
-              color="#10B981"
+              color="#059669"
               transparent
               opacity={0.05}
               depthWrite={false}
             />
-            <Edges color="#6B7280" threshold={15} />
+            <Edges color="#94A3B8" threshold={15} />
           </mesh>
         )}
 
@@ -253,16 +253,16 @@ function CartonScene({
 
 export function CartonCanvas3D(props: CartonCanvas3DProps) {
   return (
-    <div className="h-[310px] w-full bg-obsidian sm:h-[360px]">
+    <div className="h-[310px] w-full bg-stage sm:h-[360px]">
       <Canvas
         camera={{ position: [12, 9, 13], fov: 36 }}
         dpr={[1, 2]}
         gl={{ antialias: true, alpha: false }}
       >
-        <color attach="background" args={["#0E1013"]} />
-        <ambientLight intensity={0.65} />
-        <directionalLight position={[12, 18, 10]} intensity={1.1} />
-        <directionalLight position={[-10, 8, -10]} intensity={0.45} color="#93C5FD" />
+        <color attach="background" args={["#ECEFF3"]} />
+        <ambientLight intensity={0.82} />
+        <directionalLight position={[12, 18, 10]} intensity={0.95} />
+        <directionalLight position={[-10, 8, -10]} intensity={0.35} />
         <CartonScene {...props} />
         <OrbitControls
           enablePan={false}

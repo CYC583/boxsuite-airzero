@@ -27,30 +27,30 @@ export function HeaderBar({
   ];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-panel/95 backdrop-blur-md no-print">
-      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+    <header className="sticky top-0 z-40 border-b border-hairline/90 bg-sheet/90 backdrop-blur-md no-print">
+      <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-3 px-5 py-3 sm:px-8">
         {/* Brand */}
         <button
           type="button"
           onClick={() => onSelectTab("step1")}
           className="flex items-center gap-2.5 text-left focus:outline-none"
         >
-          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-signal text-white">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-ink text-white shadow-xs">
             <Box className="h-4 w-4" strokeWidth={2} />
           </div>
           <div>
-            <div className="text-sm font-bold tracking-tight text-chalk">
+            <div className="text-[15px] font-bold tracking-tight text-ink">
               {t.brand.name}
             </div>
-            <div className="text-[11px] leading-none text-aluminum">
+            <div className="text-[11px] leading-tight text-steel">
               {t.brand.tag}
             </div>
           </div>
         </button>
 
-        {/* Guided 3-Step Workspace Bar */}
+        {/* Segmented Pill Stepper */}
         <nav
-          className="order-3 flex w-full items-center gap-1 overflow-x-auto pb-0.5 lg:order-2 lg:w-auto lg:pb-0"
+          className="order-3 flex w-full items-center gap-1 overflow-x-auto rounded-full border border-hairline bg-mist p-1 lg:order-2 lg:w-auto"
           aria-label="Workflow steps"
         >
           {tabs.map((tab) => {
@@ -60,10 +60,10 @@ export function HeaderBar({
                 key={tab.id}
                 type="button"
                 onClick={() => onSelectTab(tab.id)}
-                className={`min-h-[38px] shrink-0 rounded-md px-3.5 py-1.5 text-xs font-medium transition-all ${
+                className={`min-h-[36px] shrink-0 rounded-full px-4 py-1.5 text-xs font-medium transition-all ${
                   active
-                    ? "bg-signal text-white shadow-sm"
-                    : "text-aluminum hover:bg-graphite hover:text-chalk"
+                    ? "bg-sheet text-ink shadow-[0_1px_3px_rgba(15,23,42,0.08)]"
+                    : "text-slate hover:text-ink"
                 }`}
               >
                 {tab.label}
@@ -72,19 +72,19 @@ export function HeaderBar({
           })}
         </nav>
 
-        {/* Language Toggle */}
+        {/* Language Segmented Switch */}
         <div
-          className="order-2 flex items-center rounded-md border border-line bg-obsidian p-0.5 lg:order-3"
+          className="order-2 flex items-center rounded-full border border-hairline bg-mist p-0.5 lg:order-3"
           role="group"
           aria-label="Language"
         >
           <button
             type="button"
             onClick={() => onToggleLocale("en")}
-            className={`flex min-h-[32px] min-w-[44px] items-center justify-center gap-1 rounded px-2 font-mono text-xs font-medium transition-colors ${
+            className={`flex min-h-[32px] min-w-[46px] items-center justify-center gap-1 rounded-full px-2.5 font-mono text-xs font-medium transition-all ${
               locale === "en"
-                ? "bg-graphite text-chalk"
-                : "text-steel hover:text-chalk"
+                ? "bg-sheet text-ink shadow-xs"
+                : "text-steel hover:text-ink"
             }`}
           >
             <Globe className="h-3 w-3" />
@@ -93,10 +93,10 @@ export function HeaderBar({
           <button
             type="button"
             onClick={() => onToggleLocale("zh-TW")}
-            className={`flex min-h-[32px] min-w-[46px] items-center justify-center rounded px-2 text-xs font-medium transition-colors ${
+            className={`flex min-h-[32px] min-w-[48px] items-center justify-center rounded-full px-2.5 text-xs font-medium transition-all ${
               locale === "zh-TW"
-                ? "bg-graphite text-chalk"
-                : "text-steel hover:text-chalk"
+                ? "bg-sheet text-ink shadow-xs"
+                : "text-steel hover:text-ink"
             }`}
           >
             繁中

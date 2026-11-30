@@ -66,18 +66,20 @@ export function BenchmarkDashboard({
   };
 
   return (
-    <div className="space-y-5">
-      {/* 4 Clear Savings Summary Cards */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-lg border border-line bg-panel p-4">
-          <div className="text-xs text-aluminum">{t.step2.kpiWaste}</div>
+    <div className="space-y-6">
+      {/* Unified 4-Metric Savings Strip (single clean card with hairline dividers, not 4 cluttered boxes) */}
+      <div className="studio-card grid grid-cols-1 divide-y divide-hairline sm:grid-cols-2 sm:divide-x sm:divide-y-0 xl:grid-cols-4">
+        <div className="p-5">
+          <div className="text-xs font-medium text-slate">
+            {t.step2.kpiWaste}
+          </div>
           {isLoading || !impact ? (
-            <div className="mt-2 h-7 w-28 animate-pulse rounded bg-graphite" />
+            <div className="mt-2 h-7 w-28 animate-pulse rounded-lg bg-mist" />
           ) : (
             <>
-              <div className="mt-1 font-mono text-2xl font-bold text-chalk tabular-nums">
+              <div className="mt-1.5 font-mono text-2xl font-bold text-ink tabular-nums">
                 {Math.round(impact.totalPhysicalWasteSavedKg).toLocaleString()}{" "}
-                <span className="text-xs font-normal text-aluminum">kg</span>
+                <span className="text-xs font-medium text-steel">kg</span>
               </div>
               <div className="mt-1 font-mono text-[11px] text-steel tabular-nums">
                 {Math.round(impact.boardSavedKg).toLocaleString()} kg{" "}
@@ -88,17 +90,15 @@ export function BenchmarkDashboard({
           )}
         </div>
 
-        <div className="rounded-lg border border-line bg-panel p-4">
-          <div className="text-xs text-aluminum">{t.step2.kpiCo2}</div>
+        <div className="p-5">
+          <div className="text-xs font-medium text-slate">{t.step2.kpiCo2}</div>
           {isLoading || !impact ? (
-            <div className="mt-2 h-7 w-28 animate-pulse rounded bg-graphite" />
+            <div className="mt-2 h-7 w-28 animate-pulse rounded-lg bg-mist" />
           ) : (
             <>
-              <div className="mt-1 font-mono text-2xl font-bold text-mint tabular-nums">
+              <div className="mt-1.5 font-mono text-2xl font-bold text-sage tabular-nums">
                 {impact.totalCo2eSavedMT.toFixed(2)}{" "}
-                <span className="text-xs font-normal text-aluminum">
-                  MTCO₂e
-                </span>
+                <span className="text-xs font-medium text-steel">MTCO₂e</span>
               </div>
               <div className="mt-1 text-[11px] text-steel">
                 {t.step2.kpiCo2Sub}
@@ -107,13 +107,15 @@ export function BenchmarkDashboard({
           )}
         </div>
 
-        <div className="rounded-lg border border-line bg-panel p-4">
-          <div className="text-xs text-aluminum">{t.step2.kpiMoney}</div>
+        <div className="p-5">
+          <div className="text-xs font-medium text-slate">
+            {t.step2.kpiMoney}
+          </div>
           {isLoading || !impact ? (
-            <div className="mt-2 h-7 w-28 animate-pulse rounded bg-graphite" />
+            <div className="mt-2 h-7 w-28 animate-pulse rounded-lg bg-mist" />
           ) : (
             <>
-              <div className="mt-1 font-mono text-2xl font-bold text-signal-hover tabular-nums">
+              <div className="mt-1.5 font-mono text-2xl font-bold text-cobalt tabular-nums">
                 ${Math.round(impact.totalSavedUsd).toLocaleString()}
               </div>
               <div className="mt-1 font-mono text-[11px] text-steel tabular-nums">
@@ -124,20 +126,22 @@ export function BenchmarkDashboard({
           )}
         </div>
 
-        <div className="rounded-lg border border-line bg-panel p-4">
-          <div className="text-xs text-aluminum">{t.step2.kpiEuRule}</div>
+        <div className="p-5">
+          <div className="text-xs font-medium text-slate">
+            {t.step2.kpiEuRule}
+          </div>
           {isLoading || !output || !impact ? (
-            <div className="mt-2 h-7 w-28 animate-pulse rounded bg-graphite" />
+            <div className="mt-2 h-7 w-28 animate-pulse rounded-lg bg-mist" />
           ) : (
             <>
-              <div className="mt-1 flex items-baseline gap-2">
-                <span className="font-mono text-2xl font-bold text-mint tabular-nums">
+              <div className="mt-1.5 flex items-baseline gap-2">
+                <span className="font-mono text-2xl font-bold text-sage tabular-nums">
                   {(
                     output.optimizedMetrics.ppwrComplianceRate * 100
                   ).toFixed(1)}
                   %
                 </span>
-                <span className="font-mono text-xs font-semibold text-mint tabular-nums">
+                <span className="font-mono text-xs font-semibold text-sage tabular-nums">
                   +{impact.ppwrComplianceGainPp.toFixed(1)} pp
                 </span>
               </div>
@@ -150,18 +154,18 @@ export function BenchmarkDashboard({
         </div>
       </div>
 
-      {/* Best Box Sizes to Buy Table */}
-      <div className="overflow-hidden rounded-lg border border-line bg-panel">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3.5">
+      {/* Recommended Box Sizes Table */}
+      <div className="studio-card overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-6 py-4">
           <div>
-            <h2 className="text-sm font-semibold text-chalk">
+            <h2 className="text-sm font-semibold text-ink">
               {t.step2.boxesTableTitle}
             </h2>
-            <p className="mt-0.5 text-xs text-aluminum">
+            <p className="mt-0.5 text-xs text-slate">
               {t.step2.boxesTableSub}
             </p>
           </div>
-          <span className="rounded bg-obsidian px-2.5 py-1 font-mono text-[11px] text-aluminum">
+          <span className="rounded-full border border-hairline bg-stone px-3 py-1 font-mono text-[11px] font-medium text-slate">
             {datasetLabel}
           </span>
         </div>
@@ -169,18 +173,18 @@ export function BenchmarkDashboard({
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-line bg-obsidian/70 font-mono text-[11px] text-steel uppercase">
-                <th className="px-4 py-2.5">{t.step2.colSku}</th>
-                <th className="px-3 py-2.5">{t.step2.colInner}</th>
-                <th className="px-3 py-2.5">{t.step2.colBilled}</th>
-                <th className="px-3 py-2.5">{t.step2.colUsage}</th>
-                <th className="px-3 py-2.5">{t.step2.colBoard}</th>
-                <th className="px-4 py-2.5 text-right no-print">
+              <tr className="border-b border-hairline bg-stone font-mono text-[11px] text-steel uppercase">
+                <th className="px-6 py-3">{t.step2.colSku}</th>
+                <th className="px-4 py-3">{t.step2.colInner}</th>
+                <th className="px-4 py-3">{t.step2.colBilled}</th>
+                <th className="px-4 py-3">{t.step2.colUsage}</th>
+                <th className="px-4 py-3">{t.step2.colBoard}</th>
+                <th className="px-6 py-3 text-right no-print">
                   {t.step2.colCutFile}
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-line">
+            <tbody className="divide-y divide-hairline">
               {output?.optimizedSuite.map((box) => {
                 const count = output.optimizedMetrics.boxUsage[box.id] ?? 0;
                 const sharePct =
@@ -204,44 +208,47 @@ export function BenchmarkDashboard({
                   options.includeBulgeTolerance
                 );
                 return (
-                  <tr key={box.id} className="hover:bg-graphite/60">
-                    <td className="px-4 py-2.5 font-mono font-semibold text-chalk">
+                  <tr
+                    key={box.id}
+                    className="transition-colors hover:bg-stone/80"
+                  >
+                    <td className="px-6 py-3 font-mono font-semibold text-ink">
                       {box.id}
                       {box.isMultiDepth && (
-                        <span className="ml-1.5 rounded bg-mint-soft px-1.5 py-0.5 text-[10px] text-mint">
+                        <span className="ml-1.5 rounded-full bg-cobalt-soft px-2 py-0.5 text-[10px] font-semibold text-cobalt">
                           MD
                         </span>
                       )}
                     </td>
-                    <td className="px-3 py-2.5 font-mono text-chalk tabular-nums">
+                    <td className="px-4 py-3 font-mono text-ink tabular-nums">
                       {box.innerDims.l}×{box.innerDims.w}×{box.innerDims.h}&quot;
                     </td>
-                    <td className="px-3 py-2.5 font-mono text-aluminum tabular-nums">
+                    <td className="px-4 py-3 font-mono text-slate tabular-nums">
                       {billed.l}×{billed.w}×{billed.h}&quot;
                     </td>
-                    <td className="px-3 py-2.5 font-mono tabular-nums">
-                      <div className="flex items-center gap-2">
-                        <div className="h-1.5 w-14 overflow-hidden rounded-full bg-obsidian">
+                    <td className="px-4 py-3 font-mono tabular-nums">
+                      <div className="flex items-center gap-2.5">
+                        <div className="h-1.5 w-16 overflow-hidden rounded-full bg-mist">
                           <div
-                            className="h-full bg-signal"
+                            className="h-full rounded-full bg-cobalt"
                             style={{ width: `${Math.min(100, sharePct)}%` }}
                           />
                         </div>
-                        <span className="text-chalk">
+                        <span className="text-ink">
                           {sharePct.toFixed(1)}%
                         </span>
                       </div>
                     </td>
-                    <td className="px-3 py-2.5 font-mono text-aluminum tabular-nums">
+                    <td className="px-4 py-3 font-mono text-slate tabular-nums">
                       {bm.blankAreaSqFt.toFixed(2)} ft²
                     </td>
-                    <td className="px-4 py-2.5 text-right no-print">
+                    <td className="px-6 py-3 text-right no-print">
                       <button
                         type="button"
                         onClick={() =>
                           handleDownloadBoxDxf(box.id, box.innerDims)
                         }
-                        className="inline-flex min-h-[30px] items-center gap-1 rounded border border-line bg-graphite px-2.5 py-1 font-mono text-[11px] font-medium text-chalk hover:border-signal hover:text-signal-hover"
+                        className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-hairline bg-sheet px-2.5 py-1 font-mono text-[11px] font-medium text-ink shadow-xs transition-all hover:border-cobalt-border hover:bg-cobalt-soft hover:text-cobalt"
                       >
                         <Download className="h-3 w-3" />
                         <span>{t.step2.dxfBtn}</span>
@@ -253,64 +260,65 @@ export function BenchmarkDashboard({
             </tbody>
           </table>
         </div>
-        <div className="border-t border-line bg-obsidian/50 px-4 py-2 font-mono text-[11px] text-steel">
+        <div className="border-t border-hairline bg-stone px-6 py-2.5 font-mono text-[11px] text-steel">
           {t.step2.splitNote}
         </div>
       </div>
 
       {/* Pareto Chart + CO2 Source Breakdown */}
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-        <div className="rounded-lg border border-line bg-panel p-4 xl:col-span-7">
-          <h3 className="text-sm font-semibold text-chalk">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+        <div className="studio-card p-6 xl:col-span-7">
+          <h3 className="text-sm font-semibold text-ink">
             {t.step2.chartTitle}
           </h3>
-          <p className="mt-0.5 text-xs text-aluminum">{t.step2.chartSub}</p>
+          <p className="mt-0.5 text-xs text-slate">{t.step2.chartSub}</p>
           {isLoading || !output ? (
-            <div className="mt-4 h-[240px] w-full animate-pulse rounded bg-graphite" />
+            <div className="mt-4 h-[250px] w-full animate-pulse rounded-xl bg-mist" />
           ) : (
-            <div className="mt-3 h-[240px] w-full">
+            <div className="mt-3 h-[250px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <ComposedChart
                   data={paretoData}
                   margin={{ top: 6, right: 12, left: 0, bottom: 6 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#2A2F3A" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
                   <XAxis
                     dataKey="k"
-                    tick={{ fontSize: 11, fill: "#9CA3AF" }}
+                    tick={{ fontSize: 11, fill: "#64748B" }}
                   />
                   <YAxis
                     yAxisId="left"
-                    tick={{ fontSize: 11, fill: "#9CA3AF" }}
+                    tick={{ fontSize: 11, fill: "#64748B" }}
                     tickFormatter={(v) => `${(v / 1000).toFixed(1)}t`}
                   />
                   <YAxis
                     yAxisId="right"
                     orientation="right"
                     domain={[0, 100]}
-                    tick={{ fontSize: 11, fill: "#10B981" }}
+                    tick={{ fontSize: 11, fill: "#059669" }}
                     tickFormatter={(v) => `${v}%`}
                   />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: "#16191E",
-                      borderColor: "#2A2F3A",
-                      borderRadius: "6px",
+                      backgroundColor: "#FFFFFF",
+                      borderColor: "#E2E8F0",
+                      borderRadius: "10px",
                       fontSize: "12px",
-                      color: "#F4F4F0",
+                      boxShadow: "0 4px 12px rgba(15,23,42,0.08)",
                     }}
                   />
                   <Legend
                     verticalAlign="top"
-                    height={28}
+                    height={30}
                     wrapperStyle={{ fontSize: "11px" }}
                   />
                   <Bar
                     yAxisId="left"
                     dataKey="wasteSavedKg"
                     name={t.step2.chartWaste}
-                    fill="#EA580C"
-                    radius={[3, 3, 0, 0]}
+                    fill="#2563EB"
+                    fillOpacity={0.88}
+                    radius={[5, 5, 0, 0]}
                     maxBarSize={32}
                   />
                   <Line
@@ -318,9 +326,9 @@ export function BenchmarkDashboard({
                     type="monotone"
                     dataKey="ppwrPct"
                     name={t.step2.chartEu}
-                    stroke="#10B981"
-                    strokeWidth={2.2}
-                    dot={{ r: 3.5, fill: "#10B981" }}
+                    stroke="#059669"
+                    strokeWidth={2.4}
+                    dot={{ r: 3.5, fill: "#059669" }}
                   />
                 </ComposedChart>
               </ResponsiveContainer>
@@ -328,19 +336,19 @@ export function BenchmarkDashboard({
           )}
         </div>
 
-        <div className="flex flex-col justify-between rounded-lg border border-line bg-panel p-4 xl:col-span-5">
+        <div className="studio-card flex flex-col justify-between p-6 xl:col-span-5">
           <div>
-            <h3 className="text-sm font-semibold text-chalk">
+            <h3 className="text-sm font-semibold text-ink">
               {t.step2.ghgTitle}
             </h3>
             {isLoading || !impact ? (
               <div className="mt-4 space-y-3">
-                <div className="h-8 animate-pulse rounded bg-graphite" />
-                <div className="h-8 animate-pulse rounded bg-graphite" />
-                <div className="h-8 animate-pulse rounded bg-graphite" />
+                <div className="h-8 animate-pulse rounded-lg bg-mist" />
+                <div className="h-8 animate-pulse rounded-lg bg-mist" />
+                <div className="h-8 animate-pulse rounded-lg bg-mist" />
               </div>
             ) : (
-              <div className="mt-4 space-y-3.5">
+              <div className="mt-4 space-y-4">
                 {[
                   {
                     label: t.step2.ghgBoard,
@@ -352,13 +360,13 @@ export function BenchmarkDashboard({
                     label: t.step2.ghgPlastic,
                     val: impact.ldpeCo2eSavedMT,
                     sub: `${Math.round(impact.ldpeSavedKg).toLocaleString()} kg`,
-                    bar: "bg-signal",
+                    bar: "bg-cobalt",
                   },
                   {
                     label: t.step2.ghgTrucks,
                     val: impact.freightScope3Co2eSavedMT,
                     sub: t.step2.ghgTruckSub,
-                    bar: "bg-mint",
+                    bar: "bg-sage",
                   },
                 ].map((r) => {
                   const pct =
@@ -367,19 +375,19 @@ export function BenchmarkDashboard({
                       : 0;
                   return (
                     <div key={r.label}>
-                      <div className="mb-1 flex justify-between text-xs">
-                        <span className="text-aluminum">{r.label}</span>
-                        <span className="font-mono font-semibold text-chalk tabular-nums">
+                      <div className="mb-1.5 flex justify-between text-xs">
+                        <span className="text-slate">{r.label}</span>
+                        <span className="font-mono font-semibold text-ink tabular-nums">
                           {r.val.toFixed(2)} MT ({pct.toFixed(0)}%)
                         </span>
                       </div>
-                      <div className="h-2 w-full overflow-hidden rounded-full bg-obsidian">
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-mist">
                         <div
                           className={`h-full rounded-full ${r.bar}`}
                           style={{ width: `${Math.max(3, pct)}%` }}
                         />
                       </div>
-                      <div className="mt-0.5 text-right font-mono text-[10px] text-steel">
+                      <div className="mt-1 text-right font-mono text-[10px] text-steel">
                         {r.sub}
                       </div>
                     </div>
@@ -392,7 +400,7 @@ export function BenchmarkDashboard({
           <button
             type="button"
             onClick={onGoStep3}
-            className="mt-5 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md bg-signal px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-signal-hover no-print"
+            className="mt-6 flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-ink/90 active:translate-y-[1px] no-print"
           >
             <span>{t.step2.nextCta}</span>
             <ArrowRight className="h-4 w-4" />

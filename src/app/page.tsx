@@ -53,7 +53,7 @@ const CartonCanvas3D = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="h-[310px] w-full animate-pulse bg-obsidian sm:h-[360px]" />
+      <div className="h-[310px] w-full animate-pulse bg-stage sm:h-[360px]" />
     ),
   }
 );
@@ -108,7 +108,7 @@ export default function BoxSuiteStudioPage() {
   const [xrayMode, setXrayMode] = useState<boolean>(true);
   const [animSeed, setAnimSeed] = useState<number>(1);
 
-  // Step 2: Optimizer Settings (Progressive disclosure: Advanced collapsed by default)
+  // Step 2: Optimizer Settings
   const [advancedOpen, setAdvancedOpen] = useState<boolean>(false);
   const [regime, setRegime] = useState<CarrierRegime>("current-2026-12-21");
   const [carrier, setCarrier] = useState<CarrierName>("UPS");
@@ -444,7 +444,7 @@ export default function BoxSuiteStudioPage() {
   };
 
   return (
-    <div className="min-h-[100dvh] bg-obsidian text-chalk">
+    <div className="min-h-[100dvh] bg-mist text-ink">
       <HeaderBar
         activeTab={activeTab}
         onSelectTab={setActiveTab}
@@ -453,24 +453,24 @@ export default function BoxSuiteStudioPage() {
         t={t}
       />
 
-      <main className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 sm:py-8">
-        {/* ================= STEP 1: SEE THE WASTE (3-SECOND 3D DEMO) ================= */}
+      <main className="mx-auto max-w-[1400px] px-5 py-7 sm:px-8 sm:py-9">
+        {/* ================= STEP 1: SEE THE WASTE ================= */}
         {activeTab === "step1" && (
           <div className="space-y-6">
             <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
               <div className="max-w-2xl">
                 <h1
-                  className="font-bold tracking-tight text-chalk"
-                  style={{ fontSize: "clamp(1.75rem, 3vw, 2.5rem)", lineHeight: 1.15 }}
+                  className="font-bold tracking-tight text-ink"
+                  style={{ fontSize: "clamp(1.75rem, 3vw, 2.5rem)", lineHeight: 1.14 }}
                 >
                   {t.step1.headline}
                 </h1>
-                <p className="mt-2 text-sm leading-relaxed text-aluminum">
+                <p className="mt-2 text-sm leading-relaxed text-slate">
                   {t.step1.subhead}
                 </p>
               </div>
 
-              {/* Example Picker + View Toggles */}
+              {/* Example Preset Chips */}
               <div className="flex flex-wrap items-center gap-2 no-print">
                 <span className="mr-1 text-xs font-medium text-steel">
                   {t.step1.pickExample}
@@ -489,10 +489,10 @@ export default function BoxSuiteStudioPage() {
                       setPresetKey(p.id);
                       setAnimSeed((s) => s + 1);
                     }}
-                    className={`min-h-[36px] rounded-md border px-3 text-xs font-medium transition-colors ${
+                    className={`min-h-[38px] rounded-xl border px-3.5 text-xs font-medium transition-all ${
                       presetKey === p.id
-                        ? "border-signal bg-signal-soft text-signal-hover"
-                        : "border-line bg-panel text-aluminum hover:border-chalk/30 hover:text-chalk"
+                        ? "border-cobalt-border bg-cobalt-soft text-cobalt shadow-xs"
+                        : "border-hairline bg-sheet text-slate hover:border-hairline-strong hover:text-ink"
                     }`}
                   >
                     {p.label}
@@ -501,24 +501,22 @@ export default function BoxSuiteStudioPage() {
               </div>
             </div>
 
-            {/* Dual 3D Studio Viewports */}
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            {/* Clean Elevated Dual 3D Viewports (zero harsh outer red/green borders) */}
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
               {heroComparison.baselineCarton && (
-                <div className="overflow-hidden rounded-lg border border-alert/40 bg-panel">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
+                <div className="studio-card overflow-hidden">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-5 py-4">
                     <div>
-                      <h2 className="text-sm font-semibold text-chalk">
+                      <h2 className="text-sm font-semibold text-ink">
                         {t.step1.beforeTitle}
                       </h2>
-                      <p className="text-xs text-aluminum">
-                        {t.step1.beforeSub}
-                      </p>
+                      <p className="text-xs text-slate">{t.step1.beforeSub}</p>
                     </div>
                     <span
-                      className={`rounded px-2 py-1 font-mono text-[10px] font-semibold ${
+                      className={`rounded-full border px-2.5 py-1 font-mono text-[10px] font-semibold ${
                         heroComparison.baselineCarton.voidFill.ppwrCompliant
-                          ? "bg-mint-soft text-mint"
-                          : "bg-alert-soft text-alert"
+                          ? "border-sage-border bg-sage-soft text-sage"
+                          : "border-coral-border bg-coral-soft text-coral"
                       }`}
                     >
                       {heroComparison.baselineCarton.voidFill.ppwrCompliant
@@ -535,12 +533,12 @@ export default function BoxSuiteStudioPage() {
                     animSeed={animSeed}
                   />
 
-                  <div className="grid grid-cols-2 gap-3 border-t border-line bg-panel px-4 py-3.5 sm:grid-cols-4">
-                    <div>
+                  <div className="grid grid-cols-2 divide-x divide-hairline border-t border-hairline bg-sheet sm:grid-cols-4">
+                    <div className="px-4 py-3.5">
                       <div className="text-[11px] text-steel">
                         {t.step1.emptyAir}
                       </div>
-                      <div className="mt-0.5 font-mono text-base font-bold text-alert tabular-nums">
+                      <div className="mt-0.5 font-mono text-base font-bold text-coral tabular-nums">
                         {(
                           heroComparison.baselineCarton.voidFill
                             .emptySpaceRatio * 100
@@ -548,11 +546,11 @@ export default function BoxSuiteStudioPage() {
                         %
                       </div>
                     </div>
-                    <div>
+                    <div className="px-4 py-3.5">
                       <div className="text-[11px] text-steel">
                         {t.step1.billedSize}
                       </div>
-                      <div className="mt-0.5 font-mono text-sm font-semibold text-chalk tabular-nums">
+                      <div className="mt-0.5 font-mono text-sm font-semibold text-ink tabular-nums">
                         {
                           heroComparison.baselineCarton.carrier.billedOuterDims
                             .l
@@ -570,20 +568,20 @@ export default function BoxSuiteStudioPage() {
                         &quot;
                       </div>
                     </div>
-                    <div>
+                    <div className="px-4 py-3.5">
                       <div className="text-[11px] text-steel">
                         {t.step1.billedWeight}
                       </div>
-                      <div className="mt-0.5 font-mono text-sm font-semibold text-alert tabular-nums">
+                      <div className="mt-0.5 font-mono text-sm font-semibold text-coral tabular-nums">
                         {heroComparison.baselineCarton.carrier.billableWeightLb}{" "}
                         lb
                       </div>
                     </div>
-                    <div>
+                    <div className="px-4 py-3.5">
                       <div className="text-[11px] text-steel">
                         {t.step1.estCost}
                       </div>
-                      <div className="mt-0.5 font-mono text-sm font-semibold text-chalk tabular-nums">
+                      <div className="mt-0.5 font-mono text-sm font-semibold text-ink tabular-nums">
                         $
                         {heroComparison.baselineCarton.carrier.totalShippingUsd.toFixed(
                           2
@@ -595,32 +593,30 @@ export default function BoxSuiteStudioPage() {
               )}
 
               {heroComparison.optimizedCarton && (
-                <div className="overflow-hidden rounded-lg border border-mint/45 bg-panel">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
+                <div className="studio-card overflow-hidden">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-5 py-4">
                     <div>
-                      <h2 className="text-sm font-semibold text-chalk">
+                      <h2 className="text-sm font-semibold text-ink">
                         {t.step1.afterTitle}
                       </h2>
-                      <p className="text-xs text-aluminum">
-                        {t.step1.afterSub}
-                      </p>
+                      <p className="text-xs text-slate">{t.step1.afterSub}</p>
                     </div>
                     <div className="flex items-center gap-1.5">
                       {heroComparison.optimizedCarton.usedDiagonalRotation && (
-                        <span className="rounded bg-graphite px-2 py-1 font-mono text-[10px] font-semibold text-chalk">
+                        <span className="rounded-full border border-cobalt-border bg-cobalt-soft px-2.5 py-1 font-mono text-[10px] font-semibold text-cobalt">
                           {t.step1.diagonalTag}
                         </span>
                       )}
                       {heroComparison.optimizedCarton.wasCutDown && (
-                        <span className="rounded bg-graphite px-2 py-1 font-mono text-[10px] font-semibold text-chalk">
+                        <span className="rounded-full border border-cobalt-border bg-cobalt-soft px-2.5 py-1 font-mono text-[10px] font-semibold text-cobalt">
                           {t.step1.cutDownTag}
                         </span>
                       )}
                       <span
-                        className={`rounded px-2 py-1 font-mono text-[10px] font-semibold ${
+                        className={`rounded-full border px-2.5 py-1 font-mono text-[10px] font-semibold ${
                           heroComparison.optimizedCarton.voidFill.ppwrCompliant
-                            ? "bg-mint-soft text-mint"
-                            : "bg-alert-soft text-alert"
+                            ? "border-sage-border bg-sage-soft text-sage"
+                            : "border-coral-border bg-coral-soft text-coral"
                         }`}
                       >
                         {heroComparison.optimizedCarton.voidFill.ppwrCompliant
@@ -638,12 +634,12 @@ export default function BoxSuiteStudioPage() {
                     animSeed={animSeed}
                   />
 
-                  <div className="grid grid-cols-2 gap-3 border-t border-line bg-panel px-4 py-3.5 sm:grid-cols-4">
-                    <div>
+                  <div className="grid grid-cols-2 divide-x divide-hairline border-t border-hairline bg-sheet sm:grid-cols-4">
+                    <div className="px-4 py-3.5">
                       <div className="text-[11px] text-steel">
                         {t.step1.emptyAir}
                       </div>
-                      <div className="mt-0.5 font-mono text-base font-bold text-mint tabular-nums">
+                      <div className="mt-0.5 font-mono text-base font-bold text-sage tabular-nums">
                         {(
                           heroComparison.optimizedCarton.voidFill
                             .emptySpaceRatio * 100
@@ -651,11 +647,11 @@ export default function BoxSuiteStudioPage() {
                         %
                       </div>
                     </div>
-                    <div>
+                    <div className="px-4 py-3.5">
                       <div className="text-[11px] text-steel">
                         {t.step1.billedSize}
                       </div>
-                      <div className="mt-0.5 font-mono text-sm font-semibold text-chalk tabular-nums">
+                      <div className="mt-0.5 font-mono text-sm font-semibold text-ink tabular-nums">
                         {
                           heroComparison.optimizedCarton.carrier.billedOuterDims
                             .l
@@ -673,11 +669,11 @@ export default function BoxSuiteStudioPage() {
                         &quot;
                       </div>
                     </div>
-                    <div>
+                    <div className="px-4 py-3.5">
                       <div className="text-[11px] text-steel">
                         {t.step1.billedWeight}
                       </div>
-                      <div className="mt-0.5 font-mono text-sm font-semibold text-mint tabular-nums">
+                      <div className="mt-0.5 font-mono text-sm font-semibold text-sage tabular-nums">
                         {
                           heroComparison.optimizedCarton.carrier
                             .billableWeightLb
@@ -685,11 +681,11 @@ export default function BoxSuiteStudioPage() {
                         lb
                       </div>
                     </div>
-                    <div>
+                    <div className="px-4 py-3.5">
                       <div className="text-[11px] text-steel">
                         {t.step1.estCost}
                       </div>
-                      <div className="mt-0.5 font-mono text-sm font-semibold text-mint tabular-nums">
+                      <div className="mt-0.5 font-mono text-sm font-semibold text-sage tabular-nums">
                         $
                         {heroComparison.optimizedCarton.carrier.totalShippingUsd.toFixed(
                           2
@@ -701,24 +697,24 @@ export default function BoxSuiteStudioPage() {
               )}
             </div>
 
-            {/* Viewport Utility Bar + Clear Next Step CTA */}
-            <div className="flex flex-col items-start justify-between gap-4 rounded-lg border border-line bg-panel px-5 py-4 sm:flex-row sm:items-center no-print">
+            {/* Bottom Utility Dock + Single Primary CTA */}
+            <div className="studio-card flex flex-col items-start justify-between gap-4 px-5 py-4 sm:flex-row sm:items-center no-print">
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setAnimSeed((s) => s + 1)}
-                  className="flex min-h-[36px] items-center gap-1.5 rounded-md border border-line bg-graphite px-3 text-xs font-medium text-chalk hover:border-signal"
+                  className="flex min-h-[38px] items-center gap-1.5 rounded-xl border border-hairline bg-sheet px-3.5 text-xs font-medium text-ink shadow-xs transition-all hover:border-hairline-strong hover:bg-stone"
                 >
-                  <Play className="h-3.5 w-3.5 text-signal" />
+                  <Play className="h-3.5 w-3.5 text-cobalt" />
                   <span>{t.step1.replay}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowVoidFill((v) => !v)}
-                  className={`flex min-h-[36px] items-center gap-1.5 rounded-md border px-3 text-xs font-medium ${
+                  className={`flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3.5 text-xs font-medium transition-all ${
                     showVoidFill
-                      ? "border-signal/60 bg-signal-soft text-signal-hover"
-                      : "border-line bg-graphite text-aluminum"
+                      ? "border-cobalt-border bg-cobalt-soft text-cobalt"
+                      : "border-hairline bg-sheet text-slate hover:text-ink"
                   }`}
                 >
                   <Layers className="h-3.5 w-3.5" />
@@ -727,10 +723,10 @@ export default function BoxSuiteStudioPage() {
                 <button
                   type="button"
                   onClick={() => setXrayMode((v) => !v)}
-                  className={`flex min-h-[36px] items-center gap-1.5 rounded-md border px-3 text-xs font-medium ${
+                  className={`flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3.5 text-xs font-medium transition-all ${
                     xrayMode
-                      ? "border-signal/60 bg-signal-soft text-signal-hover"
-                      : "border-line bg-graphite text-aluminum"
+                      ? "border-cobalt-border bg-cobalt-soft text-cobalt"
+                      : "border-hairline bg-sheet text-slate hover:text-ink"
                   }`}
                 >
                   <Eye className="h-3.5 w-3.5" />
@@ -744,7 +740,7 @@ export default function BoxSuiteStudioPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab("step2")}
-                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md bg-signal px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-signal-hover sm:w-auto"
+                className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-ink px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-ink/90 active:translate-y-[1px] sm:w-auto"
               >
                 <span>{t.step1.nextCta}</span>
                 <ArrowRight className="h-4 w-4" />
@@ -753,51 +749,55 @@ export default function BoxSuiteStudioPage() {
           </div>
         )}
 
-        {/* ================= STEP 2: FIND YOUR BEST BOXES (GUIDED WORKBENCH) ================= */}
+        {/* ================= STEP 2: FIND YOUR BEST BOXES ================= */}
         {activeTab === "step2" && (
           <div className="space-y-6">
             <div className="max-w-3xl">
-              <h1 className="text-2xl font-bold tracking-tight text-chalk sm:text-3xl">
+              <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
                 {t.step2.title}
               </h1>
-              <p className="mt-1.5 text-sm text-aluminum">{t.step2.subtitle}</p>
+              <p className="mt-1.5 text-sm text-slate">{t.step2.subtitle}</p>
             </div>
 
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-              {/* Left Guided Inspector Sidebar (4 cols) */}
-              <aside className="space-y-4 lg:col-span-4 no-print">
+              {/* Left Guided Inspector (4 cols) */}
+              <aside className="space-y-5 lg:col-span-4 no-print">
                 {/* 1. Choose Data */}
-                <div className="rounded-lg border border-line bg-panel p-4">
-                  <h2 className="text-xs font-bold tracking-wide text-chalk uppercase">
+                <div className="studio-card p-5">
+                  <h2 className="text-xs font-bold tracking-wide text-ink uppercase">
                     {t.step2.section1Title}
                   </h2>
-                  <p className="mt-1 text-xs text-aluminum">
+                  <p className="mt-1 text-xs text-slate">
                     {t.step2.section1Hint}
                   </p>
-                  <div className="mt-3 space-y-2">
+                  <div className="mt-3.5 space-y-2">
                     <button
                       type="button"
                       onClick={() => setDatasetMode("olist-3k-multi")}
-                      className={`flex min-h-[40px] w-full items-center justify-between rounded-md border px-3 text-xs font-medium ${
+                      className={`flex min-h-[42px] w-full items-center justify-between rounded-xl border px-3.5 text-xs font-medium transition-all ${
                         datasetMode === "olist-3k-multi"
-                          ? "border-signal bg-signal-soft text-signal-hover"
-                          : "border-line bg-obsidian text-aluminum hover:text-chalk"
+                          ? "border-cobalt-border bg-cobalt-soft text-cobalt"
+                          : "border-hairline bg-stone text-slate hover:border-hairline-strong hover:text-ink"
                       }`}
                     >
                       <span>{t.step2.datasetMulti3k}</span>
-                      <span className="font-mono text-[10px]">Olist</span>
+                      <span className="font-mono text-[10px] opacity-75">
+                        Olist
+                      </span>
                     </button>
                     <button
                       type="button"
                       onClick={() => setDatasetMode("olist-10k")}
-                      className={`flex min-h-[40px] w-full items-center justify-between rounded-md border px-3 text-xs font-medium ${
+                      className={`flex min-h-[42px] w-full items-center justify-between rounded-xl border px-3.5 text-xs font-medium transition-all ${
                         datasetMode === "olist-10k"
-                          ? "border-signal bg-signal-soft text-signal-hover"
-                          : "border-line bg-obsidian text-aluminum hover:text-chalk"
+                          ? "border-cobalt-border bg-cobalt-soft text-cobalt"
+                          : "border-hairline bg-stone text-slate hover:border-hairline-strong hover:text-ink"
                       }`}
                     >
                       <span>{t.step2.datasetMixed10k}</span>
-                      <span className="font-mono text-[10px]">Olist</span>
+                      <span className="font-mono text-[10px] opacity-75">
+                        Olist
+                      </span>
                     </button>
 
                     <input
@@ -807,19 +807,19 @@ export default function BoxSuiteStudioPage() {
                       onChange={handleCsvUpload}
                       className="hidden"
                     />
-                    <div className="grid grid-cols-2 gap-2 pt-1">
+                    <div className="grid grid-cols-2 gap-2 pt-1.5">
                       <button
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
-                        className="flex min-h-[38px] items-center justify-center gap-1.5 rounded-md border border-line bg-graphite px-3 text-xs font-medium text-chalk hover:border-signal"
+                        className="flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-hairline bg-sheet px-3 text-xs font-medium text-ink shadow-xs transition-all hover:border-hairline-strong hover:bg-stone"
                       >
-                        <Upload className="h-3.5 w-3.5 text-signal" />
+                        <Upload className="h-3.5 w-3.5 text-cobalt" />
                         <span>{t.step2.uploadCsv}</span>
                       </button>
                       <button
                         type="button"
                         onClick={handleDownloadSampleCsv}
-                        className="flex min-h-[38px] items-center justify-center gap-1.5 rounded-md border border-line bg-obsidian px-3 text-xs font-medium text-aluminum hover:text-chalk"
+                        className="flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-hairline bg-stone px-3 text-xs font-medium text-slate transition-all hover:text-ink"
                       >
                         <Download className="h-3.5 w-3.5" />
                         <span>{t.step2.downloadTemplate}</span>
@@ -834,7 +834,7 @@ export default function BoxSuiteStudioPage() {
                           setCustomCsvInfo(null);
                           setCsvError(null);
                         }}
-                        className="flex min-h-[34px] w-full items-center justify-center gap-1.5 rounded border border-line bg-obsidian text-xs text-aluminum hover:text-chalk"
+                        className="flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-xl border border-hairline bg-stone text-xs text-slate hover:text-ink"
                       >
                         <RotateCcw className="h-3 w-3" />
                         <span>{t.step2.resetData}</span>
@@ -842,7 +842,7 @@ export default function BoxSuiteStudioPage() {
                     )}
 
                     {csvError && (
-                      <div className="flex items-start gap-2 rounded bg-alert-soft p-2.5 text-xs text-alert">
+                      <div className="flex items-start gap-2 rounded-xl border border-coral-border bg-coral-soft p-3 text-xs text-coral">
                         <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                         <span>{csvError}</span>
                       </div>
@@ -850,18 +850,18 @@ export default function BoxSuiteStudioPage() {
                   </div>
                 </div>
 
-                {/* 2. Basic Setup (Only 3 essential controls!) */}
-                <div className="space-y-4 rounded-lg border border-line bg-panel p-4">
-                  <h2 className="text-xs font-bold tracking-wide text-chalk uppercase">
+                {/* 2. Basic Setup */}
+                <div className="studio-card space-y-5 p-5">
+                  <h2 className="text-xs font-bold tracking-wide text-ink uppercase">
                     {t.step2.section2Title}
                   </h2>
 
                   <div>
-                    <div className="mb-1.5 flex items-center justify-between text-xs">
-                      <span className="text-aluminum">
+                    <div className="mb-2 flex items-center justify-between text-xs">
+                      <span className="font-medium text-slate">
                         {t.step2.boxCountLabel}
                       </span>
-                      <span className="font-mono font-bold text-signal-hover tabular-nums">
+                      <span className="font-mono font-bold text-cobalt tabular-nums">
                         {targetK}
                       </span>
                     </div>
@@ -872,15 +872,15 @@ export default function BoxSuiteStudioPage() {
                       step={1}
                       value={targetK}
                       onChange={(e) => setTargetK(Number(e.target.value))}
-                      className="cad-slider"
+                      className="studio-range"
                     />
-                    <p className="mt-1 text-[11px] text-steel">
+                    <p className="mt-1.5 text-[11px] text-steel">
                       {t.step2.boxCountHint}
                     </p>
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs text-aluminum">
+                    <label className="mb-1.5 block text-xs font-medium text-slate">
                       {t.step2.carrierLabel}
                     </label>
                     <select
@@ -888,7 +888,7 @@ export default function BoxSuiteStudioPage() {
                       onChange={(e) =>
                         setCarrier(e.target.value as CarrierName)
                       }
-                      className="min-h-[38px] w-full rounded-md border border-line bg-obsidian px-3 font-mono text-xs text-chalk focus:border-signal focus:outline-none"
+                      className="min-h-[40px] w-full rounded-xl border border-hairline bg-stone px-3 font-mono text-xs text-ink focus:border-cobalt focus:outline-none"
                     >
                       <option value="UPS">UPS Ground</option>
                       <option value="FedEx">FedEx Ground</option>
@@ -897,7 +897,7 @@ export default function BoxSuiteStudioPage() {
                   </div>
 
                   <div>
-                    <div className="mb-1.5 text-xs text-aluminum">
+                    <div className="mb-1.5 text-xs font-medium text-slate">
                       {t.step2.annualOrdersLabel}
                     </div>
                     <div className="grid grid-cols-3 gap-2">
@@ -906,10 +906,10 @@ export default function BoxSuiteStudioPage() {
                           key={vol}
                           type="button"
                           onClick={() => setAnnualVolume(vol)}
-                          className={`min-h-[36px] rounded-md border font-mono text-xs font-medium tabular-nums ${
+                          className={`min-h-[38px] rounded-xl border font-mono text-xs font-medium tabular-nums transition-all ${
                             annualVolume === vol
-                              ? "border-signal bg-signal text-white"
-                              : "border-line bg-obsidian text-aluminum hover:text-chalk"
+                              ? "border-cobalt bg-cobalt text-white shadow-xs"
+                              : "border-hairline bg-stone text-slate hover:text-ink"
                           }`}
                         >
                           {vol.toLocaleString()}
@@ -919,15 +919,15 @@ export default function BoxSuiteStudioPage() {
                   </div>
                 </div>
 
-                {/* 3. Collapsible Advanced Options (Hidden by default!) */}
-                <div className="overflow-hidden rounded-lg border border-line bg-panel">
+                {/* 3. Collapsible Advanced Options */}
+                <div className="studio-card overflow-hidden">
                   <button
                     type="button"
                     onClick={() => setAdvancedOpen((v) => !v)}
-                    className="flex min-h-[48px] w-full items-center justify-between px-4 py-3 text-left hover:bg-graphite/60"
+                    className="flex min-h-[54px] w-full items-center justify-between px-5 py-3.5 text-left transition-colors hover:bg-stone"
                   >
                     <div>
-                      <div className="text-xs font-semibold text-chalk">
+                      <div className="text-xs font-semibold text-ink">
                         {t.step2.advancedToggle}
                       </div>
                       <div className="text-[11px] text-steel">
@@ -935,27 +935,26 @@ export default function BoxSuiteStudioPage() {
                       </div>
                     </div>
                     {advancedOpen ? (
-                      <ChevronUp className="h-4 w-4 text-aluminum" />
+                      <ChevronUp className="h-4 w-4 text-steel" />
                     ) : (
-                      <ChevronDown className="h-4 w-4 text-aluminum" />
+                      <ChevronDown className="h-4 w-4 text-steel" />
                     )}
                   </button>
 
                   {advancedOpen && (
-                    <div className="space-y-4 border-t border-line p-4">
-                      {/* 2024 vs 2026/12/21 Tariff Toggle */}
+                    <div className="space-y-4 border-t border-hairline p-5">
                       <div>
-                        <div className="mb-1.5 text-xs text-aluminum">
+                        <div className="mb-1.5 text-xs font-medium text-slate">
                           {t.step2.tariffRuleLabel}
                         </div>
-                        <div className="grid grid-cols-2 gap-1.5">
+                        <div className="grid grid-cols-2 gap-2">
                           <button
                             type="button"
                             onClick={() => setRegime("legacy-2024")}
-                            className={`min-h-[34px] rounded border px-2 text-xs font-medium ${
+                            className={`min-h-[36px] rounded-xl border px-2 text-xs font-medium ${
                               regime === "legacy-2024"
-                                ? "border-chalk bg-graphite text-chalk"
-                                : "border-line bg-obsidian text-steel"
+                                ? "border-ink bg-ink text-white"
+                                : "border-hairline bg-stone text-slate"
                             }`}
                           >
                             {t.step2.legacy2024}
@@ -963,10 +962,10 @@ export default function BoxSuiteStudioPage() {
                           <button
                             type="button"
                             onClick={() => setRegime("current-2026-12-21")}
-                            className={`min-h-[34px] rounded border px-2 font-mono text-xs font-semibold ${
+                            className={`min-h-[36px] rounded-xl border px-2 font-mono text-xs font-semibold ${
                               regime === "current-2026-12-21"
-                                ? "border-alert bg-alert-soft text-alert"
-                                : "border-line bg-obsidian text-steel"
+                                ? "border-coral-border bg-coral-soft text-coral"
+                                : "border-hairline bg-stone text-slate"
                             }`}
                           >
                             {t.step2.current2026}
@@ -974,13 +973,12 @@ export default function BoxSuiteStudioPage() {
                         </div>
                       </div>
 
-                      {/* Fragile Padding Slider */}
                       <div>
-                        <div className="mb-1 flex justify-between text-xs">
-                          <span className="text-aluminum">
+                        <div className="mb-1.5 flex justify-between text-xs">
+                          <span className="font-medium text-slate">
                             {t.step2.paddingLabel}
                           </span>
-                          <span className="font-mono text-chalk tabular-nums">
+                          <span className="font-mono font-semibold text-ink tabular-nums">
                             {bufferPaddingCm.toFixed(1)} {t.step2.paddingUnit}
                           </span>
                         </div>
@@ -993,14 +991,13 @@ export default function BoxSuiteStudioPage() {
                           onChange={(e) =>
                             setBufferPaddingCm(Number(e.target.value))
                           }
-                          className="cad-slider"
+                          className="studio-range"
                         />
                       </div>
 
-                      {/* Board Strength & Mailer */}
                       <div className="grid grid-cols-1 gap-3">
                         <div>
-                          <label className="mb-1 block text-xs text-aluminum">
+                          <label className="mb-1 block text-xs font-medium text-slate">
                             {t.step2.boardGradeLabel}
                           </label>
                           <select
@@ -1008,7 +1005,7 @@ export default function BoxSuiteStudioPage() {
                             onChange={(e) =>
                               setBoardGrade(e.target.value as BoardGrade)
                             }
-                            className="min-h-[36px] w-full rounded border border-line bg-obsidian px-2.5 text-xs text-chalk"
+                            className="min-h-[38px] w-full rounded-xl border border-hairline bg-stone px-3 text-xs text-ink"
                           >
                             <option value="32-ECT-C">{t.step2.board32}</option>
                             <option value="44-ECT-C">{t.step2.board44}</option>
@@ -1016,7 +1013,7 @@ export default function BoxSuiteStudioPage() {
                           </select>
                         </div>
                         <div>
-                          <label className="mb-1 block text-xs text-aluminum">
+                          <label className="mb-1 block text-xs font-medium text-slate">
                             {t.step2.mailerLabel}
                           </label>
                           <select
@@ -1024,7 +1021,7 @@ export default function BoxSuiteStudioPage() {
                             onChange={(e) =>
                               setMailerPolicy(e.target.value as MailerPolicy)
                             }
-                            className="min-h-[36px] w-full rounded border border-line bg-obsidian px-2.5 text-xs text-chalk"
+                            className="min-h-[38px] w-full rounded-xl border border-hairline bg-stone px-3 text-xs text-ink"
                           >
                             <option value="curbside-paper">
                               {t.step2.mailerPaper}
@@ -1039,8 +1036,7 @@ export default function BoxSuiteStudioPage() {
                         </div>
                       </div>
 
-                      {/* Feature Switches */}
-                      <div className="space-y-1.5">
+                      <div className="space-y-2">
                         {[
                           {
                             on: enableDimSafe,
@@ -1072,16 +1068,16 @@ export default function BoxSuiteStudioPage() {
                             key={sw.label}
                             type="button"
                             onClick={sw.fn}
-                            className={`flex min-h-[38px] w-full items-center justify-between gap-2 rounded border px-3 py-1.5 text-left text-xs ${
+                            className={`flex min-h-[40px] w-full items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-left text-xs font-medium transition-all ${
                               sw.on
-                                ? "border-mint/50 bg-mint-soft text-mint"
-                                : "border-line bg-obsidian text-aluminum"
+                                ? "border-cobalt-border bg-cobalt-soft text-cobalt"
+                                : "border-hairline bg-stone text-slate hover:text-ink"
                             }`}
                           >
                             <span>{sw.label}</span>
                             <CheckCircle2
-                              className={`h-3.5 w-3.5 shrink-0 ${
-                                sw.on ? "text-mint" : "text-line"
+                              className={`h-4 w-4 shrink-0 ${
+                                sw.on ? "text-cobalt" : "text-hairline-strong"
                               }`}
                             />
                           </button>

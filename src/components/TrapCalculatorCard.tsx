@@ -116,50 +116,53 @@ export function TrapCalculatorCard({
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-3xl">
-          <h1 className="text-2xl font-bold tracking-tight text-chalk sm:text-3xl">
+          <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
             {t.step3.title}
           </h1>
-          <p className="mt-2 text-sm leading-relaxed text-aluminum">
+          <p className="mt-2 text-sm leading-relaxed text-slate">
             {t.step3.subtitle}
           </p>
         </div>
         <button
           type="button"
           onClick={onBackToStep2}
-          className="flex min-h-[40px] items-center gap-1.5 rounded-md border border-line bg-panel px-3.5 text-xs font-medium text-aluminum hover:border-chalk/40 hover:text-chalk no-print"
+          className="flex min-h-[40px] items-center gap-1.5 rounded-xl border border-hairline bg-sheet px-4 text-xs font-medium text-slate shadow-xs transition-all hover:border-hairline-strong hover:text-ink no-print"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           <span>{t.step3.backToStep2}</span>
         </button>
       </div>
 
-      {/* Quick Presets */}
+      {/* Preset Chips */}
       <div className="flex flex-wrap gap-2">
-        {presets.map((p) => (
-          <button
-            key={p.label}
-            type="button"
-            onClick={() => {
-              setL(p.l);
-              setW(p.w);
-              setH(p.h);
-              setWeightLb(p.wt);
-            }}
-            className={`min-h-[38px] rounded-md border px-3 font-mono text-xs font-medium transition-colors ${
-              l === p.l && w === p.w && h === p.h
-                ? "border-signal bg-signal-soft text-signal-hover"
-                : "border-line bg-panel text-aluminum hover:border-chalk/30 hover:text-chalk"
-            }`}
-          >
-            {p.label}
-          </button>
-        ))}
+        {presets.map((p) => {
+          const active = l === p.l && w === p.w && h === p.h;
+          return (
+            <button
+              key={p.label}
+              type="button"
+              onClick={() => {
+                setL(p.l);
+                setW(p.w);
+                setH(p.h);
+                setWeightLb(p.wt);
+              }}
+              className={`min-h-[38px] rounded-xl border px-3.5 font-mono text-xs font-medium transition-all ${
+                active
+                  ? "border-cobalt-border bg-cobalt-soft text-cobalt shadow-xs"
+                  : "border-hairline bg-sheet text-slate hover:border-hairline-strong hover:text-ink"
+              }`}
+            >
+              {p.label}
+            </button>
+          );
+        })}
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left 7 Cols: Sliders + Side-by-Side Comparison */}
-        <div className="space-y-5 lg:col-span-7">
-          <div className="grid grid-cols-2 gap-4 rounded-lg border border-line bg-panel p-5 sm:grid-cols-4">
+        <div className="space-y-6 lg:col-span-7">
+          <div className="studio-card grid grid-cols-2 gap-5 p-6 sm:grid-cols-4">
             {[
               { label: t.step3.length, val: l, set: setL, min: 6, max: 24, unit: '"' },
               { label: t.step3.width, val: w, set: setW, min: 6, max: 24, unit: '"' },
@@ -167,9 +170,9 @@ export function TrapCalculatorCard({
               { label: t.step3.weight, val: weightLb, set: setWeightLb, min: 1, max: 35, unit: " lb" },
             ].map((ctrl) => (
               <div key={ctrl.label}>
-                <div className="mb-1.5 flex items-center justify-between text-xs">
-                  <span className="text-aluminum">{ctrl.label}</span>
-                  <span className="font-mono font-semibold text-chalk tabular-nums">
+                <div className="mb-2 flex items-center justify-between text-xs">
+                  <span className="font-medium text-slate">{ctrl.label}</span>
+                  <span className="font-mono font-semibold text-ink tabular-nums">
                     {ctrl.val}
                     {ctrl.unit}
                   </span>
@@ -181,67 +184,67 @@ export function TrapCalculatorCard({
                   step={1}
                   value={ctrl.val}
                   onChange={(e) => ctrl.set(Number(e.target.value))}
-                  className="cad-slider"
+                  className="studio-range"
                 />
               </div>
             ))}
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             {/* Old Standard Box */}
-            <div className="rounded-lg border border-alert/40 bg-panel p-5">
-              <div className="flex items-center justify-between gap-2 border-b border-line pb-3">
-                <h2 className="text-sm font-semibold text-chalk">
+            <div className="studio-card p-6">
+              <div className="flex items-center justify-between gap-2 border-b border-hairline pb-3.5">
+                <h2 className="text-sm font-semibold text-ink">
                   {t.step3.oldBoxTitle}
                 </h2>
-                <span className="rounded bg-alert-soft px-2 py-0.5 font-mono text-[10px] font-semibold text-alert">
+                <span className="rounded-full border border-coral-border bg-coral-soft px-2.5 py-0.5 font-mono text-[10px] font-semibold text-coral">
                   {t.step3.oldBoxBadge}
                 </span>
               </div>
               <dl className="mt-4 space-y-2.5 text-xs">
                 <div className="flex justify-between">
-                  <dt className="text-aluminum">{t.step3.innerSize}</dt>
-                  <dd className="font-mono text-chalk tabular-nums">
+                  <dt className="text-slate">{t.step3.innerSize}</dt>
+                  <dd className="font-mono text-ink tabular-nums">
                     {audit.stdInner.l}×{audit.stdInner.w}×{audit.stdInner.h}&quot;
                   </dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-aluminum">{t.step3.realOuter}</dt>
-                  <dd className="font-mono text-aluminum tabular-nums">
+                  <dt className="text-slate">{t.step3.realOuter}</dt>
+                  <dd className="font-mono text-steel tabular-nums">
                     {audit.stdOd.l}×{audit.stdOd.w}×{audit.stdOd.h}&quot;
                   </dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-aluminum">{t.step3.carrierBilled}</dt>
-                  <dd className="font-mono font-bold text-alert tabular-nums">
+                  <dt className="text-slate">{t.step3.carrierBilled}</dt>
+                  <dd className="font-mono font-bold text-coral tabular-nums">
                     {audit.stdCharge.billedOuterDims.l}×
                     {audit.stdCharge.billedOuterDims.w}×
                     {audit.stdCharge.billedOuterDims.h}&quot;
                   </dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-aluminum">{t.step3.billedVol}</dt>
-                  <dd className="font-mono text-chalk tabular-nums">
+                  <dt className="text-slate">{t.step3.billedVol}</dt>
+                  <dd className="font-mono text-ink tabular-nums">
                     {audit.stdCharge.billedVolumeIn3.toLocaleString()} in³
                   </dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-aluminum">{t.step3.billedWt}</dt>
-                  <dd className="font-mono font-semibold text-alert tabular-nums">
+                  <dt className="text-slate">{t.step3.billedWt}</dt>
+                  <dd className="font-mono font-semibold text-coral tabular-nums">
                     {audit.stdCharge.billableWeightLb} lb
                   </dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-aluminum">{t.step3.cardboardArea}</dt>
-                  <dd className="font-mono text-chalk tabular-nums">
+                  <dt className="text-slate">{t.step3.cardboardArea}</dt>
+                  <dd className="font-mono text-ink tabular-nums">
                     {audit.stdBoard.blankAreaSqFt.toFixed(2)} ft²
                   </dd>
                 </div>
-                <div className="flex justify-between border-t border-line pt-2.5">
-                  <dt className="font-medium text-chalk">
+                <div className="flex justify-between border-t border-hairline pt-3">
+                  <dt className="font-medium text-ink">
                     {t.step3.estShipping}
                   </dt>
-                  <dd className="font-mono text-base font-bold text-alert tabular-nums">
+                  <dd className="font-mono text-base font-bold text-coral tabular-nums">
                     ${audit.stdCharge.totalShippingUsd.toFixed(2)}
                   </dd>
                 </div>
@@ -250,7 +253,7 @@ export function TrapCalculatorCard({
                 (carrier === "USPS" &&
                   audit.stdCharge.billedVolumeIn3 > 1728 &&
                   audit.dsCharge.billedVolumeIn3 <= 1728)) && (
-                <div className="mt-3 flex items-start gap-2 rounded bg-alert-soft p-2.5 text-xs text-alert">
+                <div className="mt-4 flex items-start gap-2 rounded-xl border border-coral-border bg-coral-soft p-3 text-xs text-coral">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                   <span>
                     {audit.stdCharge.ahsTriggered
@@ -262,64 +265,64 @@ export function TrapCalculatorCard({
             </div>
 
             {/* Smart Shaved-Down Box */}
-            <div className="rounded-lg border border-mint/45 bg-panel p-5">
-              <div className="flex items-center justify-between gap-2 border-b border-line pb-3">
-                <h2 className="text-sm font-semibold text-chalk">
+            <div className="studio-card p-6">
+              <div className="flex items-center justify-between gap-2 border-b border-hairline pb-3.5">
+                <h2 className="text-sm font-semibold text-ink">
                   {t.step3.smartBoxTitle}
                 </h2>
-                <span className="rounded bg-mint-soft px-2 py-0.5 font-mono text-[10px] font-semibold text-mint">
+                <span className="rounded-full border border-sage-border bg-sage-soft px-2.5 py-0.5 font-mono text-[10px] font-semibold text-sage">
                   -{audit.areaSavedPct.toFixed(1)}% {t.step3.smartBoxBadge}
                 </span>
               </div>
               <dl className="mt-4 space-y-2.5 text-xs">
                 <div className="flex justify-between">
-                  <dt className="text-aluminum">{t.step3.innerSize}</dt>
-                  <dd className="font-mono font-bold text-mint tabular-nums">
+                  <dt className="text-slate">{t.step3.innerSize}</dt>
+                  <dd className="font-mono font-bold text-sage tabular-nums">
                     {audit.dsInner.l}×{audit.dsInner.w}×{audit.dsInner.h}&quot;
                   </dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-aluminum">{t.step3.realOuter}</dt>
-                  <dd className="font-mono text-aluminum tabular-nums">
+                  <dt className="text-slate">{t.step3.realOuter}</dt>
+                  <dd className="font-mono text-steel tabular-nums">
                     {audit.dsOd.l}×{audit.dsOd.w}×{audit.dsOd.h}&quot;
                   </dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-aluminum">{t.step3.carrierBilled}</dt>
-                  <dd className="font-mono font-bold text-mint tabular-nums">
+                  <dt className="text-slate">{t.step3.carrierBilled}</dt>
+                  <dd className="font-mono font-bold text-sage tabular-nums">
                     {audit.dsCharge.billedOuterDims.l}×
                     {audit.dsCharge.billedOuterDims.w}×
                     {audit.dsCharge.billedOuterDims.h}&quot;
                   </dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-aluminum">{t.step3.billedVol}</dt>
-                  <dd className="font-mono text-chalk tabular-nums">
+                  <dt className="text-slate">{t.step3.billedVol}</dt>
+                  <dd className="font-mono text-ink tabular-nums">
                     {audit.dsCharge.billedVolumeIn3.toLocaleString()} in³
                   </dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-aluminum">{t.step3.billedWt}</dt>
-                  <dd className="font-mono font-semibold text-mint tabular-nums">
+                  <dt className="text-slate">{t.step3.billedWt}</dt>
+                  <dd className="font-mono font-semibold text-sage tabular-nums">
                     {audit.dsCharge.billableWeightLb} lb
                   </dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-aluminum">{t.step3.cardboardArea}</dt>
-                  <dd className="font-mono text-chalk tabular-nums">
+                  <dt className="text-slate">{t.step3.cardboardArea}</dt>
+                  <dd className="font-mono text-ink tabular-nums">
                     {audit.dsBoard.blankAreaSqFt.toFixed(2)} ft²
                   </dd>
                 </div>
-                <div className="flex justify-between border-t border-line pt-2.5">
-                  <dt className="font-medium text-chalk">
+                <div className="flex justify-between border-t border-hairline pt-3">
+                  <dt className="font-medium text-ink">
                     {t.step3.estShipping}
                   </dt>
-                  <dd className="font-mono text-base font-bold text-mint tabular-nums">
+                  <dd className="font-mono text-base font-bold text-sage tabular-nums">
                     ${audit.dsCharge.totalShippingUsd.toFixed(2)}
                   </dd>
                 </div>
               </dl>
-              <div className="mt-3 flex items-start gap-2 rounded bg-mint-soft p-2.5 text-xs text-mint">
+              <div className="mt-4 flex items-start gap-2 rounded-xl border border-sage-border bg-sage-soft p-3 text-xs text-sage">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{t.step3.smartWin}</span>
               </div>
@@ -327,27 +330,27 @@ export function TrapCalculatorCard({
           </div>
         </div>
 
-        {/* Right 5 Cols: Dark CAD 2D Blueprint + All Export Actions */}
-        <div className="flex flex-col justify-between gap-5 rounded-lg border border-line bg-panel p-5 lg:col-span-5">
+        {/* Right 5 Cols: Clean Architectural Paper Blueprint + Exports */}
+        <div className="studio-card flex flex-col justify-between gap-6 p-6 lg:col-span-5">
           <div>
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Ruler className="h-4 w-4 text-signal" />
-                <h2 className="text-sm font-semibold text-chalk">
+                <Ruler className="h-4 w-4 text-cobalt" />
+                <h2 className="text-sm font-semibold text-ink">
                   {t.step3.blueprintTitle}
                 </h2>
               </div>
-              <span className="font-mono text-xs text-aluminum tabular-nums">
+              <span className="font-mono text-xs text-steel tabular-nums">
                 {audit.dieline.totalWidthIn.toFixed(2)}&quot; ×{" "}
                 {audit.dieline.totalHeightIn.toFixed(2)}&quot;
               </span>
             </div>
-            <p className="mt-1.5 text-xs leading-relaxed text-aluminum">
+            <p className="mt-1.5 text-xs leading-relaxed text-slate">
               {t.step3.blueprintSub}
             </p>
 
-            {/* Dark AutoCAD-style Blueprint */}
-            <div className="cad-grid mt-4 rounded-md border border-line bg-obsidian p-3">
+            {/* Architectural Blueprint Preview */}
+            <div className="blueprint-grid mt-4 rounded-xl border border-hairline p-4">
               <svg
                 viewBox={`${-svgPad} ${-svgPad} ${vbW} ${vbH}`}
                 className="h-48 w-full"
@@ -359,8 +362,8 @@ export function TrapCalculatorCard({
                   y={0}
                   width={audit.dieline.totalWidthIn - audit.dieline.glueTabIn}
                   height={audit.dieline.totalHeightIn}
-                  fill="#D4A373"
-                  fillOpacity={0.14}
+                  fill="#CFA172"
+                  fillOpacity={0.2}
                 />
                 {audit.dieline.segments.map((seg, idx) => (
                   <line
@@ -369,7 +372,7 @@ export function TrapCalculatorCard({
                     y1={audit.dieline.totalHeightIn - seg.y1}
                     x2={seg.x2}
                     y2={audit.dieline.totalHeightIn - seg.y2}
-                    stroke={seg.layer === "CUT" ? "#EF4444" : "#10B981"}
+                    stroke={seg.layer === "CUT" ? "#E11D48" : "#2563EB"}
                     strokeWidth={seg.layer === "CUT" ? 0.34 : 0.26}
                     strokeDasharray={
                       seg.layer === "CREASE" ? "0.8 0.5" : undefined
@@ -377,21 +380,21 @@ export function TrapCalculatorCard({
                   />
                 ))}
               </svg>
-              <div className="mt-2 flex items-center justify-between border-t border-line pt-2 font-mono text-[11px] text-aluminum">
+              <div className="mt-3 flex items-center justify-between border-t border-hairline pt-2.5 font-mono text-[11px] text-slate">
                 <span className="flex items-center gap-1.5">
-                  <span className="inline-block h-0.5 w-3.5 bg-alert" />
+                  <span className="inline-block h-0.5 w-3.5 bg-coral" />
                   {t.step3.cutLine}
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="inline-block h-0.5 w-3.5 border-t border-dashed border-mint" />
+                  <span className="inline-block h-0.5 w-3.5 border-t border-dashed border-cobalt" />
                   {t.step3.foldLine}
                 </span>
               </div>
             </div>
 
-            <div className="mt-3 flex items-center justify-between rounded bg-obsidian px-3 py-2 font-mono text-xs">
-              <span className="text-aluminum">{t.step3.stackLimit}</span>
-              <span className="font-semibold text-chalk tabular-nums">
+            <div className="mt-3 flex items-center justify-between rounded-xl bg-stone px-3.5 py-2.5 font-mono text-xs">
+              <span className="text-slate">{t.step3.stackLimit}</span>
+              <span className="font-semibold text-ink tabular-nums">
                 {audit.dsBoard.safeStackLoadLb.toFixed(1)} lb
               </span>
             </div>
@@ -399,37 +402,36 @@ export function TrapCalculatorCard({
             <button
               type="button"
               onClick={handleDownloadDxf}
-              className="mt-4 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md bg-signal px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-signal-hover"
+              className="mt-4 flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-ink/90 active:translate-y-[1px]"
             >
               <Download className="h-4 w-4" />
               <span>{t.step3.downloadDxf}</span>
             </button>
           </div>
 
-          {/* Compliance & Warehouse Guide Exports */}
-          <div className="border-t border-line pt-4 no-print">
-            <h3 className="text-xs font-semibold text-chalk">
+          <div className="border-t border-hairline pt-4 no-print">
+            <h3 className="text-xs font-semibold text-ink">
               {t.step3.exportsTitle}
             </h3>
-            <p className="mt-0.5 text-[11px] text-aluminum">
+            <p className="mt-0.5 text-[11px] text-steel">
               {t.step3.exportsSub}
             </p>
-            <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               <button
                 type="button"
                 disabled={!hasAuditData}
                 onClick={onExportPassport}
-                className="flex min-h-[40px] items-center justify-center gap-1.5 rounded-md border border-line bg-graphite px-3 text-xs font-medium text-chalk hover:border-signal disabled:opacity-40"
+                className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-hairline bg-sheet px-3 text-xs font-medium text-ink shadow-xs transition-all hover:border-hairline-strong hover:bg-stone disabled:opacity-40"
               >
-                <FileCheck2 className="h-3.5 w-3.5 text-mint" />
+                <FileCheck2 className="h-3.5 w-3.5 text-sage" />
                 <span>{t.step3.exportPassport}</span>
               </button>
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="flex min-h-[40px] items-center justify-center gap-1.5 rounded-md border border-line bg-graphite px-3 text-xs font-medium text-chalk hover:border-signal"
+                className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-hairline bg-sheet px-3 text-xs font-medium text-ink shadow-xs transition-all hover:border-hairline-strong hover:bg-stone"
               >
-                <Printer className="h-3.5 w-3.5 text-signal" />
+                <Printer className="h-3.5 w-3.5 text-cobalt" />
                 <span>{t.step3.exportGuide}</span>
               </button>
             </div>

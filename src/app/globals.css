@@ -1,51 +1,61 @@
 @import "tailwindcss";
 
 :root {
-  --obsidian: #0e1013;
-  --panel: #16191e;
-  --graphite: #1e2229;
-  --line: #2a2f3a;
-  --chalk: #f4f4f0;
-  --aluminum: #9ca3af;
-  --steel: #6b7280;
-  --signal: #ea580c;
-  --signal-hover: #f97316;
-  --signal-soft: rgba(234, 88, 12, 0.16);
-  --mint: #10b981;
-  --mint-soft: rgba(16, 185, 129, 0.14);
-  --alert: #ef4444;
-  --alert-soft: rgba(239, 68, 68, 0.16);
-  --kraft: #d4a373;
+  --mist: #f4f5f7;
+  --sheet: #ffffff;
+  --stone: #f8fafc;
+  --stage: #eceff3;
+  --hairline: #e2e8f0;
+  --hairline-strong: #cbd5e1;
+  --ink: #0f172a;
+  --slate: #475569;
+  --steel: #64748b;
+  --cobalt: #2563eb;
+  --cobalt-hover: #1d4ed8;
+  --cobalt-soft: #eff6ff;
+  --cobalt-border: #bfdbfe;
+  --sage: #059669;
+  --sage-soft: #ecfdf5;
+  --sage-border: #a7f3d0;
+  --coral: #e11d48;
+  --coral-soft: #fff1f2;
+  --coral-border: #fecdd3;
+  --kraft: #cfa172;
 }
 
 @theme inline {
-  --color-obsidian: var(--obsidian);
-  --color-panel: var(--panel);
-  --color-graphite: var(--graphite);
-  --color-line: var(--line);
-  --color-chalk: var(--chalk);
-  --color-aluminum: var(--aluminum);
+  --color-mist: var(--mist);
+  --color-sheet: var(--sheet);
+  --color-stone: var(--stone);
+  --color-stage: var(--stage);
+  --color-hairline: var(--hairline);
+  --color-hairline-strong: var(--hairline-strong);
+  --color-ink: var(--ink);
+  --color-slate: var(--slate);
   --color-steel: var(--steel);
-  --color-signal: var(--signal);
-  --color-signal-hover: var(--signal-hover);
-  --color-signal-soft: var(--signal-soft);
-  --color-mint: var(--mint);
-  --color-mint-soft: var(--mint-soft);
-  --color-alert: var(--alert);
-  --color-alert-soft: var(--alert-soft);
+  --color-cobalt: var(--cobalt);
+  --color-cobalt-hover: var(--cobalt-hover);
+  --color-cobalt-soft: var(--cobalt-soft);
+  --color-cobalt-border: var(--cobalt-border);
+  --color-sage: var(--sage);
+  --color-sage-soft: var(--sage-soft);
+  --color-sage-border: var(--sage-border);
+  --color-coral: var(--coral);
+  --color-coral-soft: var(--coral-soft);
+  --color-coral-border: var(--coral-border);
   --color-kraft: var(--kraft);
   --font-sans: var(--font-display), "Noto Sans TC", "PingFang TC", system-ui, sans-serif;
   --font-mono: var(--font-mono-code), ui-monospace, SFMono-Regular, monospace;
 }
 
 html {
-  background-color: var(--obsidian);
-  color: var(--chalk);
+  background-color: var(--mist);
+  color: var(--ink);
 }
 
 body {
-  background-color: var(--obsidian);
-  color: var(--chalk);
+  background-color: var(--mist);
+  color: var(--ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
@@ -55,49 +65,61 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* CAD Grid Subtle Background */
-.cad-grid {
-  background-image:
-    linear-gradient(to right, rgba(42, 47, 58, 0.35) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(42, 47, 58, 0.35) 1px, transparent 1px);
-  background-size: 28px 28px;
+/* Refined Elevated Studio Card */
+.studio-card {
+  background-color: var(--sheet);
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  border-radius: 1rem;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 6px 18px rgba(15, 23, 42, 0.03);
 }
 
-/* Tactile Hardware Range Slider */
-input[type="range"].cad-slider {
+/* Subtle Architectural Paper Blueprint Grid */
+.blueprint-grid {
+  background-color: var(--stone);
+  background-image:
+    linear-gradient(to right, rgba(203, 213, 225, 0.4) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(203, 213, 225, 0.4) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* Refined Tactile Range Slider (macOS / Figma craft) */
+input[type="range"].studio-range {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
-  height: 6px;
-  background: var(--line);
+  height: 5px;
+  background: #e2e8f0;
   border-radius: 9999px;
   outline: none;
   cursor: pointer;
 }
 
-input[type="range"].cad-slider::-webkit-slider-thumb {
+input[type="range"].studio-range::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
   width: 18px;
   height: 18px;
-  border-radius: 4px;
-  background: var(--signal);
-  border: 2px solid var(--chalk);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
-  transition: transform 140ms ease, background-color 140ms ease;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 2.5px solid var(--cobalt);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
+  transition: transform 140ms ease, box-shadow 140ms ease;
 }
 
-input[type="range"].cad-slider::-webkit-slider-thumb:hover {
-  background: var(--signal-hover);
+input[type="range"].studio-range::-webkit-slider-thumb:hover {
   transform: scale(1.1);
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.28);
 }
 
-input[type="range"].cad-slider::-moz-range-thumb {
+input[type="range"].studio-range::-moz-range-thumb {
   width: 18px;
   height: 18px;
-  border-radius: 4px;
-  background: var(--signal);
-  border: 2px solid var(--chalk);
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 2.5px solid var(--cobalt);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
 }
 
 @media print {
@@ -106,6 +128,8 @@ input[type="range"].cad-slider::-moz-range-thumb {
   }
   body {
     background: #ffffff !important;
-    color: #111111 !important;
+  }
+  .studio-card {
+    box-shadow: none !important;
   }
 }

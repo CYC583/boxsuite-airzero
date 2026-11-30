@@ -122,30 +122,30 @@ export function MethodologyView({
   return (
     <div className="space-y-6">
       <div className="max-w-3xl">
-        <h1 className="text-2xl font-bold tracking-tight text-chalk sm:text-3xl">
+        <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
           {t.method.title}
         </h1>
-        <p className="mt-2 text-sm leading-relaxed text-aluminum">
+        <p className="mt-2 text-sm leading-relaxed text-slate">
           {t.method.subtitle}
         </p>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="rounded-lg border border-line bg-panel p-5 lg:col-span-7">
+        <div className="studio-card p-6 lg:col-span-7">
           <div className="mb-4 flex items-center gap-2">
-            <BookOpen className="h-4 w-4 text-signal" />
-            <h2 className="text-sm font-semibold text-chalk">
+            <BookOpen className="h-4 w-4 text-cobalt" />
+            <h2 className="text-sm font-semibold text-ink">
               {t.method.formulasTitle}
             </h2>
           </div>
-          <div className="divide-y divide-line">
+          <div className="divide-y divide-hairline">
             {formulas.map((f) => (
-              <div key={f.name} className="py-3.5 first:pt-0 last:pb-0">
-                <div className="text-xs font-semibold text-chalk">{f.name}</div>
-                <div className="mt-1.5 overflow-x-auto rounded bg-obsidian px-3 py-2 font-mono text-xs text-mint">
+              <div key={f.name} className="py-4 first:pt-0 last:pb-0">
+                <div className="text-xs font-semibold text-ink">{f.name}</div>
+                <div className="mt-2 overflow-x-auto rounded-xl border border-hairline bg-stone px-3.5 py-2.5 font-mono text-xs text-cobalt">
                   {f.expr}
                 </div>
-                <p className="mt-1.5 text-xs leading-relaxed text-aluminum">
+                <p className="mt-2 text-xs leading-relaxed text-slate">
                   {f.note}
                 </p>
               </div>
@@ -154,80 +154,80 @@ export function MethodologyView({
         </div>
 
         <div className="space-y-6 lg:col-span-5">
-          <div className="rounded-lg border border-line bg-panel p-5">
-            <div className="mb-3 flex items-center gap-2">
-              <Database className="h-4 w-4 text-signal" />
-              <h2 className="text-sm font-semibold text-chalk">
+          <div className="studio-card p-6">
+            <div className="mb-3.5 flex items-center gap-2">
+              <Database className="h-4 w-4 text-cobalt" />
+              <h2 className="text-sm font-semibold text-ink">
                 {t.method.datasetTitle}
               </h2>
             </div>
             {cleaningReport ? (
-              <dl className="space-y-2 text-xs">
+              <dl className="space-y-2.5 text-xs">
                 <div className="flex justify-between">
-                  <dt className="text-aluminum">{t.method.rawProducts}</dt>
-                  <dd className="font-mono text-chalk tabular-nums">
+                  <dt className="text-slate">{t.method.rawProducts}</dt>
+                  <dd className="font-mono text-ink tabular-nums">
                     {cleaningReport.rawProducts.toLocaleString()}
                   </dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-aluminum">{t.method.validProducts}</dt>
-                  <dd className="font-mono text-mint tabular-nums">
+                  <dt className="text-slate">{t.method.validProducts}</dt>
+                  <dd className="font-mono font-medium text-sage tabular-nums">
                     {cleaningReport.validProducts.toLocaleString()}
                   </dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-aluminum">{t.method.rawRows}</dt>
-                  <dd className="font-mono text-chalk tabular-nums">
+                  <dt className="text-slate">{t.method.rawRows}</dt>
+                  <dd className="font-mono text-ink tabular-nums">
                     {cleaningReport.rawOrderItemRows.toLocaleString()}
                   </dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-aluminum">{t.method.validOrders}</dt>
-                  <dd className="font-mono font-semibold text-chalk tabular-nums">
+                  <dt className="text-slate">{t.method.validOrders}</dt>
+                  <dd className="font-mono font-semibold text-ink tabular-nums">
                     {cleaningReport.totalValidUniqueOrders.toLocaleString()}
                   </dd>
                 </div>
-                <div className="flex justify-between border-t border-line pt-2">
-                  <dt className="text-aluminum">{t.method.multiOrders}</dt>
-                  <dd className="font-mono font-semibold text-mint tabular-nums">
+                <div className="flex justify-between border-t border-hairline pt-2.5">
+                  <dt className="text-slate">{t.method.multiOrders}</dt>
+                  <dd className="font-mono font-semibold text-cobalt tabular-nums">
                     {cleaningReport.totalValidMultiItemOrders.toLocaleString()}{" "}
                     ({cleaningReport.multiItemSharePct}%)
                   </dd>
                 </div>
               </dl>
             ) : (
-              <div className="h-24 animate-pulse rounded bg-graphite" />
+              <div className="h-24 animate-pulse rounded-xl bg-mist" />
             )}
           </div>
 
-          <div className="rounded-lg border border-line bg-panel p-5">
-            <div className="mb-3 flex items-center gap-2">
-              <Calendar className="h-4 w-4 text-signal" />
-              <h2 className="text-sm font-semibold text-chalk">
+          <div className="studio-card p-6">
+            <div className="mb-3.5 flex items-center gap-2">
+              <Calendar className="h-4 w-4 text-cobalt" />
+              <h2 className="text-sm font-semibold text-ink">
                 {t.method.timelineTitle}
               </h2>
             </div>
-            <div className="space-y-3">
+            <div className="space-y-3.5">
               {timeline.map((item) => (
                 <div
                   key={item.date}
-                  className="border-l-2 border-line pl-3"
+                  className="border-l-2 border-hairline pl-3.5"
                 >
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-semibold text-chalk">
+                    <span className="font-mono text-xs font-semibold text-ink">
                       {item.date}
                     </span>
                     <span
-                      className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
+                      className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold ${
                         item.urgent
-                          ? "bg-alert-soft text-alert"
-                          : "bg-mint-soft text-mint"
+                          ? "bg-coral-soft text-coral"
+                          : "bg-sage-soft text-sage"
                       }`}
                     >
                       {item.badge}
                     </span>
                   </div>
-                  <p className="mt-1 text-xs leading-relaxed text-aluminum">
+                  <p className="mt-1 text-xs leading-relaxed text-slate">
                     {item.detail}
                   </p>
                 </div>
@@ -238,28 +238,28 @@ export function MethodologyView({
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="rounded-lg border border-line bg-panel p-5 lg:col-span-7">
-          <div className="mb-3 flex items-center gap-2">
-            <ShieldAlert className="h-4 w-4 text-alert" />
-            <h2 className="text-sm font-semibold text-chalk">
+        <div className="studio-card p-6 lg:col-span-7">
+          <div className="mb-3.5 flex items-center gap-2">
+            <ShieldAlert className="h-4 w-4 text-coral" />
+            <h2 className="text-sm font-semibold text-ink">
               {t.method.limitsTitle}
             </h2>
           </div>
-          <div className="space-y-3 text-xs leading-relaxed text-aluminum">
+          <div className="space-y-3.5 text-xs leading-relaxed text-slate">
             <div>
-              <h3 className="font-semibold text-chalk">
+              <h3 className="font-semibold text-ink">
                 {t.method.limit1Title}
               </h3>
               <p className="mt-0.5">{t.method.limit1Body}</p>
             </div>
             <div>
-              <h3 className="font-semibold text-chalk">
+              <h3 className="font-semibold text-ink">
                 {t.method.limit2Title}
               </h3>
               <p className="mt-0.5">{t.method.limit2Body}</p>
             </div>
-            <div className="rounded bg-obsidian p-3">
-              <h3 className="font-semibold text-chalk">
+            <div className="rounded-xl border border-hairline bg-stone p-3.5">
+              <h3 className="font-semibold text-ink">
                 {t.method.pilotTitle}
               </h3>
               <p className="mt-0.5">{t.method.pilotBody}</p>
@@ -267,11 +267,11 @@ export function MethodologyView({
           </div>
         </div>
 
-        <div className="rounded-lg border border-line bg-panel p-5 lg:col-span-5">
-          <h2 className="mb-3 text-sm font-semibold text-chalk">
+        <div className="studio-card p-6 lg:col-span-5">
+          <h2 className="mb-3.5 text-sm font-semibold text-ink">
             {t.method.sourcesTitle}
           </h2>
-          <ul className="space-y-1.5 font-mono text-[11px] text-aluminum">
+          <ul className="space-y-2 font-mono text-[11px] text-slate">
             {citations.map((c, idx) => (
               <li key={idx}>
                 [{idx + 1}] {c}
