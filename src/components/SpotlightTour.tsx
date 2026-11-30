@@ -156,38 +156,51 @@ export function SpotlightTour({
 
   const isLast = stepIdx === TOUR_STEPS.length - 1;
 
-  // Smart non-overlapping popover positioning beside/below/above the spotlight hole
+  // Smart non-overlapping popover positioning using bottom-anchoring when above target
+  // so multi-line wrapped cards NEVER overlap the spotlighted target at any viewport width!
   const cardW = Math.min(340, viewport.w - 24);
-  const cardH = 215;
-  let cardTop = Math.max(16, (viewport.h - cardH) / 2);
-  let cardLeft = Math.max(12, (viewport.w - cardW) / 2);
+  const gap = 14;
+  let cardStyle: React.CSSProperties = {
+    top: "50%",
+    left: `${Math.max(12, (viewport.w - cardW) / 2)}px`,
+    width: `${cardW}px`,
+    transform: "translateY(-50%)",
+  };
 
   if (targetRect) {
     const spaceBelow = viewport.h - (targetRect.top + targetRect.height);
     const spaceAbove = targetRect.top;
-    const spaceRight = viewport.w - (targetRect.left + targetRect.width);
+    const clampedLeft = Math.min(
+      viewport.w - cardW - 12,
+      Math.max(12, targetRect.left + targetRect.width / 2 - cardW / 2)
+    );
 
-    if (spaceBelow >= cardH + 18) {
-      cardTop = targetRect.top + targetRect.height + 14;
-      cardLeft = Math.min(
-        viewport.w - cardW - 12,
-        Math.max(12, targetRect.left + targetRect.width / 2 - cardW / 2)
-      );
-    } else if (spaceAbove >= cardH + 18) {
-      cardTop = targetRect.top - cardH - 14;
-      cardLeft = Math.min(
-        viewport.w - cardW - 12,
-        Math.max(12, targetRect.left + targetRect.width / 2 - cardW / 2)
-      );
-    } else if (spaceRight >= cardW + 18) {
-      cardLeft = targetRect.left + targetRect.width + 14;
-      cardTop = Math.min(
-        viewport.h - cardH - 12,
-        Math.max(12, targetRect.top)
-      );
+    if (spaceBelow >= 230) {
+      // Anchor cleanly BELOW the spotlight hole
+      cardStyle = {
+        top: `${targetRect.top + targetRect.height + gap}px`,
+        left: `${clampedLeft}px`,
+        width: `${cardW}px`,
+      };
+    } else if (spaceAbove >= 230) {
+      // Anchor cleanly ABOVE the spotlight hole via CSS `bottom` (mathematically zero overlap!)
+      cardStyle = {
+        bottom: `${viewport.h - targetRect.top + gap}px`,
+        left: `${clampedLeft}px`,
+        width: `${cardW}px`,
+      };
+    } else if (spaceBelow >= spaceAbove) {
+      cardStyle = {
+        top: `${targetRect.top + targetRect.height + 10}px`,
+        left: `${clampedLeft}px`,
+        width: `${cardW}px`,
+      };
     } else {
-      cardTop = Math.max(12, viewport.h - cardH - 16);
-      cardLeft = Math.max(12, (viewport.w - cardW) / 2);
+      cardStyle = {
+        bottom: `${viewport.h - targetRect.top + 10}px`,
+        left: `${clampedLeft}px`,
+        width: `${cardW}px`,
+      };
     }
   }
 
@@ -244,12 +257,8 @@ export function SpotlightTour({
 
       {/* Anchored Popover Tooltip Card (never covers the spotlighted target!) */}
       <div
-        style={{
-          top: `${cardTop}px`,
-          left: `${cardLeft}px`,
-          width: `${cardW}px`,
-        }}
-        className="fixed z-[51] overflow-hidden rounded-2xl border border-cobalt-border bg-sheet shadow-[0_20px_50px_rgba(15,23,42,0.28)] transition-all duration-300"
+        style={cardStyle}
+        className="fixed z-[51] max-h-[calc(100vh-28px)] overflow-y-auto rounded-2xl border border-cobalt-border bg-sheet shadow-[0_20px_50px_rgba(15,23,42,0.28)] transition-all duration-300"
       >
         <div className="flex items-center justify-between border-b border-hairline bg-canvas/80 px-4 py-2.5">
           <span className="font-mono text-[11px] font-bold text-cobalt">

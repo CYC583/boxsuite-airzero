@@ -42,10 +42,10 @@ export interface DropSimulationFrame {
 }
 
 export const ISTA_3A_DROP_PRESETS = [
-  { heightCm: 46, heightIn: 18, labelEn: '46 cm (18") · Heavy >40lb', labelZh: "46 cm · 重件平摔 (>18kg)" },
-  { heightCm: 76, heightIn: 30, labelEn: '76 cm (30") · Med 20-40lb', labelZh: "76 cm · 中件標準 (9-18kg)" },
-  { heightCm: 91, heightIn: 36, labelEn: '91 cm (36") · Std <20lb', labelZh: "91 cm · ISTA-3A 標準 (<9kg)" },
-  { heightCm: 122, heightIn: 48, labelEn: '122 cm (48") · Chute Hazard', labelZh: "122 cm · 分揀滑槽極限摔落" },
+  { heightCm: 46, heightIn: 18, labelEn: '18" (46cm) · Heavy >40lb', labelZh: '18" (46cm) · 重件平摔' },
+  { heightCm: 76, heightIn: 30, labelEn: '30" (76cm) · Med 20-40lb', labelZh: '30" (76cm) · 中件標準' },
+  { heightCm: 91, heightIn: 36, labelEn: '36" (91cm) · Std <20lb', labelZh: '36" (91cm) · ISTA-3A 標準' },
+  { heightCm: 122, heightIn: 48, labelEn: '48" (122cm) · Chute Peak', labelZh: '48" (122cm) · 分揀滑槽極限' },
 ] as const;
 
 export interface DropTestResult {
@@ -62,6 +62,8 @@ export interface DropTestResult {
   internalImpactCount: number;
   breakageRiskPct: number;
   verdict: "SAFE" | "CAUTION" | "CRUSH_RISK";
+  /** Time-series peak G-force per frame for live Shock Oscilloscope visualization */
+  gTrace: Array<{ tMs: number; g: number }>;
   frames: DropSimulationFrame[];
 }
 
@@ -509,6 +511,13 @@ export function simulateIstaDropTest(
         ? "CAUTION"
         : "SAFE";
 
+  const gTrace = frames.map((fr) => ({
+    tMs: Math.round(fr.t * 1000),
+    g: Number(
+      fr.items.reduce((mx, it) => Math.max(mx, it.gForce), 1.0).toFixed(1)
+    ),
+  }));
+
   return {
     dropHeightIn,
     dropHeightCm,
@@ -521,6 +530,7 @@ export function simulateIstaDropTest(
     internalImpactCount,
     breakageRiskPct,
     verdict,
+    gTrace,
     frames,
   };
 }

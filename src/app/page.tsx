@@ -858,68 +858,134 @@ export default function BoxSuiteStudioPage() {
               </div>
             </div>
 
-            {/* LIVE ISTA-3A DROP PHYSICS TELEMETRY HUD (shown when Drop Test is active) */}
-            {dropHudStats && (
-              <div className="pointer-events-none absolute right-3 bottom-20 left-3 z-10 flex justify-center sm:bottom-22 no-print">
-                <div className="pointer-events-auto flex max-w-3xl flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-hairline bg-sheet/95 px-3.5 py-2 shadow-lg backdrop-blur-md">
-                  <div className="flex flex-wrap items-center gap-1">
-                    <span className="mr-1 font-mono text-[10px] font-bold text-slate uppercase">
-                      ISTA-3A:
-                    </span>
-                    {ISTA_3A_DROP_PRESETS.map((p) => (
-                      <button
-                        key={p.heightIn}
-                        type="button"
-                        onClick={() => {
-                          setDropHeightIn(p.heightIn);
-                          setDropTrigger((d) => d + 1);
-                        }}
-                        className={`rounded-lg px-2 py-0.5 font-mono text-[10px] font-semibold transition-all ${
-                          dropHeightIn === p.heightIn
-                            ? "bg-cobalt text-white"
-                            : "bg-stone text-slate hover:text-ink"
-                        }`}
+            {/* LIVE ISTA-3A DROP PHYSICS TELEMETRY HUD + DUAL-TRACE G-FORCE OSCILLOSCOPE */}
+            {dropHudStats && (() => {
+              const maxG = Math.max(
+                42,
+                dropHudStats.baseDrop.peakGForce * 1.15,
+                dropHudStats.optDrop.peakGForce * 1.15
+              );
+              const toPath = (trace: Array<{ tMs: number; g: number }>) =>
+                trace
+                  .map((pt, idx) => {
+                    const x = (idx / Math.max(1, trace.length - 1)) * 180;
+                    const y = 34 - Math.min(32, (pt.g / maxG) * 32);
+                    return `${idx === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
+                  })
+                  .join(" ");
+              const threshY = (34 - Math.min(32, (28 / maxG) * 32)).toFixed(1);
+
+              return (
+                <div className="pointer-events-none absolute right-3 bottom-20 left-3 z-10 flex justify-center sm:bottom-22 no-print">
+                  <div className="pointer-events-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-hairline bg-sheet/96 px-3.5 py-2.5 shadow-lg backdrop-blur-md">
+                    {/* ISTA-3A Official Inch/cm Height Selector */}
+                    <div className="flex flex-wrap items-center gap-1">
+                      <span
+                        title="ISTA-3A Table 1 / ASTM D4169 DC-13 standard parcel drop heights (exact inches converted to cm)"
+                        className="mr-1 font-mono text-[10px] font-bold text-slate uppercase"
                       >
-                        {p.heightCm}cm
+                        ISTA-3A:
+                      </span>
+                      {ISTA_3A_DROP_PRESETS.map((p) => (
+                        <button
+                          key={p.heightIn}
+                          type="button"
+                          title={isZh ? p.labelZh : p.labelEn}
+                          onClick={() => {
+                            setDropHeightIn(p.heightIn);
+                            setDropTrigger((d) => d + 1);
+                          }}
+                          className={`rounded-lg px-2 py-0.5 font-mono text-[10px] font-semibold transition-all ${
+                            dropHeightIn === p.heightIn
+                              ? "bg-cobalt text-white shadow-xs"
+                              : "bg-stone text-slate hover:text-ink"
+                          }`}
+                        >
+                          {p.heightIn}&quot;/{p.heightCm}cm
+                        </button>
+                      ))}
+                    </div>
+
+                    {/* Dual-Trace G-Force Shock Oscilloscope (90-frame live solver trace) */}
+                    <div className="hidden items-center gap-2 rounded-lg border border-hairline bg-canvas px-2 py-1 sm:flex">
+                      <svg
+                        viewBox="0 0 180 36"
+                        className="h-7 w-[140px] overflow-visible"
+                        aria-label="G-Force Shock Pulse Oscilloscope"
+                      >
+                        <line
+                          x1={0}
+                          y1={threshY}
+                          x2={180}
+                          y2={threshY}
+                          stroke="#E11D48"
+                          strokeOpacity={0.35}
+                          strokeDasharray="3 2"
+                          strokeWidth={1}
+                        />
+                        <path
+                          d={toPath(dropHudStats.baseDrop.gTrace)}
+                          fill="none"
+                          stroke="#E11D48"
+                          strokeWidth={1.6}
+                        />
+                        <path
+                          d={toPath(dropHudStats.optDrop.gTrace)}
+                          fill="none"
+                          stroke="#059669"
+                          strokeWidth={1.6}
+                        />
+                      </svg>
+                      <span className="font-mono text-[9px] leading-tight text-steel">
+                        G(t)
+                        <br />
+                        0–1.8s
+                      </span>
+                    </div>
+
+                    {/* Live Classical Mechanics Telemetry */}
+                    <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] tabular-nums">
+                      <span className="text-slate">
+                        v₀=
+                        <strong className="text-ink">
+                          {dropHudStats.baseDrop.impactVelocityMs}m/s
+                        </strong>
+                      </span>
+                      <span className="text-slate">
+                        E_k=
+                        <strong className="text-ink">
+                          {dropHudStats.baseDrop.kineticEnergyJ}J
+                        </strong>
+                      </span>
+                      <span className="text-slate">
+                        J=
+                        <strong className="text-ink">
+                          {dropHudStats.baseDrop.momentumImpulseNs}N·s
+                        </strong>
+                      </span>
+                      <span className="text-hairline-strong">|</span>
+                      <span className="font-semibold text-coral">
+                        {isZh ? "公版" : "Cur"}: {dropHudStats.baseDrop.peakGForce}G (
+                        {dropHudStats.baseDrop.maxInternalTravelCm}cm)
+                      </span>
+                      <span className="text-steel">→</span>
+                      <span className="font-semibold text-sage">
+                        BoxSuite: {dropHudStats.optDrop.peakGForce}G (
+                        {dropHudStats.optDrop.maxInternalTravelCm}cm)
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setDropTrigger(0)}
+                        aria-label="Close Drop HUD"
+                        className="ml-0.5 rounded p-0.5 text-steel hover:bg-stone hover:text-ink"
+                      >
+                        <X className="h-3 w-3" />
                       </button>
-                    ))}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] tabular-nums">
-                    <span className="text-slate">
-                      v₀=√2gh=
-                      <strong className="text-ink">
-                        {dropHudStats.baseDrop.impactVelocityMs}m/s
-                      </strong>
-                    </span>
-                    <span className="text-hairline-strong">|</span>
-                    <span className="text-slate">
-                      E_k=
-                      <strong className="text-ink">
-                        {dropHudStats.baseDrop.kineticEnergyJ}J
-                      </strong>
-                    </span>
-                    <span className="text-hairline-strong">|</span>
-                    <span className="font-semibold text-coral">
-                      {isZh ? "公版" : "Cur"}: {dropHudStats.baseDrop.peakGForce}G ·{" "}
-                      {dropHudStats.baseDrop.maxInternalTravelCm}cm
-                    </span>
-                    <span className="text-steel">→</span>
-                    <span className="font-semibold text-sage">
-                      BoxSuite: {dropHudStats.optDrop.peakGForce}G ·{" "}
-                      {dropHudStats.optDrop.maxInternalTravelCm}cm
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setDropTrigger(0)}
-                      aria-label="Close Drop HUD"
-                      className="ml-1 rounded p-0.5 text-steel hover:bg-stone hover:text-ink"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
 
             {/* BOTTOM-CENTER: Figma-Style Floating Studio Dock */}
             <div className="pointer-events-none absolute right-2 bottom-3 left-2 z-10 flex justify-center sm:right-4 sm:bottom-5 sm:left-4 no-print">
