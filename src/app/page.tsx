@@ -12,6 +12,7 @@ import {
   Eye,
   Layers,
   Play,
+  Printer,
   RotateCcw,
   Upload,
 } from "lucide-react";
@@ -22,6 +23,7 @@ import {
   CarrierRegime,
   MailerPolicy,
   Order,
+  OrderItem,
   PackingOptions,
 } from "@/engine/types";
 import {
@@ -42,6 +44,9 @@ import { Locale, StudioTab, TRANSLATIONS } from "@/i18n/translations";
 import { HeaderBar } from "@/components/HeaderBar";
 import { TrapCalculatorCard } from "@/components/TrapCalculatorCard";
 import { BenchmarkDashboard } from "@/components/BenchmarkDashboard";
+import { OrderSandboxDrawer } from "@/components/OrderSandboxDrawer";
+import { PackingSlipModal } from "@/components/PackingSlipModal";
+import type { SyncedCameraState } from "@/components/CartonCanvas3D";
 import {
   CleaningReport,
   MethodologyView,
@@ -101,12 +106,20 @@ export default function BoxSuiteStudioPage() {
   const t = TRANSLATIONS[locale];
 
   // Step 1: 3D Studio View Controls
-  const [presetKey, setPresetKey] = useState<"hero" | "diagonal" | "multidepth">(
-    "hero"
-  );
+  const [presetKey, setPresetKey] = useState<
+    "hero" | "diagonal" | "multidepth" | "custom"
+  >("hero");
+  const [customOrder, setCustomOrder] = useState<Order>(HERO_SHOWCASE_ORDER);
   const [showVoidFill, setShowVoidFill] = useState<boolean>(true);
   const [xrayMode, setXrayMode] = useState<boolean>(true);
   const [animSeed, setAnimSeed] = useState<number>(1);
+  const [visibleStep, setVisibleStep] = useState<number>(99);
+  const [highlightedIndex, setHighlightedIndex] = useState<number | null>(null);
+  const cameraSyncRef = useRef<SyncedCameraState>({
+    position: [12, 9, 13],
+    activeViewport: null,
+  });
+  const olistDrawIdxRef = useRef<number>(0);
 
   // Step 2: Optimizer Settings
   const [advancedOpen, setAdvancedOpen] = useState<boolean>(false);
@@ -124,6 +137,10 @@ export default function BoxSuiteStudioPage() {
   const [mailerPolicy, setMailerPolicy] =
     useState<MailerPolicy>("curbside-paper");
   const [annualVolume, setAnnualVolume] = useState<number>(50000);
+  const [slipModalOpen, setSlipModalOpen] = useState<boolean>(false);
+  const [customBaseline, setCustomBaseline] = useState<BoxSpec[]>(() =>
+    getSmbBaselineSuite("32-ECT-C")
+  );
 
   // Dataset & Worker State
   const [datasetMode, setDatasetMode] = useState<
@@ -244,6 +261,7 @@ export default function BoxSuiteStudioPage() {
                 orders,
                 targetK,
                 options,
+                customBaselineSuite: customBaseline,
                 annualizedOrders: annualVolume,
                 computeFullPareto: true,
               })
@@ -259,6 +277,7 @@ export default function BoxSuiteStudioPage() {
             orders,
             targetK,
             options,
+            customBaselineSuite: customBaseline,
             annualizedOrders: annualVolume,
             computeFullPareto: true,
           });
@@ -268,6 +287,7 @@ export default function BoxSuiteStudioPage() {
               orders,
               targetK,
               options,
+              customBaselineSuite: customBaseline,
               annualizedOrders: annualVolume,
               computeFullPareto: true,
             })
@@ -280,6 +300,7 @@ export default function BoxSuiteStudioPage() {
             orders,
             targetK,
             options,
+            customBaselineSuite: customBaseline,
             annualizedOrders: annualVolume,
             computeFullPareto: true,
           })
@@ -289,7 +310,7 @@ export default function BoxSuiteStudioPage() {
     }, 60);
 
     return () => clearTimeout(timer);
-  }, [orders, targetK, options, annualVolume]);
+  }, [orders, targetK, options, annualVolume, customBaseline]);
 
   useEffect(() => {
     return () => {
@@ -299,11 +320,13 @@ export default function BoxSuiteStudioPage() {
 
   const heroComparison = useMemo(() => {
     const activeOrder =
-      presetKey === "hero"
-        ? HERO_SHOWCASE_ORDER
-        : presetKey === "diagonal"
-          ? DIAGONAL_SHOWCASE_ORDER
-          : MULTIDEPTH_SHOWCASE_ORDER;
+      presetKey === "custom"
+        ? customOrder
+        : presetKey === "hero"
+          ? HERO_SHOWCASE_ORDER
+          : presetKey === "diagonal"
+            ? DIAGONAL_SHOWCASE_ORDER
+            : MULTIDEPTH_SHOWCASE_ORDER;
 
     const baseSuite = getSmbBaselineSuite(boardGrade);
     const baselineRes = packOrderWithSuite(activeOrder, baseSuite, {
@@ -356,7 +379,37 @@ export default function BoxSuiteStudioPage() {
       baselineCarton: baselineRes.cartons[0],
       optimizedCarton: optRes.cartons[0],
     };
-  }, [presetKey, boardGrade, options, enableDimSafe, enableMultiDepth]);
+  }, [presetKey, customOrder, boardGrade, options, enableDimSafe, enableMultiDepth]);
+
+  const handleUpdateCustomOrder = (items: OrderItem[]) => {
+    setCustomOrder({
+      orderId:
+        presetKey === "custom" ? customOrder.orderId : "CUSTOM-SANDBOX-01",
+      items,
+    });
+    setPresetKey("custom");
+    setVisibleStep(items.length);
+    setHighlightedIndex(null);
+    setAnimSeed((s) => s + 1);
+  };
+
+  const handleDrawRealOlistOrder = () => {
+    const multiPool = orders.filter(
+      (o) => o.items.length >= 2 && o.items.length <= 5
+    );
+    const pool = multiPool.length > 0 ? multiPool : orders;
+    if (pool.length === 0) return;
+    const picked = pool[olistDrawIdxRef.current % pool.length];
+    olistDrawIdxRef.current += 7; // deterministic stride across real Olist orders
+    setCustomOrder({
+      orderId: `OLIST-${picked.orderId}`,
+      items: picked.items,
+    });
+    setPresetKey("custom");
+    setVisibleStep(picked.items.length);
+    setHighlightedIndex(null);
+    setAnimSeed((s) => s + 1);
+  };
 
   const impact = useMemo(() => {
     if (!optOutput) return null;
@@ -487,6 +540,8 @@ export default function BoxSuiteStudioPage() {
                     type="button"
                     onClick={() => {
                       setPresetKey(p.id);
+                      setVisibleStep(99);
+                      setHighlightedIndex(null);
                       setAnimSeed((s) => s + 1);
                     }}
                     className={`min-h-[38px] rounded-xl border px-3.5 text-xs font-medium transition-all ${
@@ -526,11 +581,15 @@ export default function BoxSuiteStudioPage() {
                   </div>
 
                   <CartonCanvas3D
+                    viewportId="baseline"
                     carton={heroComparison.baselineCarton}
                     variant="baseline"
                     showVoidFill={showVoidFill}
                     xrayMode={xrayMode}
                     animSeed={animSeed}
+                    visibleStepCount={visibleStep}
+                    highlightedIndex={highlightedIndex}
+                    cameraSyncRef={cameraSyncRef}
                   />
 
                   <div className="grid grid-cols-2 divide-x divide-hairline border-t border-hairline bg-sheet sm:grid-cols-4">
@@ -627,11 +686,15 @@ export default function BoxSuiteStudioPage() {
                   </div>
 
                   <CartonCanvas3D
+                    viewportId="optimized"
                     carton={heroComparison.optimizedCarton}
                     variant="optimized"
                     showVoidFill={showVoidFill}
                     xrayMode={xrayMode}
                     animSeed={animSeed}
+                    visibleStepCount={visibleStep}
+                    highlightedIndex={highlightedIndex}
+                    cameraSyncRef={cameraSyncRef}
                   />
 
                   <div className="grid grid-cols-2 divide-x divide-hairline border-t border-hairline bg-sheet sm:grid-cols-4">
@@ -697,6 +760,20 @@ export default function BoxSuiteStudioPage() {
               )}
             </div>
 
+            {/* Interactive Step Scrubber, Item Legend & Custom Order Sandbox */}
+            <OrderSandboxDrawer
+              order={heroComparison.order}
+              optimizedCarton={heroComparison.optimizedCarton}
+              visibleStep={visibleStep}
+              onChangeVisibleStep={setVisibleStep}
+              highlightedIndex={highlightedIndex}
+              onHoverItem={setHighlightedIndex}
+              onUpdateCustomOrder={handleUpdateCustomOrder}
+              onDrawRealOlistOrder={handleDrawRealOlistOrder}
+              hasRealOlistOrders={orders.length > 0}
+              locale={locale}
+            />
+
             {/* Bottom Utility Dock + Single Primary CTA */}
             <div className="studio-card flex flex-col items-start justify-between gap-4 px-5 py-4 sm:flex-row sm:items-center no-print">
               <div className="flex flex-wrap items-center gap-2">
@@ -731,6 +808,16 @@ export default function BoxSuiteStudioPage() {
                 >
                   <Eye className="h-3.5 w-3.5" />
                   <span>{t.step1.xrayBox}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSlipModalOpen(true)}
+                  className="flex min-h-[38px] items-center gap-1.5 rounded-xl border border-hairline bg-sheet px-3.5 text-xs font-medium text-ink shadow-xs transition-all hover:border-hairline-strong hover:bg-stone"
+                >
+                  <Printer className="h-3.5 w-3.5 text-cobalt" />
+                  <span>
+                    {locale === "zh-TW" ? "打包指引卡 / JSON" : "Packing Slip & JSON"}
+                  </span>
                 </button>
                 <span className="ml-2 hidden font-mono text-[11px] text-steel xl:inline">
                   {t.step1.dragTip}
@@ -1083,6 +1170,65 @@ export default function BoxSuiteStudioPage() {
                           </button>
                         ))}
                       </div>
+                      {/* Editable Current Warehouse Baseline Boxes */}
+                      <div className="border-t border-hairline pt-3">
+                        <div className="mb-2 flex items-center justify-between">
+                          <span className="text-xs font-medium text-slate">
+                            {locale === "zh-TW"
+                              ? "我目前倉庫用的紙箱（對照組）"
+                              : "My Current Warehouse Boxes (Baseline)"}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setCustomBaseline(getSmbBaselineSuite(boardGrade))
+                            }
+                            className="font-mono text-[10px] text-cobalt hover:underline"
+                          >
+                            {locale === "zh-TW" ? "還原預設" : "Reset"}
+                          </button>
+                        </div>
+                        <div className="space-y-1.5">
+                          {customBaseline.slice(0, 3).map((box, bIdx) => (
+                            <div
+                              key={box.id}
+                              className="grid grid-cols-3 gap-1.5 font-mono text-[11px]"
+                            >
+                              {(["l", "w", "h"] as const).map((axis) => (
+                                <input
+                                  key={axis}
+                                  type="number"
+                                  min={4}
+                                  max={36}
+                                  step={1}
+                                  aria-label={`${box.id} ${axis}`}
+                                  value={box.innerDims[axis]}
+                                  onChange={(e) => {
+                                    const v = Math.max(
+                                      4,
+                                      Math.min(36, Number(e.target.value) || 8)
+                                    );
+                                    setCustomBaseline((prev) =>
+                                      prev.map((b, i) =>
+                                        i === bIdx
+                                          ? {
+                                              ...b,
+                                              innerDims: {
+                                                ...b.innerDims,
+                                                [axis]: v,
+                                              },
+                                            }
+                                          : b
+                                      )
+                                    );
+                                  }}
+                                  className="rounded-lg border border-hairline bg-stone px-2 py-1 text-center text-xs text-ink focus:border-cobalt focus:outline-none"
+                                />
+                              ))}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -1097,7 +1243,9 @@ export default function BoxSuiteStudioPage() {
                   annualVolume={annualVolume}
                   datasetLabel={datasetLabel}
                   isLoading={isOptimizing}
+                  onSelectPadding={setBufferPaddingCm}
                   onGoStep3={() => setActiveTab("step3")}
+                  locale={locale}
                   t={t}
                 />
               </div>
@@ -1112,6 +1260,7 @@ export default function BoxSuiteStudioPage() {
             regime={regime}
             boardGrade={boardGrade}
             onExportPassport={handleExportPassportJson}
+            onOpenPackingSlip={() => setSlipModalOpen(true)}
             hasAuditData={Boolean(optOutput && impact)}
             onBackToStep2={() => setActiveTab("step2")}
             t={t}
@@ -1127,6 +1276,14 @@ export default function BoxSuiteStudioPage() {
           />
         )}
       </main>
+
+      <PackingSlipModal
+        open={slipModalOpen}
+        onClose={() => setSlipModalOpen(false)}
+        order={heroComparison.order}
+        carton={heroComparison.optimizedCarton}
+        locale={locale}
+      />
     </div>
   );
 }

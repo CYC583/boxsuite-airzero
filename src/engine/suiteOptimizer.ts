@@ -27,12 +27,23 @@ export function createSeededRng(seed: number): () => number {
   };
 }
 
+export interface SensitivityRow {
+  paddingCm: number;
+  label: "ideal" | "standard" | "fragile" | "heavy";
+  ppwrCompliancePct: number;
+  ppwrGainPp: number;
+  wasteSavedKg: number;
+  co2eSavedMT: number;
+  costSavedUsd: number;
+}
+
 export interface SuiteOptimizationOutput {
   baselineSuite: BoxSpec[];
   baselineMetrics: SuiteMetrics;
   optimizedSuite: BoxSpec[];
   optimizedMetrics: SuiteMetrics;
   paretoFrontier: ParetoPoint[];
+  sensitivityMatrix: SensitivityRow[];
   sampleResultsBaseline: OrderPackingResult[];
   sampleResultsOptimized: OrderPackingResult[];
 }
@@ -62,6 +73,7 @@ export function optimizeBoxSuite(params: {
   orders: Order[];
   targetK: number;
   options: PackingOptions;
+  customBaselineSuite?: BoxSpec[];
   annualizedOrders?: number;
   computeFullPareto?: boolean;
   seed?: number;
@@ -70,7 +82,10 @@ export function optimizeBoxSuite(params: {
   const targetK = Math.max(3, Math.min(12, params.targetK));
   const rng = createSeededRng(params.seed ?? 20261221);
 
-  const baselineSuite = getSmbBaselineSuite(options.boardGrade);
+  const baselineSuite =
+    params.customBaselineSuite && params.customBaselineSuite.length > 0
+      ? params.customBaselineSuite
+      : getSmbBaselineSuite(options.boardGrade);
   const catalog = getCandidateCatalog({
     grade: options.boardGrade,
     dimSafe: options.enableDimSafe,
@@ -250,12 +265,55 @@ export function optimizeBoxSuite(params: {
     }
   }
 
+  // 4-Tier Fragile Buffer Sensitivity Matrix (0 / 0.5 / 1.0 / 2.0 cm)
+  const sensSample =
+    orders.length <= 300
+      ? orders
+      : sampleDeterministic(orders, 300, createSeededRng(20260901));
+  const sensTiers: Array<{
+    paddingCm: number;
+    label: "ideal" | "standard" | "fragile" | "heavy";
+  }> = [
+    { paddingCm: 0, label: "ideal" },
+    { paddingCm: 0.5, label: "standard" },
+    { paddingCm: 1.0, label: "fragile" },
+    { paddingCm: 2.0, label: "heavy" },
+  ];
+
+  const sensitivityMatrix: SensitivityRow[] = sensTiers.map((tier) => {
+    const tierOpt = { ...options, bufferPaddingCm: tier.paddingCm };
+    const baseEvalS = evaluateSuiteOnOrders(sensSample, baselineSuite, {
+      ...tierOpt,
+      enableSipp: false,
+      mailerPolicy: "disabled",
+      enableDiagonalRotation: false,
+      enableMultiDepth: false,
+    });
+    const optEvalS = evaluateSuiteOnOrders(sensSample, chosenSuite, tierOpt);
+    const deltaS = computeImpactDelta(
+      baseEvalS.metrics,
+      optEvalS.metrics,
+      params.annualizedOrders ?? orders.length
+    );
+    return {
+      paddingCm: tier.paddingCm,
+      label: tier.label,
+      ppwrCompliancePct:
+        Math.round(optEvalS.metrics.ppwrComplianceRate * 1000) / 10,
+      ppwrGainPp: deltaS.ppwrComplianceGainPp,
+      wasteSavedKg: Math.round(deltaS.totalPhysicalWasteSavedKg),
+      co2eSavedMT: Math.round(deltaS.totalCo2eSavedMT * 100) / 100,
+      costSavedUsd: Math.round(deltaS.totalSavedUsd),
+    };
+  });
+
   return {
     baselineSuite,
     baselineMetrics: baselineEval.metrics,
     optimizedSuite: chosenSuite,
     optimizedMetrics: chosenEval!.metrics,
     paretoFrontier,
+    sensitivityMatrix,
     sampleResultsBaseline: baselineEval.results.slice(0, 25),
     sampleResultsOptimized: chosenEval!.results.slice(0, 25),
   };

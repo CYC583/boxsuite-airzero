@@ -20,7 +20,8 @@ import {
   evaluateBoardMetrics,
 } from "@/engine/corrugatedPhysics";
 import { generateFefco0201Dxf } from "@/engine/dxfGenerator";
-import { Dictionary } from "@/i18n/translations";
+import { Dictionary, Locale } from "@/i18n/translations";
+import { SensitivityMatrixCard } from "@/components/SensitivityMatrixCard";
 
 interface BenchmarkDashboardProps {
   output: SuiteOptimizationOutput | null;
@@ -29,7 +30,9 @@ interface BenchmarkDashboardProps {
   annualVolume: number;
   datasetLabel: string;
   isLoading: boolean;
+  onSelectPadding: (cm: number) => void;
   onGoStep3: () => void;
+  locale: Locale;
   t: Dictionary;
 }
 
@@ -39,7 +42,9 @@ export function BenchmarkDashboard({
   options,
   datasetLabel,
   isLoading,
+  onSelectPadding,
   onGoStep3,
+  locale,
   t,
 }: BenchmarkDashboardProps) {
   const paretoData = React.useMemo(() => {
@@ -407,6 +412,16 @@ export function BenchmarkDashboard({
           </button>
         </div>
       </div>
+
+      {/* 4-Tier Fragile-Padding Sensitivity Stress Test Matrix */}
+      {output?.sensitivityMatrix && (
+        <SensitivityMatrixCard
+          rows={output.sensitivityMatrix}
+          activePaddingCm={options.bufferPaddingCm}
+          onSelectPadding={onSelectPadding}
+          locale={locale}
+        />
+      )}
     </div>
   );
 }

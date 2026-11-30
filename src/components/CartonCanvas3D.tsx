@@ -1,20 +1,30 @@
 "use client";
 
 import React, { useMemo, useRef } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls, Edges, Grid } from "@react-three/drei";
+import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import * as THREE from "three";
 import { PackedCarton, PlacedItem } from "@/engine/types";
 
+export interface SyncedCameraState {
+  position: [number, number, number];
+  activeViewport: string | null;
+}
+
 interface CartonCanvas3DProps {
+  viewportId: string;
   carton: PackedCarton;
   variant: "baseline" | "optimized";
   showVoidFill: boolean;
   xrayMode: boolean;
   animSeed: number;
+  visibleStepCount?: number;
+  highlightedIndex?: number | null;
+  cameraSyncRef?: React.MutableRefObject<SyncedCameraState>;
 }
 
-const ITEM_PALETTE = [
+export const ITEM_PALETTE = [
   "#2563EB", // Architectural Cobalt
   "#0F172A", // Deep Slate Ink
   "#059669", // Sage Green
@@ -23,6 +33,61 @@ const ITEM_PALETTE = [
   "#64748B", // Cool Steel
 ];
 
+function SyncedOrbitControls({
+  viewportId,
+  cameraSyncRef,
+}: {
+  viewportId: string;
+  cameraSyncRef?: React.MutableRefObject<SyncedCameraState>;
+}) {
+  const controlsRef = useRef<OrbitControlsImpl | null>(null);
+  const { camera } = useThree();
+
+  useFrame(() => {
+    if (!cameraSyncRef) return;
+    const sync = cameraSyncRef.current;
+    if (sync.activeViewport === viewportId) {
+      sync.position = [camera.position.x, camera.position.y, camera.position.z];
+    } else if (sync.activeViewport !== null) {
+      camera.position.set(
+        sync.position[0],
+        sync.position[1],
+        sync.position[2]
+      );
+      camera.lookAt(0, 0, 0);
+      controlsRef.current?.update();
+    }
+  });
+
+  return (
+    <OrbitControls
+      ref={controlsRef}
+      enablePan={false}
+      minDistance={8}
+      maxDistance={28}
+      maxPolarAngle={Math.PI / 2 - 0.04}
+      onStart={() => {
+        if (cameraSyncRef) {
+          cameraSyncRef.current.activeViewport = viewportId;
+        }
+      }}
+      onEnd={() => {
+        if (
+          cameraSyncRef &&
+          cameraSyncRef.current.activeViewport === viewportId
+        ) {
+          cameraSyncRef.current.position = [
+            camera.position.x,
+            camera.position.y,
+            camera.position.z,
+          ];
+          cameraSyncRef.current.activeViewport = null;
+        }
+      }}
+    />
+  );
+}
+
 function AnimatedItemMesh({
   item,
   index,
@@ -30,6 +95,8 @@ function AnimatedItemMesh({
   boxW,
   boxH,
   animSeed,
+  isHighlighted,
+  isDimmed,
 }: {
   item: PlacedItem;
   index: number;
@@ -37,6 +104,8 @@ function AnimatedItemMesh({
   boxW: number;
   boxH: number;
   animSeed: number;
+  isHighlighted: boolean;
+  isDimmed: boolean;
 }) {
   const groupRef = useRef<THREE.Group>(null);
   const startTimeRef = useRef<number | null>(null);
@@ -63,15 +132,18 @@ function AnimatedItemMesh({
       startTimeRef.current = clock.getElapsedTime();
     }
     const elapsed = clock.getElapsedTime() - startTimeRef.current;
-    const delay = index * 0.2;
-    const duration = 0.5;
+    const delay = index * 0.18;
+    const duration = 0.48;
     const rawT = Math.max(0, Math.min(1, (elapsed - delay) / duration));
     const ease = 1 - Math.pow(1 - rawT, 3);
     const dropOffset = (1 - ease) * (boxH * 0.85 + 2.8);
 
     groupRef.current.position.set(targetX, targetY + dropOffset, targetZ);
     groupRef.current.rotation.set(0, rotY * ease, 0);
-    groupRef.current.scale.setScalar(0.88 + 0.12 * ease);
+    const baseScale = 0.88 + 0.12 * ease;
+    groupRef.current.scale.setScalar(
+      isHighlighted ? baseScale * 1.03 : baseScale
+    );
   });
 
   const color = ITEM_PALETTE[index % ITEM_PALETTE.length];
@@ -88,10 +160,14 @@ function AnimatedItemMesh({
         />
         <meshStandardMaterial
           color={color}
-          roughness={0.42}
+          roughness={0.4}
           metalness={0.05}
+          transparent={isDimmed}
+          opacity={isDimmed ? 0.28 : 1}
+          emissive={isHighlighted ? color : "#000000"}
+          emissiveIntensity={isHighlighted ? 0.25 : 0}
         />
-        <Edges color="#FFFFFF" threshold={15} />
+        <Edges color={isHighlighted ? "#0F172A" : "#FFFFFF"} threshold={15} />
       </mesh>
     </group>
   );
@@ -157,21 +233,26 @@ function VoidFillPillows({
 }
 
 function CartonScene({
+  viewportId,
   carton,
   variant,
   showVoidFill,
   xrayMode,
   animSeed,
+  visibleStepCount,
+  highlightedIndex,
+  cameraSyncRef,
 }: CartonCanvas3DProps) {
   const { l, w, h } = carton.effectiveInnerDims;
   const origH = carton.boxSpec.innerDims.h;
   const scale = 9.5 / Math.max(l, w, origH, 12);
 
   const edgeHex = variant === "baseline" ? "#E11D48" : "#059669";
-  const maxItemZ = carton.placements.reduce(
-    (m, p) => Math.max(m, p.z + p.dz),
-    0
+  const maxStep = visibleStepCount ?? carton.placements.length;
+  const shownPlacements = carton.placements.filter(
+    (p) => p.stepOrder <= maxStep
   );
+  const maxItemZ = shownPlacements.reduce((m, p) => Math.max(m, p.z + p.dz), 0);
 
   return (
     <group position={[0, -(h * scale) / 2, 0]}>
@@ -224,7 +305,7 @@ function CartonScene({
         )}
 
         {/* Packed Products */}
-        {carton.placements.map((item, idx) => (
+        {shownPlacements.map((item, idx) => (
           <AnimatedItemMesh
             key={`${item.sku}-${idx}`}
             item={item}
@@ -233,11 +314,17 @@ function CartonScene({
             boxW={w}
             boxH={h}
             animSeed={animSeed}
+            isHighlighted={highlightedIndex === idx}
+            isDimmed={
+              highlightedIndex !== null &&
+              highlightedIndex !== undefined &&
+              highlightedIndex !== idx
+            }
           />
         ))}
 
-        {/* LDPE Air-Pillow Void Fill */}
-        {showVoidFill && (
+        {/* LDPE Air-Pillow Void Fill (shown when all items are in) */}
+        {showVoidFill && maxStep >= carton.placements.length && (
           <VoidFillPillows
             boxL={l}
             boxW={w}
@@ -247,6 +334,11 @@ function CartonScene({
           />
         )}
       </group>
+
+      <SyncedOrbitControls
+        viewportId={viewportId}
+        cameraSyncRef={cameraSyncRef}
+      />
     </group>
   );
 }
@@ -264,12 +356,6 @@ export function CartonCanvas3D(props: CartonCanvas3DProps) {
         <directionalLight position={[12, 18, 10]} intensity={0.95} />
         <directionalLight position={[-10, 8, -10]} intensity={0.35} />
         <CartonScene {...props} />
-        <OrbitControls
-          enablePan={false}
-          minDistance={8}
-          maxDistance={28}
-          maxPolarAngle={Math.PI / 2 - 0.04}
-        />
       </Canvas>
     </div>
   );

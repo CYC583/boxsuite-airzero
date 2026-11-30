@@ -287,6 +287,10 @@ describe("Box-Suite Optimizer, EPA Impact & CSV Parser", () => {
 
     expect(out.optimizedSuite.length).toBe(6);
     expect(out.paretoFrontier.length).toBeGreaterThanOrEqual(5);
+    expect(out.sensitivityMatrix.length).toBe(4);
+    expect(out.sensitivityMatrix.map((r) => r.paddingCm)).toEqual([
+      0, 0.5, 1, 2,
+    ]);
     expect(out.optimizedMetrics.ppwrComplianceRate).toBeGreaterThanOrEqual(
       out.baselineMetrics.ppwrComplianceRate
     );

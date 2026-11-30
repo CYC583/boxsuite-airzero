@@ -1,0 +1,128 @@
+"use client";
+
+import React from "react";
+import { ShieldCheck } from "lucide-react";
+import { SensitivityRow } from "@/engine/suiteOptimizer";
+import { Locale } from "@/i18n/translations";
+
+interface SensitivityMatrixCardProps {
+  rows: SensitivityRow[];
+  activePaddingCm: number;
+  onSelectPadding: (cm: number) => void;
+  locale: Locale;
+}
+
+export function SensitivityMatrixCard({
+  rows,
+  activePaddingCm,
+  onSelectPadding,
+  locale,
+}: SensitivityMatrixCardProps) {
+  const isZh = locale === "zh-TW";
+  if (rows.length === 0) return null;
+
+  const labelMap: Record<SensitivityRow["label"], string> = isZh
+    ? {
+        ideal: "0.0 cm（理想貼合）",
+        standard: "0.5 cm（一般緩衝）",
+        fragile: "1.0 cm（易碎防撞）",
+        heavy: "2.0 cm（重度玻璃防撞）",
+      }
+    : {
+        ideal: "0.0 cm (Snug Fit)",
+        standard: "0.5 cm (Standard)",
+        fragile: "1.0 cm (Fragile)",
+        heavy: "2.0 cm (Heavy Glass)",
+      };
+
+  return (
+    <div className="studio-card overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-6 py-4">
+        <div className="flex items-center gap-2">
+          <ShieldCheck className="h-4 w-4 text-cobalt" />
+          <div>
+            <h3 className="text-sm font-semibold text-ink">
+              {isZh
+                ? "易碎緩衝敏感度壓力測試（4 檔安全餘裕對照）"
+                : "Fragile-Padding Sensitivity Stress Test (4 Cushioning Tiers)"}
+            </h3>
+            <p className="mt-0.5 text-xs text-slate">
+              {isZh
+                ? "點選任一列可即時套用緩衝厚度——證明即使加入嚴格防撞餘裕，減廢與合規依然成立。"
+                : "Click any tier to apply — proves waste & EU PPWR gains hold even under strict fragile cushioning."}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-xs">
+          <thead>
+            <tr className="border-b border-hairline bg-stone font-mono text-[11px] text-steel uppercase">
+              <th className="px-6 py-2.5">
+                {isZh ? "緩衝厚度情境" : "Padding Tier"}
+              </th>
+              <th className="px-4 py-2.5">
+                {isZh ? "歐盟合規率" : "EU PPWR Pass"}
+              </th>
+              <th className="px-4 py-2.5">
+                {isZh ? "年度減廢 (kg)" : "Waste Cut (kg/yr)"}
+              </th>
+              <th className="px-4 py-2.5">
+                {isZh ? "年度減碳 (MT)" : "CO₂e Cut (MT)"}
+              </th>
+              <th className="px-6 py-2.5 text-right">
+                {isZh ? "年度省費 (USD)" : "Est. Savings"}
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-hairline">
+            {rows.map((r) => {
+              const isSelected = Math.abs(activePaddingCm - r.paddingCm) < 0.05;
+              return (
+                <tr
+                  key={r.paddingCm}
+                  onClick={() => onSelectPadding(r.paddingCm)}
+                  className={`cursor-pointer transition-colors ${
+                    isSelected
+                      ? "bg-cobalt-soft/70"
+                      : "hover:bg-stone/80"
+                  }`}
+                >
+                  <td className="px-6 py-3 font-medium text-ink">
+                    <span className="flex items-center gap-2">
+                      <span
+                        className={`h-2 w-2 rounded-full ${
+                          isSelected ? "bg-cobalt" : "bg-hairline-strong"
+                        }`}
+                      />
+                      <span>{labelMap[r.label]}</span>
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 font-mono tabular-nums">
+                    <span className="font-semibold text-sage">
+                      {r.ppwrCompliancePct.toFixed(1)}%
+                    </span>{" "}
+                    <span className="text-steel">
+                      ({r.ppwrGainPp >= 0 ? "+" : ""}
+                      {r.ppwrGainPp.toFixed(1)} pp)
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 font-mono font-semibold text-ink tabular-nums">
+                    {r.wasteSavedKg.toLocaleString()} kg
+                  </td>
+                  <td className="px-4 py-3 font-mono text-sage tabular-nums">
+                    {r.co2eSavedMT.toFixed(2)} MT
+                  </td>
+                  <td className="px-6 py-3 text-right font-mono font-semibold text-cobalt tabular-nums">
+                    ${r.costSavedUsd.toLocaleString()}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

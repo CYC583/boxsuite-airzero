@@ -1,4 +1,5 @@
 import {
+  BoxSpec,
   Order,
   PackingOptions,
 } from "../types";
@@ -10,6 +11,7 @@ export interface WorkerOptimizeRequest {
   orders: Order[];
   targetK: number;
   options: PackingOptions;
+  customBaselineSuite?: BoxSpec[];
   annualizedOrders: number;
   computeFullPareto: boolean;
 }
@@ -32,6 +34,7 @@ self.onmessage = (event: MessageEvent<WorkerOptimizeRequest>) => {
       orders: msg.orders,
       targetK: msg.targetK,
       options: msg.options,
+      customBaselineSuite: msg.customBaselineSuite,
       annualizedOrders: msg.annualizedOrders,
       computeFullPareto: msg.computeFullPareto,
     });

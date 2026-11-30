@@ -28,6 +28,7 @@ interface TrapCalculatorCardProps {
   regime: CarrierRegime;
   boardGrade: BoardGrade;
   onExportPassport: () => void;
+  onOpenPackingSlip: () => void;
   hasAuditData: boolean;
   onBackToStep2: () => void;
   t: Dictionary;
@@ -38,6 +39,7 @@ export function TrapCalculatorCard({
   regime,
   boardGrade,
   onExportPassport,
+  onOpenPackingSlip,
   hasAuditData,
   onBackToStep2,
   t,
@@ -428,7 +430,7 @@ export function TrapCalculatorCard({
               </button>
               <button
                 type="button"
-                onClick={() => window.print()}
+                onClick={onOpenPackingSlip}
                 className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-hairline bg-sheet px-3 text-xs font-medium text-ink shadow-xs transition-all hover:border-hairline-strong hover:bg-stone"
               >
                 <Printer className="h-3.5 w-3.5 text-cobalt" />
