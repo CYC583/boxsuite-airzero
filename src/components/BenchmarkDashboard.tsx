@@ -265,16 +265,16 @@ export function BenchmarkDashboard({
             <div className="mt-2 h-7 w-28 animate-pulse rounded-lg bg-mist" />
           ) : (
             <>
+              {/* Headline: materials only (least uncertain); freight is a separate estimate */}
               <div className="mt-1.5 font-mono text-2xl font-bold text-sage tabular-nums">
-                {impact.totalCo2eSavedMT.toFixed(2)}{" "}
-                <span className="text-xs font-medium text-steel">MTCO₂e</span>
+                {(impact.corrugatedCo2eSavedMT + impact.ldpeCo2eSavedMT).toFixed(1)}{" "}
+                <span className="text-xs font-medium text-steel">
+                  {isZh ? "噸 CO₂e（材料）" : "t CO₂e (materials)"}
+                </span>
               </div>
               <div className="mt-1 font-mono text-[11px] text-steel tabular-nums">
-                {isZh ? "材料" : "Materials"}{" "}
-                {(impact.corrugatedCo2eSavedMT + impact.ldpeCo2eSavedMT).toFixed(1)}&nbsp;t ·{" "}
-                {isZh ? "貨運約" : "freight ~"}
-                {impact.freightScope3Co2eSavedMT.toFixed(1)}&nbsp;t{" "}
-                {isZh ? "（推估）" : "(est.)"}
+                {isZh ? "另貨運推估約" : "+ freight estimate ~"}
+                {impact.freightScope3Co2eSavedMT.toFixed(1)}&nbsp;t
               </div>
             </>
           )}
@@ -288,7 +288,7 @@ export function BenchmarkDashboard({
             <div className="mt-2 h-7 w-28 animate-pulse rounded-lg bg-mist" />
           ) : (
             <>
-              <div className="mt-1.5 font-mono text-2xl font-bold text-cobalt tabular-nums">
+              <div className="mt-1.5 font-mono text-lg font-semibold text-slate tabular-nums">
                 ${Math.round(impact.totalSavedUsd).toLocaleString()}
               </div>
               <div className="mt-1 font-mono text-[11px] text-steel tabular-nums">
@@ -346,8 +346,8 @@ export function BenchmarkDashboard({
               </div>
               <div className="mt-0.5 text-xs text-slate">
                 {isZh
-                  ? `以承運商公告費率 × ${options.carrierRateDiscount} 計算；大客戶合約價會讓差額縮小，所以另列 ${Math.round(CONSERVATIVE_SAVINGS_FACTOR * 100)}% 保守值。多備 ${extraSizes} 種箱型。`
-                  : `Published carrier rates × ${options.carrierRateDiscount}; deeper negotiated contracts shrink the gap, so a ${Math.round(CONSERVATIVE_SAVINGS_FACTOR * 100)}% conservative value is shown too. Stocks ${extraSizes} more box size${extraSizes === 1 ? "" : "s"}.`}
+                  ? `以 Zone 5 地面運費近似（校準至 UPS 2027 最低收費 $12.70）× ${options.carrierRateDiscount} 計算；大客戶合約價會讓差額縮小，所以另列 ${Math.round(CONSERVATIVE_SAVINGS_FACTOR * 100)}% 保守值。多備 ${extraSizes} 種箱型。`
+                  : `Zone-5 ground rate approximation (calibrated to the UPS 2027 $12.70 minimum) × ${options.carrierRateDiscount}; deeper negotiated contracts shrink the gap, so a ${Math.round(CONSERVATIVE_SAVINGS_FACTOR * 100)}% conservative value is shown too. Stocks ${extraSizes} more box size${extraSizes === 1 ? "" : "s"}.`}
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums">

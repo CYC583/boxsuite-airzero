@@ -46,6 +46,7 @@ function report(label: string, orders: Order[], k = 6) {
   });
   const a = h.annual;
   const materialCo2 = a.corrugatedCo2eSavedMT + a.ldpeCo2eSavedMT;
+  console.log(`Void to fill: ${p.baselineVoidLiters} -> ${p.optimizedVoidLiters} L / 1,000 orders (−${pct(1 - p.optimizedVoidLiters / p.baselineVoidLiters)}, any fill material)`);
   console.log(`Total packaging mass: ${pct(p.totalReductionPct)} less · still over the 50% cap: ${pct(h.stillOverCapRate)}`);
   console.log(`Per 50,000 orders/yr: ${Math.round(a.totalPhysicalWasteSavedKg)} kg packaging · CO2e material ${materialCo2.toFixed(2)} t + freight (estimate) ${a.freightScope3Co2eSavedMT.toFixed(2)} t`);
   const usd = (x: number) => "$" + x.toFixed(2);
@@ -64,6 +65,8 @@ function report(label: string, orders: Order[], k = 6) {
 
 const multi = load("olist-3k-multi.json");
 const mixed = load("olist-10k-mixed.json");
+const singleShare = mixed.filter((o) => o.items.length === 1).length / mixed.length;
+console.log(`10,000 mixed orders: ${pct(singleShare)} single-item, ${pct(1 - singleShare)} multi-item`);
 report("10,000 real mixed Olist orders (app default dataset)", mixed);
 report("10,000 real mixed Olist orders, K-matched to the 4-box stock set", mixed, 4);
 report("3,000 real multi-item Olist orders", multi);
@@ -115,6 +118,11 @@ const stock6 = [
   ...getSmbBaselineSuite("32-ECT-C"),
 ];
 line("K = 6 vs 6 stock", computeHeadline(mixed, APP_DEFAULT_OPTIONS, 6, 50000, "status-quo", stock6));
+
+// Standard stock sizes only (no DIM-safe custom insets): what a shop can buy off the shelf
+console.log("\n## Standard stock sizes only (DIM-safe custom sizes off)");
+line("K = 6 stock sizes", computeHeadline(mixed, { ...APP_DEFAULT_OPTIONS, enableDimSafe: false }));
+line("K = 6 stock sizes, no multi-depth", computeHeadline(mixed, { ...APP_DEFAULT_OPTIONS, enableDimSafe: false, enableMultiDepth: false }));
 
 // Void-fill assumption: pillows fill only 60% of the void (0.9 g/L instead of 1.5 g/L).
 console.log("\n## Void-fill sensitivity (60% fill → 0.9 g LDPE per liter of void)");

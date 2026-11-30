@@ -210,6 +210,9 @@ export interface PerThousandWaste {
   optimizedBoardKg: number;
   baselineLdpeKg: number;
   optimizedLdpeKg: number;
+  /** Void volume to fill (liters / 1,000 orders) — material-independent */
+  baselineVoidLiters: number;
+  optimizedVoidLiters: number;
   /** Combined cardboard + LDPE reduction, 0..1 */
   totalReductionPct: number;
   /** PPWR 2030 empty-space readiness (orders <= 50% empty space), 0..1 */
@@ -241,6 +244,8 @@ export function wastePerThousandOrders(
     optimizedBoardKg,
     baselineLdpeKg,
     optimizedLdpeKg,
+    baselineVoidLiters: per(baseline.totalLdpeLiters, baseN),
+    optimizedVoidLiters: per(optimized.totalLdpeLiters, optN),
     totalReductionPct: baseTotal > 0 ? round4(Math.max(0, 1 - optTotal / baseTotal)) : 0,
     baselinePpwrRate: baseline.ppwrComplianceRate,
     optimizedPpwrRate: optimized.ppwrComplianceRate,

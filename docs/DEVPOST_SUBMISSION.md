@@ -8,17 +8,18 @@
 
 ## Theme Track paragraph: the waste problem and how we measure it
 
-Shops that stock a few standard boxes ship mostly air and fill it with plastic air pillows: replaying 10,000 real orders from the public Olist dataset through a 4-box stock set, the average box is **76% empty** and only **5%** of orders meet the EU Packaging Regulation's 50% empty-space cap (Reg. (EU) 2025/40, Art. 24 — all void fill counts as empty space; applies from 1 January 2030). BoxSuite cuts **corrugated board and LDPE void fill at the source** by choosing box sizes from a shop's own orders. We measure **kg of cardboard and plastic per 1,000 orders** and the **share of orders within the 50% cap**, comparing the shop's current boxes with BoxSuite's on the *same* orders. In a deployment we would run a 30-day before/after pilot tracking board purchased (kg), void-fill rolls used, and the share of measured parcels within the cap, per 1,000 shipped orders.
+Shops that stock a few standard boxes ship mostly air and fill it with plastic air pillows: replaying 10,000 real orders from the public Olist dataset through a 4-box stock set, the average box is **76% empty** and only **5%** of orders meet the EU Packaging Regulation's 50% empty-space cap (Reg. (EU) 2025/40, Art. 24 — all void fill counts as empty space; applies from 1 January 2030). BoxSuite cuts **corrugated board and LDPE void fill at the source** by choosing box sizes from a shop's own orders. We measure **kg of cardboard and plastic per 1,000 orders** and the **share of orders within the 50% cap**, comparing the shop's current boxes with BoxSuite's on the *same* orders. We use the EU cap as the strictest quantitative yardstick available — not as a compliance claim for these Brazilian orders. In a deployment we would run a 30-day before/after pilot tracking board purchased (kg), void-fill rolls used, and the share of measured parcels within the cap, per 1,000 shipped orders.
 
 ## Measured results
 
 Reproduce every number with `npm run benchmark`; the headline, like-for-like and out-of-sample figures are locked by `tests/unit/headlineSnapshot.test.ts`.
 
-**Setup:** 10,000 real mixed Olist orders (9,887 that both box sets can pack) · UPS Ground · 0.5 cm padding · 6 BoxSuite sizes vs. a 4-box stock set (12×10×8, 16×12×10, 22×18×14, 30×24×18 in — one small, medium, large and XL box, our assumption of a typical small shop).
+**Setup:** 10,000 real mixed Olist orders (90.3% single-item; 9,887 that both box sets can pack) · UPS Ground · 0.5 cm padding · 6 BoxSuite sizes vs. a 4-box stock set (12×10×8, 16×12×10, 22×18×14, 30×24×18 in — one small, medium, large and XL box, our assumption of a typical small shop).
 
 | Per 1,000 orders | 4 stock boxes | BoxSuite | Change |
 |---|---|---|---|
-| LDPE air-pillow film | 66.9 kg | 32.6 kg | **−51%** |
+| Void to fill (any material) | 44,584 L | 21,842 L | **−51%** |
+| LDPE air-pillow film (if the void is filled with pillows) | 66.9 kg | 32.6 kg | −51% |
 | **Total packaging (board + film)** | **727.3 kg** | **617.4 kg** | **−15.1%** |
 | Orders within the 2030 50% cap | 5.3% | 25.4% | ×4.8 |
 
@@ -34,6 +35,7 @@ Reproduce every number with `npm run benchmark`; the headline, like-for-like and
 Choosing sizes does most of the board saving; **multi-depth boxes halve the remaining plastic and double cap compliance**. They are a standard commercial box type: the packer cuts the four corners down to a pre-scored line and folds. Our `.DXF` dielines include that score layer, but **packing time is not costed** — the pilot would measure it.
 
 **Robustness checks:**
+- **Standard stock sizes only** (5 of the 6 default sizes are custom "DIM-safe" insets that need a supplier quote): −13.9%, within cap 5.3% → 22.4%. Without multi-depth as well: −13.0%, 11.5%.
 - **Like-for-like** (the stock boxes also get mailers and diagonal placement): 6 vs. 4 sizes −13.5%; same number of sizes (4 vs. 4) −3.1%.
 - **Out of sample** (box set designed on half the orders, scored on the other half): −15.2%, vs. −15.9% in sample — no overfitting.
 - **Different baseline** (6 stock sizes incl. 8×6×4 and 10×8×6): −9.6%, within cap 10.3% → 25.4%.
@@ -41,9 +43,9 @@ Choosing sizes does most of the board saving; **multi-depth boxes halve the rema
 - **Multi-item orders only** (3,000): −9.3%, within cap 7.3% → 34.7%.
 
 **What it does not solve:**
-- **74.6% of orders are still over the 2030 cap.** 12 sizes → 36.1%; 12 sizes + shipping sturdy single items in their own packaging (an Art. 24 exemption) → 63.9% (upper bound: assumes every non-fragile single item qualifies). Thicker cushioning keeps the material savings but sharply lowers cap compliance — fragile goods need a different fix.
+- **74.6% of orders are still over the 2030 cap.** 90% of orders are a single item, where a fixed box set has a ceiling; the main remaining lever is shipping sturdy items in their own packaging. 12 sizes → 36.1%; 12 sizes + shipping sturdy single items in their own packaging (an Art. 24 exemption) → 63.9% (upper bound: assumes every non-fragile single item qualifies). Thicker cushioning keeps the material savings but sharply lowers cap compliance — fragile goods need a different fix.
 - Per 50,000 orders/yr: ≈5.5 t packaging avoided; CO₂e ≈17.3 t from materials (US EPA WARM v16, conservative recycling-based factor) + ≈13.9 t from fewer freight trailers (our least certain estimate: parcel networks do not shrink truck trips one-for-one).
-- **Money** is the adoption incentive, not the goal: median saving $6.74 per order (IQR $3.19–$15.94) at published UPS rates × 0.75; 3.5% of orders cost more.
+- **Money** is the adoption incentive, not the goal: median saving $6.74 per order (IQR $3.19–$15.94) using a Zone-5 ground rate approximation calibrated to the UPS 2027 $12.70 minimum, × 0.75; 3.5% of orders cost more.
 - **All of this is simulation on real order data**, not yet a live merchant pilot.
 
 ## Machine learning: "Never measured your products?"

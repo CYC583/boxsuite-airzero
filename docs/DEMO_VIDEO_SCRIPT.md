@@ -34,10 +34,10 @@
 **Visual:** Step 2 → **Upload Your CSV** → select the two sample Shopify files (`sample-shopify-orders.csv` + `sample-shopify-products.csv`): the sidebar shows "Shopify · 4 orders · 6 SKU sizes estimated by ML" and the dashboard re-computes. Then Step 1 → **Edit / Build Custom Order** → **Predict all sizes** (items get **ML EST.** badges). Cut to **How We Calculate** → the Machine Learning card (hold 3 s).
 
 **EN:**
-> "A Shopify export has weights and product types, but no sizes. So a nearest-neighbour model trained on eighty-five hundred real products estimates them, and a shop can import its order history as-is. On orders it never saw, a box set designed from estimated sizes keeps about eighty percent of the waste saving. It beats a simple per-category guess, though not yet by a statistically significant margin — and guaranteeing a single item fits would need sizes doubled, so you measure before you pack."
+> "A Shopify export has weights and product types, but no sizes. A nearest-neighbour model trained on eighty-five hundred real products estimates them, so a shop can import its order history as-is — and on orders it never saw, the box set it designs still keeps about eighty percent of the waste saving. Estimates plan the box set; you still measure before you pack."
 
 **繁中：**
-> 「Shopify 匯出檔有重量和商品類型，但沒有尺寸。我們用 8,500 筆真實商品訓練的最近鄰模型來預估，店家的訂單紀錄可以直接匯入。在沒看過的訂單上，用預估尺寸設計的箱組仍保有約八成減廢效果。它優於單純的類別平均，但差距還沒達到統計顯著；而且要保證單件一定裝得下，尺寸得放大一倍，所以打包前請實測。」
+> 「Shopify 匯出檔有重量和商品類型，但沒有尺寸。用 8,500 筆真實商品訓練的最近鄰模型來預估，店家的訂單紀錄可以直接匯入；在沒看過的訂單上，設計出的箱組仍保有約八成減廢效果。預估值用來規劃箱組，打包前仍請實測。」
 
 ---
 
@@ -46,10 +46,10 @@
 **Visual:** Step 2 → **Export Spec .CSV** (procurement list with quantities per 1,000 orders). Step 3 → drag the **3D fold preview** slider, click **Download 1:1 Factory .DXF**. Flash a terminal: `npm run benchmark` output, then `npm test` → **29 passed**.
 
 **EN:**
-> "The output is something a shop can act on Monday: which box sizes to order and how many per thousand orders, plus factory-ready cut files. And because boxes now fit, the median order also ships almost seven dollars cheaper — that's why a shop would actually switch."
+> "The output is something a shop can act on Monday: which box sizes to order and how many per thousand orders — even with off-the-shelf stock sizes only, packaging still drops fourteen percent — plus factory-ready cut files. And because boxes now fit, the median order also ships almost seven dollars cheaper — that's why a shop would actually switch."
 
 **繁中：**
-> 「產出的是店家週一就能用的東西：該訂哪些箱型、每千單要幾個，加上工廠可直接用的刀模檔。而且因為箱子合身了，訂單運費中位數也省將近 7 美元——這正是店家願意換的理由。」
+> 「產出的是店家週一就能用的東西：該訂哪些箱型、每千單要幾個——就算只用現成的標準庫存箱，包材也能少 14%——再加上工廠可直接用的刀模檔。而且因為箱子合身了，訂單運費中位數也省將近 7 美元——這正是店家願意換的理由。」
 
 ---
 

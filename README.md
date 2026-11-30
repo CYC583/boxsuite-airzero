@@ -13,12 +13,14 @@ Shops that stock a few standard boxes ship mostly air and fill it with plastic a
 
 | Per 1,000 orders | 4 stock boxes | BoxSuite | Change |
 |---|---|---|---|
-| LDPE air-pillow film | 66.9 kg | 32.6 kg | −51% |
+| Void to fill (any material) | 44,584 L | 21,842 L | −51% |
+| LDPE air-pillow film (if filled with pillows) | 66.9 kg | 32.6 kg | −51% |
 | **Total packaging** | **727.3 kg** | **617.4 kg** | **−15.1%** |
 | Orders within the EU 2030 50% empty-space cap | 5.3% | 25.4% | ×4.8 |
 
 - Right-sized boxes alone give −13.1%; multi-depth (pre-scored, cut-down) boxes halve the remaining plastic and double cap compliance.
 - Out of sample (design on half the orders, score on the other half): −15.2%. Same features on both sides: −13.5%. A 6-size stock baseline: −9.6%.
+- Using only standard stock sizes (no custom DIM-safe insets): −13.9%, within cap 22.4%.
 - 74.6% of orders are still over the cap; 12 sizes reach 36.1%, plus shipping sturdy single items in their own packaging 63.9% (upper bound).
 
 Full results, the attribution table, assumptions and sources: [`docs/DEVPOST_SUBMISSION.md`](docs/DEVPOST_SUBMISSION.md). The 50% cap is Regulation (EU) 2025/40 (PPWR) Art. 24: all void fill counts as empty space; it applies from 1 January 2030 (or 36 months after the Commission's calculation-method act, if later).
