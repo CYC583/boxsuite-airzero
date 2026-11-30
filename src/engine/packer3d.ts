@@ -481,7 +481,7 @@ export function packItemsIntoBox(
 
 /**
  * Evaluate Zero-Box routing before 3D cartonization:
- * 1) SIPP (Ships in Product Packaging) — single durable item with own sales box -> EU PPWR Art. 24(5) exempt!
+ * 1) SIPP (Ships in Product Packaging) — single durable item with own sales box -> exempt from the PPWR Art. 24 50% cap (sales packaging used as e-commerce packaging).
  * 2) Envelope / Mailer routing — lightweight soft goods -> avoids rigid box DIM weight & LDPE void fill.
  */
 function tryZeroBoxRouting(

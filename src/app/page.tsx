@@ -776,11 +776,11 @@ export default function BoxSuiteStudioPage() {
                     >
                       {heroComparison.optimizedCarton.voidFill.ppwrCompliant
                         ? isZh
-                          ? "歐盟 50% 合規"
-                          : "EU PPWR PASS"
+                          ? "符合 2030 歐盟上限"
+                          : "PPWR 2030 READY"
                         : isZh
-                          ? "歐盟超標"
-                          : "EU >50%"}
+                          ? "超出 2030 上限"
+                          : "OVER 2030 CAP"}
                     </span>
                   )}
                 </div>

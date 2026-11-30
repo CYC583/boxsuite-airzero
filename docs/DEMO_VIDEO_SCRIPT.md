@@ -1,5 +1,7 @@
 # BoxSuite — 2:45 Demo Video Storyboard & Bilingual Script (EN + 繁中字幕)
 
+**One storyline only:** See the waste → optimize the suite → get factory files & a purchase plan → waste saved per 1,000 orders. Drop Test, Solver Arena, CoG and SHA-256 appear for ≤1 second each as proof, never as separate segments.
+
 **Target Length:** 2 minutes 40 seconds (strictly under the 3:00 Arbiter Hacks V1 limit)  
 **Audio:** Clear English voiceover + burned-in EN & 繁體中文 dual subtitles  
 **Recording Resolution:** 1920×1080 (60fps, clean browser window, zero bookmarks bar)
@@ -12,10 +14,10 @@
 Open directly on **Step 1 (`3D Studio`)** full-bleed 3D stage. Slowly orbit the two 1:1 to-scale cartons. Highlight the red-edged `CURRENT BOX | 77% air | $20.38` filled with blue LDPE air pillows vs. the green-edged `BOXSUITE FIT | 27% air | $14.13`. Click **Flaps** so the cardboard top flaps smoothly fold down and back open.
 
 **English Voiceover:**  
-> "Every day, online stores pay to ship up to 77% air—stuffed with non-recyclable plastic bubbles. And two massive deadlines just collided: EU Regulation 2025/40 caps e-commerce empty space at 50%—counting every air pillow as empty space—and tomorrow, December 21st, UPS raises its oversize minimum billable weight to 50 pounds. Meet **BoxSuite**: a zero-backend, browser-native 3D box-suite optimizer that stops packaging waste at the source."
+> "Every day, online stores pay to ship up to 77% air—stuffed with non-recyclable plastic bubbles. And two massive deadlines just collided: EU Regulation 2025/40 will cap e-commerce empty space at 50% from 2030—counting every air pillow as empty space—and on December 21, 2026, UPS raises its oversize minimum billable weight to 50 pounds. Meet **BoxSuite**: a zero-backend, browser-native 3D box-suite optimizer that stops packaging waste at the source."
 
 **繁中字幕：**  
-> 「每天都有無數電商花錢寄送高達 77% 的空氣與無法回收的塑膠氣泡袋。如今兩大壓力同時引爆：歐盟 PPWR 規定空箱率上限 50%（所有氣泡袋都算空氣），而就在 12 月 21 日，UPS 將大型件保底計費重推上 50 磅。這就是 **BoxSuite**——純瀏覽器端 3D 最佳裝箱引擎，從源頭徹底消滅包裝浪費。」
+> 「每天都有無數電商花錢寄送高達 77% 的空氣與無法回收的塑膠氣泡袋。如今兩大壓力同時引爆：歐盟 PPWR 將自 2030 年起把空箱率上限訂為 50%（所有氣泡袋都算空氣），而 2026 年 12 月 21 日起，UPS 將大型件保底計費重推上 50 磅。這就是 **BoxSuite**——純瀏覽器端 3D 最佳裝箱引擎，從源頭徹底消滅包裝浪費。」
 
 ---
 
@@ -55,7 +57,7 @@ Open directly on **Step 1 (`3D Studio`)** full-bleed 3D stage. Slowly orbit the 
 **Visual:**  
 1. Click **`03 Checkup & DXF`**. Show `12×12×12"` stock box billed as `13×13×13"` (`2,197 in³`) vs. BoxSuite DIM-Safe `11.5×11.5×11.25"` (`1,728 in³`).
 2. Drag the **3D Fold Preview slider (`0% → 100%`)** so the flat kraft sheet folds up into a 3D box!
-3. Click **`Download 1:1 Factory .DXF Cut File`** and **`Print Warehouse Packing Guide (.PDF)`** (briefly flash the Packing Slip modal + `npm test` 13/13 green terminal).
+3. Click **`Download 1:1 Factory .DXF Cut File`** and **`Print Warehouse Packing Guide (.PDF)`** (briefly flash the Packing Slip modal + `npm test` 17/17 green terminal).
 
 **English Voiceover:**  
 > "Finally, in Step 3, we expose the 0.375-inch C-Flute wall trap that turns a standard 12-by-12-by-12 box into a 13-by-13-by-13 billing penalty. BoxSuite shaves the exact inside dimensions, previews the flat dieline folding into a 3D box, and exports a factory-ready 1-to-1 AutoCAD DXF file with separate CUT and CREASE layers—plus an EU PPWR compliance passport and printable warehouse packing slips. 100% open-source, 100% browser-native, and backed by automated geometry tests. Stop shipping air with BoxSuite."

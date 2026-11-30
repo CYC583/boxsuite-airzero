@@ -137,8 +137,8 @@ export function MethodologyView({
       badge: isZh ? "全面強制" : "ENFORCED",
       urgent: false,
       detail: isZh
-        ? "電商與運輸包裝 50% 空箱率上限強制執法（SIPP 原箱直寄豁免）。"
-        : "Strict 50% empty-space ceiling enforced for e-commerce (SIPP exempt).",
+        ? "Art. 24：電商與運輸包裝 50% 空箱率上限開始適用（若計算細則較晚施行，則為細則生效後 36 個月）；以銷售包裝直接寄送者豁免。"
+        : "Art. 24 50% empty-space cap applies to e-commerce & transport packaging (or 36 months after the methodology act, if later). Sales packaging shipped as-is is exempt.",
     },
   ];
 

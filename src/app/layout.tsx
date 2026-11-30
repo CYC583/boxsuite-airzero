@@ -17,7 +17,7 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: "BoxSuite — 3D Box Optimizer & Packaging Waste Studio",
   description:
-    "Stop paying to ship air. Compare 3D box packing, find the right box sizes from real orders, pass the EU 50% empty-space rule, and download 1:1 factory DXF box cut files.",
+    "Stop paying to ship air. Compare 3D box packing, find the right box sizes from real orders, get ready for the EU PPWR 50% empty-space cap (enforced from 2030), and download 1:1 factory DXF box cut files.",
 };
 
 export default function RootLayout({

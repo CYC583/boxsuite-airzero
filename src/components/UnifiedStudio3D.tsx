@@ -876,12 +876,13 @@ function SingleCartonAssembly({
               </>
             ) : (
               showVoidFill && (
-                <>
+                // Hidden on phones so both carton labels fit side by side
+                <span className="hidden sm:inline">
                   <span className="mx-1 text-hairline-strong">|</span>
                   <span className="text-cobalt">
                     {pillows.length} {isZh ? "顆" : "pillows"}
                   </span>
-                </>
+                </span>
               )
             )}
             <span className="mx-1 text-hairline-strong">|</span>

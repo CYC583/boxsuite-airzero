@@ -8,7 +8,7 @@
 ## Mandatory Theme Track Paragraph: Targeted Waste Problem & Measurement Framework
 
 **Targeted Waste Problem & Measurement Framework:**  
-BoxSuite targets upstream corrugated cardboard and non-recyclable LDPE plastic void-fill waste caused by oversized e-commerce shipping cartons ("shipping air"), where up to 40% of parcel volume in certain categories is empty space and **EU Regulation (EU) 2025/40 (PPWR Art. 24)**—directly applicable across the EU since August 12, 2026—caps empty space at **50%** while explicitly counting **all void fill** (air pillows, bubble wrap, kraft paper, foam) as empty space. Simultaneously, UPS, FedEx, and USPS (Postal Bulletin `pb22705`, July 2026) unified on a **139 DIM divisor + ceiling-inch rounding** on every dimension, and on **December 21, 2026**, UPS raises the Additional Handling Surcharge (AHS) minimum billable weight to **50 lb**.
+BoxSuite targets upstream corrugated cardboard and non-recyclable LDPE plastic void-fill waste caused by oversized e-commerce shipping cartons ("shipping air"), where up to 40% of parcel volume in certain categories is empty space and **EU Regulation (EU) 2025/40 (PPWR Art. 24)**—applicable across the EU since August 12, 2026—caps e-commerce empty space at **50% from January 1, 2030** while explicitly counting **all void fill** (air pillows, bubble wrap, kraft paper, foam) as empty space. Simultaneously, UPS, FedEx, and USPS (Postal Bulletin `pb22705`, July 2026) unified on a **139 DIM divisor + ceiling-inch rounding** on every dimension, and on **December 21, 2026**, UPS raises the Additional Handling Surcharge (AHS) minimum billable weight to **50 lb**.
 
 We measure effectiveness across two auditable tiers:
 1. **Reproducible Open-Data Benchmark:** Replaying **10,000 real mixed orders** and **3,000 real multi-item orders** cleaned from the public **Kaggle Olist Brazilian E-Commerce Dataset** (95,762 valid unique orders; full ETL audit script in `scripts/prepare-olist.ts`) to compare a standard 3-box SMB baseline (or a merchant's custom current boxes) against our deterministic Simulated Annealing $K$-box suite across four auditable metrics:
@@ -30,14 +30,20 @@ Enterprise giants like Amazon have invested billions to eliminate 5.4 million me
 2. **Step 2 — 10,000-Order Box-Suite Optimizer & 3D Pallet Simulation (`Optimize Suite`):** Runs a deterministic Greedy + Simulated Annealing solver in a browser Web Worker to find the Pareto-optimal $K$-box procurement set ($K = 3..12$), visualizes fleet-wide cube savings on a **3D 48×40" GMA wooden pallet**, displays a **4-tier fragile-padding sensitivity stress test**, lets merchants edit their own baseline boxes or upload any CSV, and allows clicking **any real audited Olist order** to jump straight into its 3D before/after view.
 3. **Step 3 — 12×12×12" Hidden Fee Checkup, 3D Fold Preview & 1:1 Factory `.DXF` (`Checkup & DXF`):** Exposes why standard whole-inch boxes trigger USPS `1,728 in³` and UPS `10,368 in³` cliffs, computes **DIM-Safe Golden Inside Dimensions** (e.g., `11.5×9.5×7.25"`), previews the 2D flat FEFCO 0201 cut sheet folding into a 3D box, and exports **AutoCAD R12 (`AC1009`) 1:1 `.DXF` cut files** (`CUT` and `CREASE` layers), **EU PPWR Compliance Passports (`.JSON`)**, **Warehouse 3D Packing Slips (`.PDF`)**, and **verifiable 3D Solution `.JSON`**.
 
+**Trust layer — why a smaller box does not mean more breakage or fake numbers:**
+- **ISTA-3A Drop Test:** Replays the packed carton at the four ISTA-3A parcel drop heights (46 / 76 / 91 / 122 cm) with impact velocity, kinetic energy, pairwise 3D AABB collision (0 overlap), and a live center-of-gravity marker — so right-sizing is checked against product protection, not just volume.
+- **Solver Arena:** Runs Greedy, k-Medoids, and our Simulated Annealing suite on the same orders and seed, showing cost, PPWR 2030 readiness, and the SA convergence trace side by side.
+- **Scan A4:** Measures an item's footprint from a webcam/photo by using an A4 sheet as a reference (perspective homography), so merchants without a SKU dimension database can still start.
+- **SHA-256 Audit Digest:** Hashes the live geometry-verifier counts, solver seed, and waste metrics; editing any reported number invalidates the digest.
+
 ## How We Built It
 
 - **Pure Functional Computational Kernel (`src/engine/`):** Zero React/DOM dependencies, running asynchronously inside a Web Worker (`optimizer.worker.ts`) with a seeded Mulberry32 PRNG (`20261221`) for 100% deterministic reproducibility.
-  - **3D Extreme-Point Packer (`packer3d.ts`):** 6-way orthogonal rotation, full base support ($\ge 60\%$ footprint), 2D horizontal diagonal rotation for elongated items (aspect ratio $> 3$), Multi-Depth scored height cut-down, cost-aware 2-box splitting, and Zero-Box routing (SIPP Art. 24(5) + 100% curbside-recyclable paper mailers).
+  - **3D Extreme-Point Packer (`packer3d.ts`):** 6-way orthogonal rotation, full base support ($\ge 60\%$ footprint), 2D horizontal diagonal rotation for elongated items (aspect ratio $> 3$), Multi-Depth scored height cut-down, cost-aware 2-box splitting, and Zero-Box routing (SIPP / sales-packaging exemption under PPWR Art. 24 + 100% curbside-recyclable paper mailers).
   - **Independent Geometry Verifier (`geometryVerifier.ts`):** Mathematically asserts 0 overlaps, 0 out-of-bounds, and 100% base support on every packed carton.
   - **Industrial Corrugated Physics (`corrugatedPhysics.ts`):** Exact C-Flute/BC-Flute ID-to-OD tolerances, FEFCO 0201 blank area, and McKee (1963) BCT stacking load checks.
 - **Frontend & 3D:** Next.js 15, TypeScript, Tailwind CSS v4, Three.js (`@react-three/fiber` + `@react-three/drei`), Recharts, and 100% EN / Traditional Chinese (`zh-TW`) localization.
-- **Automated Testing & CI:** 13 Vitest unit + 250-order real Kaggle Olist geometric invariant regression tests, Playwright E2E workflow tests, and GitHub Actions CI.
+- **Automated Testing & CI:** 17 Vitest tests (engine, corrugated/drop physics, and a 250-order real Kaggle Olist geometric invariant regression), Playwright E2E workflow tests, and GitHub Actions CI.
 
 ## What's Next
 
