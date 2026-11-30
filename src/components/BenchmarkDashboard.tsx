@@ -187,8 +187,8 @@ export function BenchmarkDashboard({
           <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] font-semibold tracking-wider text-sage uppercase">
             <Recycle className="h-3.5 w-3.5" />
             {isZh
-              ? `每出貨 1,000 單 · 實測於 ${perThousand.measuredOrders.toLocaleString()} 筆真實 Olist 訂單`
-              : `Per 1,000 orders shipped · measured on ${perThousand.measuredOrders.toLocaleString()} real Olist orders`}
+              ? `每出貨 1,000 單 · 實測 ${perThousand.measuredOrders.toLocaleString()} 筆訂單（${datasetLabel}）`
+              : `Per 1,000 orders shipped · measured on ${perThousand.measuredOrders.toLocaleString()} orders (${datasetLabel})`}
           </div>
           <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-3">
             {[

@@ -1,0 +1,8 @@
+Name,Email,Financial Status,Lineitem quantity,Lineitem name,Lineitem price,Lineitem sku
+#1001,,paid,2,"Ceramic Mug, Speckled",18.00,MUG-SPK
+#1001,,paid,1,Pour-Over Coffee Beans 250g,14.00,COF-250
+#1002,,paid,1,"Linen Pillow Cover, 18""",29.00,PIL-LIN-18
+#1003,,paid,1,Yoga Mat Strap,12.00,YOG-STR
+#1003,,paid,3,"Soap Bar, Lavender",6.00,SOAP-LAV
+#1004,,paid,1,Leather Card Wallet,35.00,WAL-CARD
+#1005,,paid,1,Discontinued Item,10.00,OLD-SKU

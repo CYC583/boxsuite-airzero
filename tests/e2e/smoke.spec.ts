@@ -93,4 +93,33 @@ test.describe("BoxSuite V4 Full Button, Workflow & Responsive Audit", () => {
 
     expect(errors).toEqual([]);
   });
+
+  test("imports a Shopify orders + products export and re-optimizes", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+
+    await page.goto("/");
+    await page.getByRole("button", { name: /Optimize Suite/i }).click();
+    await expect(page.getByText(/Per 1,000 orders shipped/i)).toBeVisible({ timeout: 30000 });
+
+    // Only one of the two Shopify files: a clear error, data unchanged
+    await page
+      .locator('input[type="file"][accept*=".csv"]')
+      .setInputFiles(["public/data/sample-shopify-orders.csv"]);
+    await expect(page.getByText(/select both the orders export and the products export/i)).toBeVisible();
+
+    // Both files together: orders imported, sizes estimated by the ML model
+    await page
+      .locator('input[type="file"][accept*=".csv"]')
+      .setInputFiles([
+        "public/data/sample-shopify-orders.csv",
+        "public/data/sample-shopify-products.csv",
+      ]);
+    await expect(page.getByText(/Shopify · 4 orders · 6 SKU sizes estimated by ML/i).first()).toBeVisible({
+      timeout: 15000,
+    });
+    await expect(page.getByText(/measured on 4 orders \(Shopify/i)).toBeVisible({ timeout: 30000 });
+
+    expect(errors).toEqual([]);
+  });
 });

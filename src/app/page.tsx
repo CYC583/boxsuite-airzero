@@ -43,6 +43,13 @@ import {
 import { packOrderWithSuite } from "@/engine/packer3d";
 import { verifyCartonGeometry } from "@/engine/geometryVerifier";
 import { parseOrdersCsv } from "@/engine/suiteOptimizer";
+import {
+  importShopifyExports,
+  isShopifyOrdersExport,
+  isShopifyProductsExport,
+  parseCsvRows,
+} from "@/engine/shopifyImport";
+import type { DimModel } from "@/engine/dimensionPredictor";
 import { computeImpactDelta } from "@/engine/impactCalculator";
 import { computeOuterDims } from "@/engine/corrugatedPhysics";
 import { Locale, StudioTab, TRANSLATIONS } from "@/i18n/translations";
@@ -403,26 +410,69 @@ export default function BoxSuiteStudioPage() {
         ? t.step2.datasetMixed10k
         : t.step2.datasetMulti3k;
 
-  const handleCsvUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const applyImportedOrders = (imported: Order[], info: string) => {
+    setDatasetMode("custom");
+    setDataError(null);
+    setOrders(imported);
+    setCustomCsvInfo(info);
+  };
+
+  // One BoxSuite/Olist CSV, or a Shopify orders export + products export selected together
+  const handleCsvUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = ""; // allow re-selecting the same files
+    if (files.length === 0) return;
     setCsvError(null);
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      const parsed = parseOrdersCsv(String(reader.result ?? ""));
+    try {
+      const texts = await Promise.all(files.map((f) => f.text()));
+      const headersOf = (text: string) => parseCsvRows(text.slice(0, 4000))[0] ?? [];
+      const ordersIdx = texts.findIndex((t) => isShopifyOrdersExport(headersOf(t)));
+      const productsIdx = texts.findIndex((t) => isShopifyProductsExport(headersOf(t)));
+
+      if (ordersIdx >= 0 || productsIdx >= 0) {
+        if (ordersIdx < 0 || productsIdx < 0) {
+          setCsvError(
+            isZh
+              ? "Shopify 匯入需要同時選取「訂單匯出」與「商品匯出」兩個 CSV。"
+              : "For Shopify, select both the orders export and the products export together."
+          );
+          return;
+        }
+        const r = await fetch("/data/dim-model.json");
+        if (!r.ok) throw new Error(`Size model failed to load (HTTP ${r.status})`);
+        const model = (await r.json()) as DimModel;
+        const res = importShopifyExports(texts[ordersIdx], texts[productsIdx], model);
+        if (res.error) {
+          setCsvError(res.error);
+          return;
+        }
+        applyImportedOrders(
+          res.orders,
+          isZh
+            ? `Shopify · ${res.orders.length.toLocaleString()} 筆訂單 · ${res.skusEstimated} 個 SKU 尺寸為 ML 預估${res.skippedLineItems ? ` · 略過 ${res.skippedLineItems} 筆找不到商品的明細` : ""}`
+            : `Shopify · ${res.orders.length.toLocaleString()} orders · ${res.skusEstimated} SKU sizes estimated by ML${res.skippedLineItems ? ` · ${res.skippedLineItems} line items skipped (no product match)` : ""}`
+        );
+        return;
+      }
+
+      const parsed = parseOrdersCsv(texts[0]);
       if (parsed.error) {
         setCsvError(parsed.error);
         return;
       }
-      setDatasetMode("custom");
-      setDataError(null);
-      setOrders(parsed.orders);
-      setCustomCsvInfo(
-        `${file.name} (${parsed.orders.length.toLocaleString()})`
+      applyImportedOrders(
+        parsed.orders,
+        `${files[0].name} (${parsed.orders.length.toLocaleString()})`
       );
-    };
-    reader.readAsText(file);
+    } catch (err) {
+      console.error("Order import failed:", err);
+      setCsvError(
+        isZh
+          ? `匯入失敗：${err instanceof Error ? err.message : String(err)}`
+          : `Import failed: ${err instanceof Error ? err.message : String(err)}`
+      );
+    }
   };
 
   const handleDownloadSampleCsv = () => {
@@ -1103,6 +1153,7 @@ export default function BoxSuiteStudioPage() {
                         ref={fileInputRef}
                         type="file"
                         accept=".csv,text/csv"
+                        multiple
                         onChange={handleCsvUpload}
                         className="hidden"
                       />
@@ -1124,6 +1175,26 @@ export default function BoxSuiteStudioPage() {
                           <span>{t.step2.downloadTemplate}</span>
                         </button>
                       </div>
+                      <p className="text-[11px] leading-relaxed text-steel">
+                        {isZh
+                          ? "Shopify 店家：同時選取「訂單匯出」與「商品匯出」CSV，尺寸由 ML 依類型＋重量預估。範例："
+                          : "Shopify shops: select your orders export and products export together; sizes are estimated by ML from type + weight. Samples: "}
+                        <a
+                          href="/data/sample-shopify-orders.csv"
+                          download
+                          className="text-cobalt underline-offset-2 hover:underline"
+                        >
+                          orders.csv
+                        </a>
+                        {" · "}
+                        <a
+                          href="/data/sample-shopify-products.csv"
+                          download
+                          className="text-cobalt underline-offset-2 hover:underline"
+                        >
+                          products.csv
+                        </a>
+                      </p>
 
                       {datasetMode === "custom" && (
                         <button
