@@ -246,6 +246,63 @@ export function BenchmarkDashboard({
         </div>
       </div>
 
+      {/* CFO Unit Economics: Die-Cut Tooling CapEx, Slot Carrying & Payback Period */}
+      {output && impact && (() => {
+        const kCount = output.optimizedSuite.length;
+        const baseK = output.baselineSuite.length;
+        const dieToolingCapexUsd = options.enableDimSafe ? kCount * 450 : 0;
+        const extraSlots = Math.max(0, kCount - baseK);
+        const slotCarryingUsdYr = extraSlots * 180;
+        const conservativeAnnualSave = Math.round(impact.totalSavedUsd * 0.7);
+        const year1NetUsd = Math.max(
+          0,
+          conservativeAnnualSave - dieToolingCapexUsd - slotCarryingUsdYr
+        );
+        const totalUpfront = dieToolingCapexUsd + slotCarryingUsdYr;
+        const paybackDays =
+          conservativeAnnualSave > 0
+            ? Math.max(1, Math.round((totalUpfront / conservativeAnnualSave) * 365))
+            : 0;
+        const netRoiPct =
+          totalUpfront > 0
+            ? Math.round((year1NetUsd / totalUpfront) * 100)
+            : 999;
+
+        return (
+          <div className="studio-card flex flex-wrap items-center justify-between gap-4 px-5 py-3.5">
+            <div>
+              <div className="font-mono text-[10px] font-semibold tracking-wider text-cobalt uppercase">
+                {isZh
+                  ? "CFO 單位經濟效益 · 刀模 CapEx 與倉儲儲位回本期"
+                  : "CFO Unit Economics · Die-Cut Tooling CapEx & Payback"}
+              </div>
+              <div className="mt-0.5 text-xs text-slate">
+                {isZh
+                  ? `計入 ${kCount} 組客製刀模一次性開模費 ($${dieToolingCapexUsd.toLocaleString()}) 與新增 ${extraSlots} 個倉庫棧板儲位年持有成本 ($${slotCarryingUsdYr.toLocaleString()}/年)。`
+                  : `Factors one-time die-cut tooling for ${kCount} SKUs ($${dieToolingCapexUsd.toLocaleString()}) + ${extraSlots} added warehouse pallet slots ($${slotCarryingUsdYr.toLocaleString()}/yr) against conservative 70% savings floor.`}
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
+              <span className="rounded-lg border border-hairline bg-stone px-2.5 py-1 text-ink tabular-nums">
+                {isZh ? "首年淨現金流" : "Yr-1 Net"}:{" "}
+                <strong className="text-sage">
+                  +${year1NetUsd.toLocaleString()}
+                </strong>
+              </span>
+              <span className="rounded-lg border border-cobalt-border bg-cobalt-soft px-2.5 py-1 font-semibold text-cobalt tabular-nums">
+                {isZh ? "回本期" : "Payback"}:{" "}
+                {paybackDays <= 45
+                  ? `${paybackDays} ${isZh ? "天" : "days"}`
+                  : `${(paybackDays / 30).toFixed(1)} ${isZh ? "個月" : "mo"}`}
+              </span>
+              <span className="rounded-lg border border-sage-border bg-sage-soft px-2.5 py-1 font-semibold text-sage tabular-nums">
+                {isZh ? "淨 ROI" : "Net ROI"}: {netRoiPct.toLocaleString()}%
+              </span>
+            </div>
+          </div>
+        );
+      })()}
+
       {/* Recommended Box Sizes Table */}
       <div className="studio-card overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-6 py-4">

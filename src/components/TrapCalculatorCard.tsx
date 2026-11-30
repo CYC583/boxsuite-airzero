@@ -513,6 +513,17 @@ export function TrapCalculatorCard({
                     </button>
                     <button
                       type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(signedCert.canonicalJson);
+                      }}
+                      className="rounded-lg border border-hairline bg-sheet px-2 py-0.5 font-mono text-[10px] font-semibold text-slate hover:bg-stone hover:text-ink"
+                    >
+                      {t.step3.cutLine.includes("裁切")
+                        ? "複製明文 JSON"
+                        : "Copy Preimage"}
+                    </button>
+                    <button
+                      type="button"
                       onClick={async () => {
                         const tampered = {
                           ...signedCert,
