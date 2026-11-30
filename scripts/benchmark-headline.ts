@@ -47,6 +47,16 @@ function report(label: string, orders: Order[], k = 6) {
   const materialCo2 = a.corrugatedCo2eSavedMT + a.ldpeCo2eSavedMT;
   console.log(`Total packaging mass: ${pct(p.totalReductionPct)} less · still over the 50% cap: ${pct(h.stillOverCapRate)}`);
   console.log(`Per 50,000 orders/yr: ${Math.round(a.totalPhysicalWasteSavedKg)} kg packaging · CO2e material ${materialCo2.toFixed(2)} t + freight (estimate) ${a.freightScope3Co2eSavedMT.toFixed(2)} t`);
+  const usd = (x: number) => "$" + x.toFixed(2);
+  console.log(
+    `Avg empty space per order: ${pct(h.avgEmptySpace.baseline)} -> ${pct(h.avgEmptySpace.optimized)} · ` +
+      `cost/order ${usd(h.costPerOrderUsd.baseline)} -> ${usd(h.costPerOrderUsd.optimized)}`
+  );
+  const sv = h.savingPerOrderUsd;
+  console.log(
+    `Saving per order: median ${usd(sv.median)} (IQR ${usd(sv.p25)}-${usd(sv.p75)}), ` +
+      `${pct(sv.shareMoreExpensive)} of orders cost more`
+  );
   console.log(`Geometry audit: ${h.geometry.cartonsChecked} cartons, ${h.geometry.cartonsInvalid} invalid · suite: ${h.suite.join(", ")}`);
   return h;
 }

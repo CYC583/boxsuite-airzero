@@ -37,11 +37,21 @@ export interface HeadlineResult {
   ordersInput: number;
   coverage: { packedByBoth: number; unpackableByBaseline: number; unpackableByOptimized: number };
   perThousand: PerThousandWaste;
+  /** Average empty-space ratio per order, 0..1 */
+  avgEmptySpace: { baseline: number; optimized: number };
+  /** Shipping + packaging cost per order at the configured carrier rate factor */
+  costPerOrderUsd: { baseline: number; optimized: number };
+  /** Per-order saving distribution on matched orders (mean is skewed by large parcels) */
+  savingPerOrderUsd: { p25: number; median: number; p75: number; shareMoreExpensive: number };
   /** Orders still above the 50% cap after optimization, 0..1 */
   stillOverCapRate: number;
   annual: ImpactDelta;
   geometry: { cartonsChecked: number; cartonsInvalid: number };
   suite: string[];
+}
+
+function perOrderCost(m: { totalCostUsd: number; packedCount: number }): number {
+  return Math.round((m.totalCostUsd / Math.max(1, m.packedCount)) * 100) / 100;
 }
 
 export function computeHeadline(
@@ -64,6 +74,21 @@ export function computeHeadline(
 
   // Verify every carton of every order, not just the UI sample
   const full = evaluateSuiteOnOrders(orders, out.optimizedSuite, options);
+  const base = evaluateSuiteOnOrders(orders, out.baselineSuite, {
+    ...options,
+    enableSipp: false,
+    mailerPolicy: "disabled",
+    enableDiagonalRotation: false,
+    enableMultiDepth: false,
+  });
+  const savings: number[] = [];
+  base.results.forEach((b, i) => {
+    const o = full.results[i];
+    if (b.success && o.success) savings.push(b.totalCostUsd - o.totalCostUsd);
+  });
+  savings.sort((x, y) => x - y);
+  const q = (p: number) =>
+    savings.length ? Math.round(savings[Math.floor((savings.length - 1) * p)] * 100) / 100 : 0;
   let cartonsChecked = 0;
   let cartonsInvalid = 0;
   for (const r of full.results) {
@@ -81,6 +106,21 @@ export function computeHeadline(
       unpackableByOptimized: out.coverage.unpackableByOptimized,
     },
     perThousand,
+    avgEmptySpace: {
+      baseline: out.baselineMetrics.avgEmptySpaceRatio,
+      optimized: out.optimizedMetrics.avgEmptySpaceRatio,
+    },
+    costPerOrderUsd: {
+      baseline: perOrderCost(out.baselineMetrics),
+      optimized: perOrderCost(out.optimizedMetrics),
+    },
+    savingPerOrderUsd: {
+      p25: q(0.25),
+      median: q(0.5),
+      p75: q(0.75),
+      shareMoreExpensive:
+        Math.round((savings.filter((x) => x < 0).length / Math.max(1, savings.length)) * 1000) / 1000,
+    },
     stillOverCapRate: Math.round((1 - out.optimizedMetrics.ppwrComplianceRate) * 10000) / 10000,
     annual: computeImpactDelta(out.baselineMetrics, out.optimizedMetrics, annualOrders),
     geometry: { cartonsChecked, cartonsInvalid },
