@@ -42,17 +42,14 @@ import {
 } from "@/engine/boxCatalog";
 import { packOrderWithSuite } from "@/engine/packer3d";
 import { verifyCartonGeometry } from "@/engine/geometryVerifier";
-import {
-  optimizeBoxSuite,
-  parseOrdersCsv,
-  SuiteOptimizationOutput,
-} from "@/engine/suiteOptimizer";
+import { parseOrdersCsv } from "@/engine/suiteOptimizer";
 import { computeImpactDelta } from "@/engine/impactCalculator";
 import { computeOuterDims } from "@/engine/corrugatedPhysics";
 import { Locale, StudioTab, TRANSLATIONS } from "@/i18n/translations";
 import { HeaderBar } from "@/components/HeaderBar";
 import { TrapCalculatorCard } from "@/components/TrapCalculatorCard";
 import { BenchmarkDashboard } from "@/components/BenchmarkDashboard";
+import { DatasetMode, useBoxSuiteOptimizer } from "@/hooks/useBoxSuiteOptimizer";
 import { OrderSandboxDrawer } from "@/components/OrderSandboxDrawer";
 import { PackingSlipModal } from "@/components/PackingSlipModal";
 import { CarrierShowdownStrip } from "@/components/CarrierShowdownStrip";
@@ -85,10 +82,6 @@ const UnifiedStudio3D = dynamic(
   }
 );
 
-interface CompactOrder {
-  id: string;
-  items: Array<[string, string, number, number, number, number]>;
-}
 
 const MULTIDEPTH_SHOWCASE_ORDER: Order = {
   orderId: "OLIST-MD-003",
@@ -205,22 +198,12 @@ export default function BoxSuiteStudioPage() {
   );
 
   // Dataset & Worker State
-  const [datasetMode, setDatasetMode] = useState<
-    "olist-3k-multi" | "olist-10k" | "custom"
-  >("olist-10k"); // mixed single + multi-item orders: the representative default
-  const [orders, setOrders] = useState<Order[]>([]);
+  const [datasetMode, setDatasetMode] = useState<DatasetMode>("olist-10k"); // mixed single + multi-item orders: the representative default
   const [customCsvInfo, setCustomCsvInfo] = useState<string | null>(null);
   const [csvError, setCsvError] = useState<string | null>(null);
   const [cleaningReport, setCleaningReport] = useState<CleaningReport | null>(
     null
   );
-  const [optOutput, setOptOutput] = useState<SuiteOptimizationOutput | null>(
-    null
-  );
-  const [isOptimizing, setIsOptimizing] = useState<boolean>(true);
-
-  const workerRef = useRef<Worker | null>(null);
-  const reqIdRef = useRef<number>(0);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const options: PackingOptions = useMemo(
@@ -253,9 +236,6 @@ export default function BoxSuiteStudioPage() {
     ]
   );
 
-  // Load / optimization failures are shown to the user; nothing silently swaps in demo data.
-  const [dataError, setDataError] = useState<string | null>(null);
-  const [optError, setOptError] = useState<string | null>(null);
 
   useEffect(() => {
     fetch("/data/olist-cleaning-report.json")
@@ -267,132 +247,22 @@ export default function BoxSuiteStudioPage() {
       .catch((err) => console.warn("Olist cleaning report failed to load:", err));
   }, []);
 
-  useEffect(() => {
-    if (datasetMode === "custom") return;
-    let cancelled = false;
-    setIsOptimizing(true);
-    setDataError(null);
-    const url =
-      datasetMode === "olist-10k"
-        ? "/data/olist-10k-mixed.json"
-        : "/data/olist-3k-multi.json";
-
-    fetch(url)
-      .then((r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        return r.json() as Promise<CompactOrder[]>;
-      })
-      .then((raw) => {
-        if (cancelled) return;
-        const parsed: Order[] = raw.map((o) => ({
-          orderId: o.id,
-          items: o.items.map(([sku, category, lIn, wIn, hIn, weightLb]) => ({
-            sku,
-            category,
-            lIn,
-            wIn,
-            hIn,
-            weightLb,
-          })),
-        }));
-        setOrders(parsed);
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        console.error(`Order dataset ${url} failed to load:`, err);
-        setOrders([]);
-        setOptOutput(null);
-        setIsOptimizing(false);
-        setDataError(
-          isZh
-            ? "真實訂單資料載入失敗，請檢查網路後重新整理頁面。"
-            : "Could not load the real order dataset. Check your connection and reload the page."
-        );
-      });
-
-    return () => {
-      cancelled = true;
-    };
-    // isZh only affects the error wording; do not refetch on language switch
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [datasetMode]);
-
-  // Latest optimization request, read by the worker's async error handler
-  const optParamsRef = useRef<Parameters<typeof optimizeBoxSuite>[0] | null>(null);
-
-  useEffect(() => {
-    if (orders.length === 0) return;
-
-    setIsOptimizing(true);
-    const reqId = ++reqIdRef.current;
-    const params: Parameters<typeof optimizeBoxSuite>[0] = {
-      orders,
-      targetK,
-      options,
-      customBaselineSuite: customBaseline,
-      annualizedOrders: annualVolume,
-      computeFullPareto: true,
-    };
-    optParamsRef.current = params;
-
-    // Main-thread fallback when Web Workers are unavailable or the worker fails to load
-    const runOnMainThread = (p: Parameters<typeof optimizeBoxSuite>[0]) => {
-      try {
-        setOptOutput(optimizeBoxSuite(p));
-        setOptError(null);
-      } catch (err) {
-        console.error("Optimization failed:", err);
-        setOptError(err instanceof Error ? err.message : String(err));
-      } finally {
-        setIsOptimizing(false);
-      }
-    };
-
-    const timer = setTimeout(() => {
-      try {
-        if (!workerRef.current && typeof Worker !== "undefined") {
-          workerRef.current = new Worker(
-            new URL("../engine/workers/optimizer.worker.ts", import.meta.url)
-          );
-          workerRef.current.onmessage = (e) => {
-            const msg = e.data;
-            if (msg.requestId !== reqIdRef.current) return;
-            if (msg.type === "RESULT" && msg.output) {
-              setOptOutput(msg.output);
-              setOptError(null);
-            } else if (msg.type === "ERROR") {
-              console.error("Optimizer worker error:", msg.error);
-              setOptError(msg.error ?? "Optimization failed");
-            }
-            setIsOptimizing(false);
-          };
-          workerRef.current.onerror = (ev) => {
-            console.warn("Optimizer worker crashed; running on main thread.", ev);
-            workerRef.current?.terminate();
-            workerRef.current = null;
-            if (optParamsRef.current) runOnMainThread(optParamsRef.current);
-          };
-        }
-
-        if (workerRef.current) {
-          workerRef.current.postMessage({ type: "OPTIMIZE", requestId: reqId, ...params });
-        } else {
-          runOnMainThread(params);
-        }
-      } catch (err) {
-        console.warn("Could not start optimizer worker; running on main thread.", err);
-        runOnMainThread(params);
-      }
-    }, 60);
-
-    return () => clearTimeout(timer);
-  }, [orders, targetK, options, annualVolume, customBaseline]);
-
-  useEffect(() => {
-    return () => {
-      workerRef.current?.terminate();
-    };
-  }, []);
+  const {
+    orders,
+    setOrders,
+    optOutput,
+    isOptimizing,
+    dataError,
+    setDataError,
+    optError,
+  } = useBoxSuiteOptimizer({
+    datasetMode,
+    isZh,
+    targetK,
+    options,
+    customBaseline,
+    annualVolume,
+  });
 
   const heroComparison = useMemo(() => {
     const activeOrder =
