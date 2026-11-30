@@ -12,6 +12,7 @@ import {
 } from "@react-three/drei";
 import * as THREE from "three";
 import { PackedCarton, PlacedItem } from "@/engine/types";
+import { STUDIO_ITEM_PALETTE } from "@/components/studioPalette";
 
 interface UnifiedStudio3DProps {
   baselineCarton: PackedCarton;
@@ -25,14 +26,7 @@ interface UnifiedStudio3DProps {
   isZh: boolean;
 }
 
-export const STUDIO_ITEM_PALETTE = [
-  "#2563EB", // Cobalt
-  "#1E293B", // Deep Slate
-  "#059669", // Emerald
-  "#D97706", // Ochre
-  "#4F46E5", // Indigo
-  "#0891B2", // Cyan
-];
+export { STUDIO_ITEM_PALETTE };
 
 function useKraftTexture() {
   return useMemo(() => {
@@ -300,6 +294,7 @@ function HingedTopFlaps({
             roughness={0.85}
             transparent={xrayMode}
             opacity={matOpacity}
+            depthWrite={!xrayMode}
           />
         </mesh>
       </group>
@@ -312,6 +307,7 @@ function HingedTopFlaps({
             roughness={0.85}
             transparent={xrayMode}
             opacity={matOpacity}
+            depthWrite={!xrayMode}
           />
         </mesh>
       </group>
@@ -550,7 +546,7 @@ function SingleCartonAssembly({
 
       {/* Air Pillows (Headspace + Side Voids) */}
       {showVoidFill && visibleStepCount >= carton.placements.length && (
-        <AirPillowsLayer pillows={pillows} />
+        <AirPillowsLayer key={`${carton.boxSpec.id}-${pillows.length}`} pillows={pillows} />
       )}
 
       {/* Floating Floor Callout Pill */}
@@ -580,7 +576,7 @@ function SingleCartonAssembly({
           {showVoidFill && (
             <>
               <span className="mx-1.5 text-hairline-strong">|</span>
-              <span className="text-brand">
+              <span className="text-cobalt">
                 {pillows.length} {isZh ? "顆氣泡袋" : "pillows"}
               </span>
             </>

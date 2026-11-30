@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { Order, OrderItem, PackedCarton } from "@/engine/types";
 import { verifyCartonGeometry } from "@/engine/geometryVerifier";
-import { ITEM_PALETTE } from "@/components/CartonCanvas3D";
+import { STUDIO_ITEM_PALETTE as ITEM_PALETTE } from "@/components/studioPalette";
 import { Locale } from "@/i18n/translations";
 
 interface OrderSandboxDrawerProps {

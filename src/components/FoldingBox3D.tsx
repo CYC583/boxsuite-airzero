@@ -17,12 +17,17 @@ function FoldingCartonAssembly({ dims, foldProgress }: FoldingBox3DProps) {
   const scale = 5.2 / maxD;
   const t = 0.14;
 
-  // Phase 1 (0 -> 0.65): 4 vertical side walls fold up 90 degrees
-  const wallT = Math.min(1, foldProgress / 0.65);
+  // Phase 1 (0 -> 0.58): 4 vertical side walls fold up 90 degrees
+  const wallT = Math.min(1, foldProgress / 0.58);
   const wallAngle = wallT * (Math.PI / 2);
 
-  // Phase 2 (0.6 -> 1.0): top flaps fold inward 90 degrees
-  const flapT = Math.max(0, (foldProgress - 0.6) / 0.4);
+  // Phase 2 (0.52 -> 0.82): left/right minor dust flaps fold inward 90 degrees
+  const dustT = Math.max(0, Math.min(1, (foldProgress - 0.52) / 0.3));
+  const dustAngle = dustT * (Math.PI / 2);
+  const dustD = Math.min(l * 0.34, w * 0.45);
+
+  // Phase 3 (0.72 -> 1.0): front/back major top flaps fold inward 90 degrees
+  const flapT = Math.max(0, (foldProgress - 0.72) / 0.28);
   const flapAngle = flapT * (Math.PI / 2);
   const flapD = w * 0.49;
 
@@ -69,22 +74,36 @@ function FoldingCartonAssembly({ dims, foldProgress }: FoldingBox3DProps) {
         </group>
       </group>
 
-      {/* Left Wall (folds up around -X edge) */}
+      {/* Left Wall (folds up around -X edge) + Inner Dust Flap */}
       <group position={[-l / 2, 0, 0]} rotation={[0, 0, -wallAngle]}>
         <mesh position={[-h / 2, 0, 0]} castShadow>
           <boxGeometry args={[h, t, w]} />
           <meshStandardMaterial color="#CCA070" roughness={0.86} />
           <Edges color="#E11D48" threshold={15} />
         </mesh>
+        <group position={[-h, 0, 0]} rotation={[0, 0, -dustAngle]}>
+          <mesh position={[-dustD / 2, -0.02, 0]} castShadow>
+            <boxGeometry args={[dustD, t * 0.85, w - 0.25]} />
+            <meshStandardMaterial color="#D6AC7E" roughness={0.85} />
+            <Edges color="#2563EB" threshold={15} />
+          </mesh>
+        </group>
       </group>
 
-      {/* Right Wall (folds up around +X edge) */}
+      {/* Right Wall (folds up around +X edge) + Inner Dust Flap */}
       <group position={[l / 2, 0, 0]} rotation={[0, 0, wallAngle]}>
         <mesh position={[h / 2, 0, 0]} castShadow>
           <boxGeometry args={[h, t, w]} />
           <meshStandardMaterial color="#CCA070" roughness={0.86} />
           <Edges color="#E11D48" threshold={15} />
         </mesh>
+        <group position={[h, 0, 0]} rotation={[0, 0, dustAngle]}>
+          <mesh position={[dustD / 2, -0.02, 0]} castShadow>
+            <boxGeometry args={[dustD, t * 0.85, w - 0.25]} />
+            <meshStandardMaterial color="#D6AC7E" roughness={0.85} />
+            <Edges color="#2563EB" threshold={15} />
+          </mesh>
+        </group>
       </group>
     </group>
   );

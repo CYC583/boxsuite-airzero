@@ -103,7 +103,7 @@ function PalletStack({
   return (
     <group position={[offsetX, 0, 0]} scale={[0.1, 0.1, 0.1]}>
       <WoodenPalletBase />
-      {load.positions.slice(0, 160).map((pos, idx) => (
+      {load.positions.slice(0, 320).map((pos, idx) => (
         <mesh key={idx} position={pos} castShadow receiveShadow>
           <boxGeometry
             args={[
@@ -153,7 +153,8 @@ export function PalletCanvas3D({
           </span>
           <span className="text-steel">→</span>
           <span className="rounded-full border border-sage-border bg-sage-soft px-2.5 py-1 font-semibold text-sage tabular-nums">
-            {optLoad.totalBoxes} {isZh ? "箱／板" : "boxes/pallet"} (+{Math.max(0, gainPct)}%)
+            {optLoad.totalBoxes} {isZh ? "箱／板" : "boxes/pallet"}
+            {gainPct !== 0 ? ` (${gainPct > 0 ? "+" : ""}${gainPct}%)` : ""}
           </span>
         </div>
       </div>
