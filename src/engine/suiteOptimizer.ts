@@ -37,6 +37,13 @@ export interface SensitivityRow {
   costSavedUsd: number;
 }
 
+export interface SolverTelemetry {
+  ordersEvaluated: number;
+  saIterations: number;
+  seed: number;
+  elapsedMs: number;
+}
+
 export interface SuiteOptimizationOutput {
   baselineSuite: BoxSpec[];
   baselineMetrics: SuiteMetrics;
@@ -44,6 +51,7 @@ export interface SuiteOptimizationOutput {
   optimizedMetrics: SuiteMetrics;
   paretoFrontier: ParetoPoint[];
   sensitivityMatrix: SensitivityRow[];
+  telemetry: SolverTelemetry;
   sampleResultsBaseline: OrderPackingResult[];
   sampleResultsOptimized: OrderPackingResult[];
 }
@@ -79,8 +87,10 @@ export function optimizeBoxSuite(params: {
   seed?: number;
 }): SuiteOptimizationOutput {
   const { orders, options } = params;
+  const tStart = typeof performance !== "undefined" ? performance.now() : Date.now();
   const targetK = Math.max(3, Math.min(12, params.targetK));
-  const rng = createSeededRng(params.seed ?? 20261221);
+  const seed = params.seed ?? 20261221;
+  const rng = createSeededRng(seed);
 
   const baselineSuite =
     params.customBaselineSuite && params.customBaselineSuite.length > 0
@@ -307,6 +317,14 @@ export function optimizeBoxSuite(params: {
     };
   });
 
+  const elapsedMs = Math.max(
+    1,
+    Math.round(
+      (typeof performance !== "undefined" ? performance.now() : Date.now()) -
+        tStart
+    )
+  );
+
   return {
     baselineSuite,
     baselineMetrics: baselineEval.metrics,
@@ -314,6 +332,12 @@ export function optimizeBoxSuite(params: {
     optimizedMetrics: chosenEval!.metrics,
     paretoFrontier,
     sensitivityMatrix,
+    telemetry: {
+      ordersEvaluated: orders.length,
+      saIterations: 80,
+      seed,
+      elapsedMs,
+    },
     sampleResultsBaseline: baselineEval.results.slice(0, 25),
     sampleResultsOptimized: chosenEval!.results.slice(0, 25),
   };

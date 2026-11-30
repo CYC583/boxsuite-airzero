@@ -12,7 +12,7 @@ import {
   Tooltip,
   Legend,
 } from "recharts";
-import { ArrowRight, Download } from "lucide-react";
+import { ArrowRight, Box, Cpu, Download, FileSpreadsheet } from "lucide-react";
 import { ImpactDelta, PackingOptions, ParetoPoint } from "@/engine/types";
 import { SuiteOptimizationOutput } from "@/engine/suiteOptimizer";
 import {
@@ -31,6 +31,7 @@ interface BenchmarkDashboardProps {
   datasetLabel: string;
   isLoading: boolean;
   onSelectPadding: (cm: number) => void;
+  onInspectOrderIn3D: (orderId: string) => void;
   onGoStep3: () => void;
   locale: Locale;
   t: Dictionary;
@@ -43,10 +44,12 @@ export function BenchmarkDashboard({
   datasetLabel,
   isLoading,
   onSelectPadding,
+  onInspectOrderIn3D,
   onGoStep3,
   locale,
   t,
 }: BenchmarkDashboardProps) {
+  const isZh = locale === "zh-TW";
   const paretoData = React.useMemo(() => {
     if (!output) return [];
     return output.paretoFrontier.map((pt: ParetoPoint) => ({
@@ -69,6 +72,78 @@ export function BenchmarkDashboard({
     a.click();
     URL.revokeObjectURL(url);
   };
+
+  const handleDownloadProcurementCsv = () => {
+    if (!output) return;
+    const header =
+      "box_id,inner_l_in,inner_w_in,inner_h_in,billed_l_in,billed_w_in,billed_h_in,board_grade,is_multi_depth,order_count,order_share_pct,blank_area_sqft,tare_weight_kg";
+    const lines = output.optimizedSuite.map((box) => {
+      const count = output.optimizedMetrics.boxUsage[box.id] ?? 0;
+      const share =
+        output.optimizedMetrics.packedCount > 0
+          ? ((count / output.optimizedMetrics.packedCount) * 100).toFixed(2)
+          : "0.00";
+      const od = computeOuterDims(
+        box.innerDims,
+        box.boardGrade,
+        options.includeBulgeTolerance
+      );
+      const bm = evaluateBoardMetrics(
+        box.innerDims,
+        box.boardGrade,
+        5,
+        options.includeBulgeTolerance
+      );
+      return [
+        box.id,
+        box.innerDims.l,
+        box.innerDims.w,
+        box.innerDims.h,
+        Math.ceil(od.l),
+        Math.ceil(od.w),
+        Math.ceil(od.h),
+        box.boardGrade,
+        box.isMultiDepth ? "yes" : "no",
+        count,
+        share,
+        bm.blankAreaSqFt.toFixed(3),
+        bm.tareWeightKg.toFixed(3),
+      ].join(",");
+    });
+    const blob = new Blob([[header, ...lines].join("\n")], {
+      type: "text/csv",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `boxsuite-procurement-plan-K${output.optimizedSuite.length}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  // Top real audited orders where BoxSuite achieved biggest empty-space & cost wins
+  const auditedWins = React.useMemo(() => {
+    if (!output) return [];
+    const baseById = new Map(
+      output.sampleResultsBaseline.map((r) => [r.orderId, r])
+    );
+    return output.sampleResultsOptimized
+      .map((opt) => {
+        const base = baseById.get(opt.orderId);
+        if (!base || !base.success || !opt.success) return null;
+        return {
+          orderId: opt.orderId,
+          baseEmptyPct: base.maxEmptySpaceRatio * 100,
+          optEmptyPct: opt.maxEmptySpaceRatio * 100,
+          optBoxId: opt.cartons[0]?.boxSpec.id ?? "-",
+          ppwrPass: opt.ppwrCompliant,
+          savedUsd: base.totalCostUsd - opt.totalCostUsd,
+        };
+      })
+      .filter((x): x is NonNullable<typeof x> => x !== null)
+      .sort((a, b) => b.savedUsd - a.savedUsd)
+      .slice(0, 6);
+  }, [output]);
 
   return (
     <div className="space-y-6">
@@ -170,9 +245,25 @@ export function BenchmarkDashboard({
               {t.step2.boxesTableSub}
             </p>
           </div>
-          <span className="rounded-full border border-hairline bg-stone px-3 py-1 font-mono text-[11px] font-medium text-slate">
-            {datasetLabel}
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {output?.telemetry && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-stone px-3 py-1 font-mono text-[11px] text-slate">
+                <Cpu className="h-3 w-3 text-cobalt" />
+                {output.telemetry.ordersEvaluated.toLocaleString()}{" "}
+                {isZh ? "單" : "orders"} · {output.telemetry.elapsedMs}ms · SA{" "}
+                {output.telemetry.saIterations}
+              </span>
+            )}
+            <button
+              type="button"
+              disabled={!output}
+              onClick={handleDownloadProcurementCsv}
+              className="inline-flex min-h-[32px] items-center gap-1.5 rounded-xl border border-hairline bg-sheet px-3 py-1 text-xs font-medium text-ink shadow-xs hover:border-cobalt-border hover:bg-cobalt-soft hover:text-cobalt disabled:opacity-40 no-print"
+            >
+              <FileSpreadsheet className="h-3.5 w-3.5 text-cobalt" />
+              <span>{isZh ? "匯出採購清單 .CSV" : "Export Spec .CSV"}</span>
+            </button>
+          </div>
         </div>
 
         <div className="overflow-x-auto">
@@ -421,6 +512,90 @@ export function BenchmarkDashboard({
           onSelectPadding={onSelectPadding}
           locale={locale}
         />
+      )}
+
+      {/* Click-to-3D Real Audited Order Inspector */}
+      {auditedWins.length > 0 && (
+        <div className="studio-card overflow-hidden no-print">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-6 py-4">
+            <div className="flex items-center gap-2">
+              <Box className="h-4 w-4 text-cobalt" />
+              <div>
+                <h3 className="text-sm font-semibold text-ink">
+                  {isZh
+                    ? "真實訂單抽查：點選任一筆直接跳轉 3D 剖面驗證"
+                    : "Real Audited Orders: Click Any Row to Inspect in 3D"}
+                </h3>
+                <p className="mt-0.5 text-xs text-slate">
+                  {isZh
+                    ? "不只看平均值——點任何一筆真實訂單，立刻在 Step 1 旋轉檢視換箱前後 3D 裝箱結果。"
+                    : "Don't just trust averages — click any real order below to open its exact 3D before/after packing."}
+                </p>
+              </div>
+            </div>
+            <span className="rounded-full border border-hairline bg-stone px-3 py-1 font-mono text-[11px] text-slate">
+              {datasetLabel}
+            </span>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-hairline bg-stone font-mono text-[11px] text-steel uppercase">
+                  <th className="px-6 py-2.5">
+                    {isZh ? "真實訂單編號" : "Order ID"}
+                  </th>
+                  <th className="px-4 py-2.5">
+                    {isZh ? "空箱率變化" : "Empty Air Change"}
+                  </th>
+                  <th className="px-4 py-2.5">
+                    {isZh ? "指定紙箱" : "Assigned Box"}
+                  </th>
+                  <th className="px-4 py-2.5">
+                    {isZh ? "單筆省費" : "Order Savings"}
+                  </th>
+                  <th className="px-6 py-2.5 text-right">
+                    {isZh ? "3D 檢視" : "3D Inspect"}
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-hairline">
+                {auditedWins.map((row) => (
+                  <tr
+                    key={row.orderId}
+                    onClick={() => onInspectOrderIn3D(row.orderId)}
+                    className="cursor-pointer transition-colors hover:bg-cobalt-soft/50"
+                  >
+                    <td className="px-6 py-3 font-mono font-semibold text-ink">
+                      {row.orderId}
+                    </td>
+                    <td className="px-4 py-3 font-mono tabular-nums">
+                      <span className="text-coral">
+                        {row.baseEmptyPct.toFixed(1)}%
+                      </span>{" "}
+                      →{" "}
+                      <span className="font-semibold text-sage">
+                        {row.optEmptyPct.toFixed(1)}%
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 font-mono text-slate">
+                      {row.optBoxId}
+                    </td>
+                    <td className="px-4 py-3 font-mono font-semibold text-sage tabular-nums">
+                      {row.savedUsd >= 0 ? "+" : ""}$
+                      {row.savedUsd.toFixed(2)}
+                    </td>
+                    <td className="px-6 py-3 text-right">
+                      <span className="inline-flex items-center gap-1 rounded-lg border border-cobalt-border bg-cobalt-soft px-2.5 py-1 font-mono text-[11px] font-medium text-cobalt">
+                        {isZh ? "開 3D 看" : "Inspect 3D"} →
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
       )}
     </div>
   );

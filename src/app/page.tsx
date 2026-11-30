@@ -46,6 +46,7 @@ import { TrapCalculatorCard } from "@/components/TrapCalculatorCard";
 import { BenchmarkDashboard } from "@/components/BenchmarkDashboard";
 import { OrderSandboxDrawer } from "@/components/OrderSandboxDrawer";
 import { PackingSlipModal } from "@/components/PackingSlipModal";
+import { CarrierShowdownStrip } from "@/components/CarrierShowdownStrip";
 import type { SyncedCameraState } from "@/components/CartonCanvas3D";
 import {
   CleaningReport,
@@ -411,6 +412,21 @@ export default function BoxSuiteStudioPage() {
     setAnimSeed((s) => s + 1);
   };
 
+  const handleInspectOrderIn3D = (orderId: string) => {
+    const found = orders.find((o) => o.orderId === orderId);
+    if (!found) return;
+    setCustomOrder({
+      orderId: `OLIST-${found.orderId}`,
+      items: found.items,
+    });
+    setPresetKey("custom");
+    setVisibleStep(found.items.length);
+    setHighlightedIndex(null);
+    setAnimSeed((s) => s + 1);
+    setActiveTab("step1");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   const impact = useMemo(() => {
     if (!optOutput) return null;
     return computeImpactDelta(
@@ -771,6 +787,13 @@ export default function BoxSuiteStudioPage() {
               onUpdateCustomOrder={handleUpdateCustomOrder}
               onDrawRealOlistOrder={handleDrawRealOlistOrder}
               hasRealOlistOrders={orders.length > 0}
+              locale={locale}
+            />
+
+            {/* Live 3-Carrier Tariff Shock Showdown (UPS vs FedEx vs USPS) */}
+            <CarrierShowdownStrip
+              baselineCarton={heroComparison.baselineCarton}
+              optimizedCarton={heroComparison.optimizedCarton}
               locale={locale}
             />
 
@@ -1244,6 +1267,7 @@ export default function BoxSuiteStudioPage() {
                   datasetLabel={datasetLabel}
                   isLoading={isOptimizing}
                   onSelectPadding={setBufferPaddingCm}
+                  onInspectOrderIn3D={handleInspectOrderIn3D}
                   onGoStep3={() => setActiveTab("step3")}
                   locale={locale}
                   t={t}
