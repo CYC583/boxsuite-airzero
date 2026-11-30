@@ -18,6 +18,7 @@ E-commerce parcels routinely ship **30–77% air** stuffed with non-recyclable L
   - **Corrugated Industrial Physics** (`corrugatedPhysics.ts`): Exact C-Flute / BC-Flute ID-to-OD model, **DIM-Safe Golden Inset** sizing, FEFCO 0201 blank area $(2L + 2W + 1.25)(H + W)$, and **McKee (1963) BCT** stacking verification.
   - **Box-Suite Pareto Optimizer** (`suiteOptimizer.ts`): Seeded deterministic Greedy + Simulated Annealing search across $K = 3..12$ box SKUs with material shadow pricing and Zero-Box routing (SIPP / sales-packaging exemption under PPWR Art. 24 + 100% curbside-recyclable paper mailer option).
   - **1:1 Industrial `.DXF` Generator** (`dxfGenerator.ts`): Pure TypeScript AutoCAD R12 (`AC1009`) ASCII DXF output with separated `CUT` (solid) and `CREASE` (dashed) CAD layers.
+- **ML SKU Dimension Predictor** (`dimensionPredictor.ts`): Category-conditioned k-NN that estimates L×W×H from category + shipping weight for merchants who never measured their products. Leak-free SKU hold-out: median volume error ×1.58 (vs ×1.92 category median); a box set designed from predicted dims keeps 86.7% of the waste saving on 400 held-out orders. Retrain with `npm run train:dims`.
 - **Reproducible Real Open-Data Benchmark**: Includes `scripts/prepare-olist.ts` to download and audit the official Kaggle/Olist Brazilian E-Commerce Dataset (95,762 valid unique orders) into deterministic `olist-10k-mixed.json` and `olist-3k-multi.json` benchmarks.
 - **Bilingual Studio UI (`EN` / `繁體中文`)**: Synced dual-viewport Three.js 3D X-Ray split-screen, Tariff Time Machine (`2024 Legacy` vs. `2026/12/21 Active`), interactive `12×12×12"` Trap & DXF exporter, and EU PPWR Compliance Passport (`.JSON`) / Warehouse 3D Packing Guide (`.PDF`).
 
@@ -26,9 +27,17 @@ E-commerce parcels routinely ship **30–77% air** stuffed with non-recyclable L
 ```bash
 npm install
 npm run typecheck   # Strict TypeScript check
-npm test            # 17 Vitest tests (engine, physics, 250-order Olist geometric invariants)
+npm test            # 21 Vitest tests (engine, physics, ML hold-out, 250-order Olist geometric invariants)
 npm run dev         # Launch local workbench at http://localhost:3000
 ```
+
+## Measured Result (3,000 real multi-item Olist orders, per 1,000 orders)
+
+| | Typical 3-box set | BoxSuite K = 6 |
+|---|---|---|
+| Cardboard | 854.6 kg | 832.0 kg |
+| LDPE air-pillow film (1.5 g/L of void) | 75.7 kg | 43.4 kg |
+| Orders within PPWR 2030 50% cap | 17.7% | 49.4% |
 
 To regenerate the Olist benchmark datasets from the official public CSVs:
 

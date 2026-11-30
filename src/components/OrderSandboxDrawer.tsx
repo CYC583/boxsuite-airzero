@@ -6,8 +6,10 @@ import {
   Plus,
   Shuffle,
   SlidersHorizontal,
+  Sparkles,
   Trash2,
 } from "lucide-react";
+import { DimModel, predictDims } from "@/engine/dimensionPredictor";
 import { Order, OrderItem, PackedCarton } from "@/engine/types";
 import { verifyCartonGeometry } from "@/engine/geometryVerifier";
 import { STUDIO_ITEM_PALETTE as ITEM_PALETTE } from "@/components/studioPalette";
@@ -48,6 +50,58 @@ export function OrderSandboxDrawer({
     [optimizedCarton]
   );
 
+  // ML dimension predictor: lazily loaded the first time the editor opens
+  const [dimModel, setDimModel] = React.useState<DimModel | null>(null);
+  const [modelState, setModelState] = React.useState<
+    "idle" | "loading" | "ready" | "error"
+  >("idle");
+  // idx -> dims the model wrote; the badge shows only while the item still has those dims
+  const [predicted, setPredicted] = React.useState<
+    Map<number, { l: number; w: number; h: number }>
+  >(() => new Map());
+  const [safeMode, setSafeMode] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!editorOpen || modelState !== "idle") return;
+    setModelState("loading");
+    fetch("/data/dim-model.json")
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json() as Promise<DimModel>;
+      })
+      .then((m) => {
+        setDimModel(m);
+        setModelState("ready");
+      })
+      .catch((err) => {
+        console.warn("Dimension model failed to load:", err);
+        setModelState("error");
+      });
+  }, [editorOpen, modelState]);
+
+  const categories = React.useMemo(
+    () => (dimModel ? Object.keys(dimModel.byCategory).sort() : []),
+    [dimModel]
+  );
+
+  const clampDim = (v: number) => Math.max(0.5, Math.min(24, Math.round(v * 4) / 4));
+
+  const handlePredictAll = () => {
+    if (!dimModel) return;
+    const next = order.items.map((it) => {
+      const p = predictDims(dimModel, it.category, it.weightLb, safeMode ? 0.75 : 0.5);
+      return { ...it, lIn: clampDim(p.dims.l), wIn: clampDim(p.dims.w), hIn: clampDim(p.dims.h) };
+    });
+    setPredicted(new Map(next.map((it, i) => [i, { l: it.lIn, w: it.wIn, h: it.hIn }])));
+    onUpdateCustomOrder(next);
+  };
+
+  const handleCategoryChange = (idx: number, category: string) => {
+    onUpdateCustomOrder(
+      order.items.map((it, i) => (i === idx ? { ...it, category } : it))
+    );
+  };
+
   const handleFieldChange = (
     idx: number,
     field: "lIn" | "wIn" | "hIn" | "weightLb",
@@ -78,6 +132,7 @@ export function OrderSandboxDrawer({
 
   const handleRemoveItem = (idx: number) => {
     if (order.items.length <= 1) return;
+    setPredicted(new Map()); // indices shift after removal
     onUpdateCustomOrder(order.items.filter((_, i) => i !== idx));
   };
 
@@ -222,6 +277,52 @@ export function OrderSandboxDrawer({
             </button>
           </div>
 
+          {/* ML: predict L×W×H from category + shipping weight */}
+          <div
+            className="mb-3 flex flex-col gap-2 rounded-xl border border-hairline bg-stone px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"
+            data-testid="dim-predictor"
+          >
+            <div className="text-[11px] leading-relaxed text-slate">
+              <span className="font-semibold text-ink">
+                {isZh ? "沒量過尺寸？" : "Never measured your products?"}
+              </span>{" "}
+              {isZh
+                ? "選好類別、填入重量，用 8,500 筆真實 Olist 商品訓練的 kNN 模型預估長寬高。"
+                : "Pick a category, enter the weight, and a kNN model trained on 8,500 real Olist products estimates L×W×H."}
+              {modelState === "error" && (
+                <span className="ml-1 font-medium text-coral">
+                  {isZh ? "模型載入失敗，請重新整理頁面。" : "Model failed to load — please reload the page."}
+                </span>
+              )}
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <label className="flex items-center gap-1.5 text-[11px] text-slate">
+                <input
+                  type="checkbox"
+                  checked={safeMode}
+                  onChange={(e) => setSafeMode(e.target.checked)}
+                  className="accent-cobalt"
+                />
+                {isZh ? "保守（P75，少裝不下）" : "Safe (P75, fewer too-small)"}
+              </label>
+              <button
+                type="button"
+                disabled={modelState !== "ready"}
+                onClick={handlePredictAll}
+                className="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg border border-cobalt-border bg-cobalt-soft px-3 text-xs font-medium text-cobalt hover:bg-cobalt hover:text-white disabled:opacity-40"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                {modelState === "loading"
+                  ? isZh
+                    ? "載入模型中…"
+                    : "Loading model…"
+                  : isZh
+                    ? "預估全部尺寸"
+                    : "Predict all sizes"}
+              </button>
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
             {order.items.map((it, idx) => (
               <div
@@ -240,7 +341,31 @@ export function OrderSandboxDrawer({
                     <span className="truncate font-mono text-[11px] font-semibold text-ink">
                       {it.sku}
                     </span>
+                    {(() => {
+                      const d = predicted.get(idx);
+                      return d && d.l === it.lIn && d.w === it.wIn && d.h === it.hIn;
+                    })() && (
+                      <span className="shrink-0 rounded-full border border-cobalt-border bg-cobalt-soft px-1.5 py-px font-mono text-[9px] font-semibold text-cobalt">
+                        {isZh ? "ML 預估" : "ML EST."}
+                      </span>
+                    )}
                   </div>
+                  <select
+                    aria-label={isZh ? "商品類別" : "Product category"}
+                    value={it.category}
+                    disabled={categories.length === 0}
+                    onChange={(e) => handleCategoryChange(idx, e.target.value)}
+                    className="w-full rounded-md border border-hairline bg-sheet px-1.5 py-1 font-mono text-[11px] text-ink focus:border-cobalt focus:outline-none disabled:opacity-60"
+                  >
+                    {(categories.includes(it.category)
+                      ? categories
+                      : [it.category, ...categories]
+                    ).map((c) => (
+                      <option key={c} value={c}>
+                        {c.replace(/_/g, " ")}
+                      </option>
+                    ))}
+                  </select>
                   <div className="grid grid-cols-4 gap-1.5 font-mono text-[11px]">
                     {(
                       [

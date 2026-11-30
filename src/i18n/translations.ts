@@ -245,7 +245,7 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       kpiCo2Sub: "US EPA WARM v16 + freight trucks",
       kpiMoney: "Est. Savings / Year",
       kpiMoneyFloor: "Conservative floor",
-      kpiEuRule: "EU 50% Air Rule Pass Rate",
+      kpiEuRule: "Ready for EU 2030 50% Cap",
       kpiBaseline: "Before",
       boxesTableTitle: "Recommended Box Sizes to Order",
       boxesTableSub:
@@ -260,10 +260,10 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       splitNote:
         "* Percentages can add up to slightly over 100% when oversized orders are split into 2 smaller boxes.",
       chartTitle: "How Many Box Sizes Should You Stock?",
-      chartSub: "Compare yearly trash saved (bars) vs. EU 50% rule pass rate (line)",
+      chartSub: "Compare yearly trash saved (bars) vs. share of orders ready for the EU 2030 50% cap (line)",
       chartX: "Number of Box Sizes (K)",
       chartWaste: "Waste Saved (kg/yr)",
-      chartEu: "EU Rule Pass (%)",
+      chartEu: "EU 2030 Ready (%)",
       ghgTitle: "Where the CO₂ Savings Come From (MTCO₂e / yr)",
       ghgBoard: "Less Cardboard Manufactured",
       ghgPlastic: "Less Plastic Bubble Fill",
@@ -416,7 +416,7 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       kpiCo2Sub: "依美國 EPA WARM v16 與貨運係數",
       kpiMoney: "每年預估省下金額",
       kpiMoneyFloor: "保守合約下限",
-      kpiEuRule: "歐盟 50% 空箱法規合規率",
+      kpiEuRule: "符合歐盟 2030 空箱 50% 上限",
       kpiBaseline: "原本基準",
       boxesTableTitle: "建議採購的最佳紙箱清單",
       boxesTableSub:
@@ -431,10 +431,10 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       splitNote:
         "＊當超大訂單拆成 2 個小箱寄送時，各箱型涵蓋比例加總可能會略高於 100%。",
       chartTitle: "倉庫該備幾種紙箱最划算？",
-      chartSub: "對照每年減少的垃圾重量（長條）與歐盟合規率（折線）",
+      chartSub: "對照每年減少的垃圾重量（長條）與符合 2030 歐盟上限的訂單比例（折線）",
       chartX: "紙箱種類數（K）",
       chartWaste: "每年減廢（kg）",
-      chartEu: "歐盟合規率（%）",
+      chartEu: "2030 達標率（%）",
       ghgTitle: "減碳成效來源拆解（公噸 CO₂e／年）",
       ghgBoard: "少製造瓦楞紙板",
       ghgPlastic: "少用塑膠氣泡袋",

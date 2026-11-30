@@ -20,6 +20,31 @@ We measure effectiveness across two auditable tiers:
 
 ---
 
+## Measured Results (reproducible: `npm test`, `npm run train:dims`)
+
+Replaying **2,924 packable real multi-item Olist orders** against a typical 3-box SMB stock set (UPS Ground, 0 cm padding, K = 6 boxes):
+
+| Per 1,000 orders shipped | Typical 3-box set | BoxSuite K = 6 | Change |
+|---|---|---|---|
+| Corrugated cardboard | 854.6 kg | 832.0 kg | −2.6% |
+| LDPE air-pillow film | 75.7 kg | 43.4 kg | **−42.7%** |
+| Orders within the PPWR 2030 50% empty-space cap | 17.7% | 49.4% | **×2.8** |
+
+- Cardboard falls only modestly because right-sized boxes still need walls; the big win is the plastic void fill that the EU will count as empty space. Plastic mass uses **1.5 g LDPE per liter of void** (Pregis 19 µm, 200×130 mm air-pillow film spec; upper end of our 1.2–1.6 g/L estimate).
+- Projected to a 50,000-order/yr merchant: ≈ 2.7 t packaging avoided and ≈ 20.8 t CO₂e (US EPA WARM v16; 65% of that comes from fewer freight trailer trips, our least certain factor).
+- A 4-tier fragile-padding stress test (0 / 0.5 / 1 / 2 cm) runs on the same full order set; the active tier is guaranteed by a unit test to equal the headline numbers.
+
+## Machine Learning: "Never measured your products?"
+
+Most small sellers know each SKU's **category and shipping weight** but not its L×W×H, which blocks any cartonization tool. BoxSuite ships a **category-conditioned k-NN regressor** (log-weight space, cube-root weight scaling, k = 9) trained on 8,500 real Olist products, with a leak-free 20% SKU hold-out:
+
+| Hold-out (1,730 SKUs) | Global median | Category median | **k-NN** | k-NN safe (P75) |
+|---|---|---|---|---|
+| Median volume error | ×2.38 | ×1.92 | **×1.58** | ×1.94 |
+| Box too small for the real item | 68.0% | 58.8% | 52.0% | **26.1%** |
+
+**Decision-level test:** a 6-box set designed purely from *predicted* dims for 400 held-out orders (515 never-seen SKUs), then scored on their *true* dims, keeps **86.7% of the waste saving and 98.3% of the cost saving** (category-median baseline: 80.4% / 99.9%). Honest takeaway: box-set design is robust to dimension error; k-NN's extra value is per-item packing and halving too-small boxes in safe mode. Model + metrics: `public/data/dim-model.json`, code: `src/engine/dimensionPredictor.ts`, tests: `tests/unit/dimensionPredictor.test.ts`.
+
 ## Inspiration
 
 Enterprise giants like Amazon have invested billions to eliminate 5.4 million metric tons of packaging waste and certify 28 million SIPP SKUs. Meanwhile, millions of SMB Shopify, WooCommerce, and Amazon FBM sellers are stuck buying whole-inch stock cartons (`12×10×8"`, `12×12×12"`), stuffing them with plastic air pillows, and silently paying a **15%–50% "cardboard wall rounding tax"** because C-Flute corrugated walls (`+0.375"` L/W, `+0.625"` H) push every whole-inch box up a full inch under 2025–2026 carrier laser scanners. Existing enterprise cartonization software costs \$189–\$249+/month or requires weeks of WMS integration. We built **BoxSuite** to put industrial-grade 3D box-suite optimization directly in any browser—free, open-source, and zero-backend.
@@ -43,7 +68,8 @@ Enterprise giants like Amazon have invested billions to eliminate 5.4 million me
   - **Independent Geometry Verifier (`geometryVerifier.ts`):** Mathematically asserts 0 overlaps, 0 out-of-bounds, and 100% base support on every packed carton.
   - **Industrial Corrugated Physics (`corrugatedPhysics.ts`):** Exact C-Flute/BC-Flute ID-to-OD tolerances, FEFCO 0201 blank area, and McKee (1963) BCT stacking load checks.
 - **Frontend & 3D:** Next.js 15, TypeScript, Tailwind CSS v4, Three.js (`@react-three/fiber` + `@react-three/drei`), Recharts, and 100% EN / Traditional Chinese (`zh-TW`) localization.
-- **Automated Testing & CI:** 17 Vitest tests (engine, corrugated/drop physics, and a 250-order real Kaggle Olist geometric invariant regression), Playwright E2E workflow tests, and GitHub Actions CI.
+- **ML Dimension Predictor (`dimensionPredictor.ts`, `dimModelEval.ts`, `scripts/train-dim-model.ts`):** k-NN regressor, SKU-hash hold-out, decision-level evaluation, lazily loaded 159 KB model.
+- **Automated Testing & CI:** 21 Vitest tests (engine, corrugated/drop physics, ML hold-out metrics, and a 250-order real Kaggle Olist geometric invariant regression), Playwright E2E workflow tests, and GitHub Actions CI.
 
 ## What's Next
 

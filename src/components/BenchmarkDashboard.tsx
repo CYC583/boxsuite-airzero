@@ -13,9 +13,10 @@ import {
   Tooltip,
   Legend,
 } from "recharts";
-import { ArrowRight, Box, Cpu, Download, FileSpreadsheet } from "lucide-react";
+import { ArrowRight, Box, Cpu, Download, FileSpreadsheet, Recycle } from "lucide-react";
 import { ImpactDelta, PackingOptions, ParetoPoint } from "@/engine/types";
 import { SuiteOptimizationOutput } from "@/engine/suiteOptimizer";
+import { wastePerThousandOrders } from "@/engine/impactCalculator";
 import {
   computeOuterDims,
   evaluateBoardMetrics,
@@ -53,6 +54,7 @@ export function BenchmarkDashboard({
   output,
   impact,
   options,
+  annualVolume,
   datasetLabel,
   isLoading,
   onSelectPadding,
@@ -87,8 +89,11 @@ export function BenchmarkDashboard({
 
   const handleDownloadProcurementCsv = () => {
     if (!output) return;
+    const packed = Math.max(1, output.optimizedMetrics.packedCount);
+    // Cartons per 1,000 orders (split shipments can use >1 carton per order)
+    const perThousand = (count: number) => Math.round((count / packed) * 1000);
     const header =
-      "box_id,inner_l_in,inner_w_in,inner_h_in,billed_l_in,billed_w_in,billed_h_in,board_grade,is_multi_depth,order_count,order_share_pct,blank_area_sqft,tare_weight_kg";
+      "box_id,inner_l_in,inner_w_in,inner_h_in,billed_l_in,billed_w_in,billed_h_in,board_grade,is_multi_depth,order_count,order_share_pct,blank_area_sqft,tare_weight_kg,boxes_per_1000_orders,annual_qty_at_volume";
     const lines = output.optimizedSuite.map((box) => {
       const count = output.optimizedMetrics.boxUsage[box.id] ?? 0;
       const share =
@@ -120,6 +125,8 @@ export function BenchmarkDashboard({
         share,
         bm.blankAreaSqFt.toFixed(3),
         bm.tareWeightKg.toFixed(3),
+        perThousand(count),
+        Math.ceil((perThousand(count) / 1000) * annualVolume),
       ].join(",");
     });
     const blob = new Blob([[header, ...lines].join("\n")], {
@@ -157,8 +164,72 @@ export function BenchmarkDashboard({
       .slice(0, 6);
   }, [output]);
 
+  const perThousand = React.useMemo(
+    () =>
+      output
+        ? wastePerThousandOrders(output.baselineMetrics, output.optimizedMetrics)
+        : null,
+    [output]
+  );
+
   return (
     <div className="space-y-6">
+      {/* Headline: waste per 1,000 orders, measured directly on the replayed real orders */}
+      {perThousand && !isLoading && (
+        <div
+          className="studio-card px-5 py-4"
+          data-testid="per-thousand-receipt"
+        >
+          <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] font-semibold tracking-wider text-sage uppercase">
+            <Recycle className="h-3.5 w-3.5" />
+            {isZh
+              ? `每出貨 1,000 單 · 實測於 ${perThousand.measuredOrders.toLocaleString()} 筆真實 Olist 訂單`
+              : `Per 1,000 orders shipped · measured on ${perThousand.measuredOrders.toLocaleString()} real Olist orders`}
+          </div>
+          <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {[
+              {
+                label: isZh ? "瓦楞紙板" : "Cardboard",
+                before: perThousand.baselineBoardKg,
+                after: perThousand.optimizedBoardKg,
+                unit: "kg",
+              },
+              {
+                label: isZh ? "塑膠氣泡袋 (LDPE)" : "Plastic air pillows (LDPE)",
+                before: perThousand.baselineLdpeKg,
+                after: perThousand.optimizedLdpeKg,
+                unit: "kg",
+              },
+              {
+                label: isZh ? "符合 PPWR 2030 空箱上限" : "Ready for PPWR 2030 cap",
+                before: perThousand.baselinePpwrRate * 100,
+                after: perThousand.optimizedPpwrRate * 100,
+                unit: "%",
+              },
+            ].map((m) => (
+              <div key={m.label}>
+                <div className="text-xs text-slate">{m.label}</div>
+                <div className="mt-0.5 flex items-baseline gap-1.5 font-mono tabular-nums">
+                  <span className="text-sm text-steel line-through decoration-coral/60">
+                    {m.before.toFixed(1)}
+                  </span>
+                  <ArrowRight className="h-3 w-3 self-center text-steel" />
+                  <span className="text-xl font-bold text-ink">
+                    {m.after.toFixed(1)}
+                  </span>
+                  <span className="text-xs text-steel">{m.unit}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="mt-2 text-[11px] text-steel">
+            {isZh
+              ? `包裝材料總重減少 ${(perThousand.totalReductionPct * 100).toFixed(1)}%（對比左側基準箱組）。下方年度數字為依你設定的年出貨量 ${annualVolume.toLocaleString()} 單推算。`
+              : `${(perThousand.totalReductionPct * 100).toFixed(1)}% less packaging material by mass vs. the baseline box set. Yearly figures below are projected to your ${annualVolume.toLocaleString()} orders/yr.`}
+          </div>
+        </div>
+      )}
+
       {/* Unified 4-Metric Savings Strip (single clean card with hairline dividers, not 4 cluttered boxes) */}
       <div className="studio-card grid grid-cols-1 divide-y divide-hairline sm:grid-cols-2 sm:divide-x sm:divide-y-0 xl:grid-cols-4">
         <div className="p-5">
@@ -296,7 +367,10 @@ export function BenchmarkDashboard({
                   : `${(paybackDays / 30).toFixed(1)} ${isZh ? "個月" : "mo"}`}
               </span>
               <span className="rounded-lg border border-sage-border bg-sage-soft px-2.5 py-1 font-semibold text-sage tabular-nums">
-                {isZh ? "淨 ROI" : "Net ROI"}: {netRoiPct.toLocaleString()}%
+                {isZh ? "淨 ROI" : "Net ROI"}:{" "}
+                {netRoiPct >= 1000
+                  ? `${Math.round(netRoiPct / 100)}× ${isZh ? "前期成本" : "upfront cost"}`
+                  : `${netRoiPct.toLocaleString()}%`}
               </span>
             </div>
           </div>
@@ -604,6 +678,14 @@ export function BenchmarkDashboard({
           <PalletCanvas3D
             baselineBoxIn={topBase.innerDims}
             optimizedBoxIn={optPalletDims}
+            baselineFt3PerOrder={
+              output.baselineMetrics.totalOuterVolumeFt3 /
+              Math.max(1, output.baselineMetrics.packedCount)
+            }
+            optimizedFt3PerOrder={
+              output.optimizedMetrics.totalOuterVolumeFt3 /
+              Math.max(1, output.optimizedMetrics.packedCount)
+            }
             isZh={isZh}
           />
         );

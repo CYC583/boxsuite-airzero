@@ -36,19 +36,20 @@ Open directly on **Step 1 (`3D Studio`)** full-bleed 3D stage. Slowly orbit the 
 
 ---
 
-## Segment 3 (1:10 – 1:55): 10,000-Order Olist Benchmark, 3D Pallet Load & Sensitivity Stress Test
+## Segment 3 (1:10 – 1:55): Real-Order Benchmark — Waste per 1,000 Orders + "Never Measured?" ML
 
 **Visual:**  
-1. Click **`02 Optimize Suite`** in the top progress stepper.
-2. Show the 4 savings KPIs (`7,575+ kg` physical waste eliminated, `30.4+ MTCO₂e` avoided via US EPA WARM v16, EU PPWR compliance jumping `+31.7 pp`).
-3. Scroll to the **Pareto Frontier Chart** (`K = 3..12`), the **3D 48×40" GMA Wooden Pallet Load Simulation**, and the **4-Tier Fragile-Padding Sensitivity Matrix** (`0.0 cm` to `2.0 cm`).
-4. Click a row in **Real Audited Orders** → boom, it jumps straight back to Step 1 in 3D!
+1. Click **`02 Optimize Suite`** in the top progress stepper (default: 3,000 real multi-item Olist orders, 0 cm padding).
+2. Hold on the green **"Per 1,000 orders shipped"** strip: cardboard `854.6 → 832.0 kg`, plastic air pillows `75.7 → 43.4 kg`, orders ready for the PPWR 2030 cap `17.7% → 49.4%`.
+3. Point at the yearly projection only briefly (`2,740 kg` packaging & `20.75 MTCO₂e` per 50,000 orders/yr) and the **Pallets per 1,000 orders** badge.
+4. Cut to Step 1 → **Inspect, Rates & Edit** → **Edit / Build Custom Order** → **Predict all sizes**: the three items get `ML EST.` badges and the 3D cartons re-pack.
+5. (≤1 s) Flash the **How We Calculate → Machine Learning** hold-out card.
 
 **English Voiceover:**  
-> "In Step 2, our Web Worker runs Greedy plus Simulated Annealing across 3,000 real multi-item—or 10,000 mixed—Kaggle Olist orders in milliseconds. For a 50,000-order SMB merchant, BoxSuite eliminates over 7.5 metric tons of corrugated cardboard and LDPE film per year and avoids over 30 metric tons of CO₂e using official US EPA WARM v16 factors. You can see the exact pallet density gain on a 3D 48-by-40 GMA warehouse pallet, stress-test strict 2-centimeter fragile padding bounds, and click any single audited order to verify its 3D packing."
+> "Step 2 replays 3,000 real multi-item orders from the public Olist dataset. Per 1,000 orders, BoxSuite cuts plastic air-pillow film by more than 40% and nearly triples the share of orders that already meet the EU's 2030 fifty-percent empty-space cap. Don't know your product sizes? Pick a category, type the weight, and a model trained on 8,500 real products estimates them—on 400 held-out orders it keeps 87% of the waste saving without measuring a single item."
 
 **繁中字幕：**  
-> 「在第 2 步，Web Worker 於毫秒內對 3,000 筆多品項或 10,000 筆真實 Olist 訂單進行模擬退火求解。以年出貨 5 萬單的中型電商為例，每年可消除逾 7.5 公噸紙板與 LDPE 氣泡膜、減少超過 30 公噸碳排（採 US EPA WARM v16 係數）。畫面同步呈現 3D 48×40 吋木棧板裝載密度提升與 4 檔易碎緩衝壓力測試，點任一筆訂單都能直跳 3D 驗證。」
+> 「第 2 步重播 3,000 筆真實 Olist 多品項訂單。每出貨 1,000 單，塑膠氣泡袋減少超過四成，符合歐盟 2030 年 50% 空箱上限的訂單比例提升近三倍。沒量過商品尺寸？選類別、填重量，用 8,500 筆真實商品訓練的模型就能預估；在 400 筆保留訂單上，完全不量尺寸仍保有 87% 的減廢效果。」
 
 ---
 

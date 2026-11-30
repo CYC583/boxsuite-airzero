@@ -32,6 +32,7 @@ import {
   Order,
   OrderItem,
   PackingOptions,
+  DEFAULT_LDPE_GRAMS_PER_LITER,
 } from "@/engine/types";
 import {
   DIAGONAL_SHOWCASE_ORDER,
@@ -234,7 +235,7 @@ export default function BoxSuiteStudioPage() {
       enableMultiDepth,
       enableSipp,
       mailerPolicy,
-      ldpeGramsPerLiter: 6,
+      ldpeGramsPerLiter: DEFAULT_LDPE_GRAMS_PER_LITER,
       includeBulgeTolerance: false,
       carrierRateDiscount: 0.75,
     }),

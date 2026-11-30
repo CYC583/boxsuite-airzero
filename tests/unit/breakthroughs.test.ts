@@ -5,7 +5,7 @@ import {
   getSmbBaselineSuite,
 } from "../../src/engine/boxCatalog";
 import { packOrderWithSuite } from "../../src/engine/packer3d";
-import { PackingOptions } from "../../src/engine/types";
+import { DEFAULT_LDPE_GRAMS_PER_LITER, PackingOptions } from "../../src/engine/types";
 
 const DEFAULT_PACKING_OPTIONS: PackingOptions = {
   carrier: "UPS",
@@ -19,7 +19,7 @@ const DEFAULT_PACKING_OPTIONS: PackingOptions = {
   enableSipp: false,
   mailerPolicy: "curbside-paper",
   includeBulgeTolerance: false,
-  ldpeGramsPerLiter: 6,
+  ldpeGramsPerLiter: DEFAULT_LDPE_GRAMS_PER_LITER,
   carrierRateDiscount: 0,
 };
 import {

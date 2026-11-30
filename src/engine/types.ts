@@ -171,7 +171,7 @@ export interface PackingOptions {
   enableMultiDepth: boolean;
   enableSipp: boolean;
   mailerPolicy: MailerPolicy;
-  /** LDPE void-fill film density in grams per liter of empty space (default 6 g/L) */
+  /** LDPE void-fill film mass in grams per liter of empty space (default DEFAULT_LDPE_GRAMS_PER_LITER) */
   ldpeGramsPerLiter: number;
   /** Include realistic box bulge tolerance (0.125" mfg tolerance) */
   includeBulgeTolerance: boolean;
@@ -231,6 +231,14 @@ export interface ParetoPoint {
 
 export const CM_PER_INCH = 2.54;
 export const IN3_PER_LITER = 61.0237441;
+
+/**
+ * LDPE air-pillow film mass per liter of void, assuming the whole void is filled.
+ * Pregis PRO PAK'R 200x130 mm, 19 µm LDPE film: 515 m roll ≈ 3.7 kg net → ≈ 0.93 g per
+ * 130 mm pillow; one inflated pillow holds ≈ 0.6–0.8 L → ≈ 1.2–1.6 g/L. We use the upper
+ * end (1.5 g/L). Thicker 23–33 µm films or bubble wrap would raise it; partial fill lowers it.
+ */
+export const DEFAULT_LDPE_GRAMS_PER_LITER = 1.5;
 export const IN3_PER_FT3 = 1728;
 export const KG_PER_LB = 0.45359237;
 export const SHORT_TON_PER_KG = 0.00110231131;

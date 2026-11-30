@@ -25,7 +25,7 @@ import {
 } from "@/engine/boxCatalog";
 import { optimizeBoxSuite, parseOrdersCsv } from "@/engine/suiteOptimizer";
 import { computeImpactDelta } from "@/engine/impactCalculator";
-import { BoxSpec, Order, PackingOptions } from "@/engine/types";
+import { BoxSpec, DEFAULT_LDPE_GRAMS_PER_LITER, Order, PackingOptions } from "@/engine/types";
 
 const DEFAULT_OPTS: PackingOptions = {
   carrier: "UPS",
@@ -38,7 +38,7 @@ const DEFAULT_OPTS: PackingOptions = {
   enableMultiDepth: true,
   enableSipp: false,
   mailerPolicy: "disabled",
-  ldpeGramsPerLiter: 6,
+  ldpeGramsPerLiter: DEFAULT_LDPE_GRAMS_PER_LITER,
   includeBulgeTolerance: false,
   carrierRateDiscount: 0.75,
 };

@@ -276,10 +276,12 @@ export function optimizeBoxSuite(params: {
   }
 
   // 4-Tier Fragile Buffer Sensitivity Matrix (0 / 0.5 / 1.0 / 2.0 cm)
+  // Full data up to 3,000 orders so the current-padding row matches the headline KPIs;
+  // larger datasets use a 1,000-order deterministic sample to stay responsive.
   const sensSample =
-    orders.length <= 300
+    orders.length <= 3000
       ? orders
-      : sampleDeterministic(orders, 300, createSeededRng(20260901));
+      : sampleDeterministic(orders, 1000, createSeededRng(20260901));
   const sensTiers: Array<{
     paddingCm: number;
     label: "ideal" | "standard" | "fragile" | "heavy";
@@ -292,14 +294,21 @@ export function optimizeBoxSuite(params: {
 
   const sensitivityMatrix: SensitivityRow[] = sensTiers.map((tier) => {
     const tierOpt = { ...options, bufferPaddingCm: tier.paddingCm };
-    const baseEvalS = evaluateSuiteOnOrders(sensSample, baselineSuite, {
-      ...tierOpt,
-      enableSipp: false,
-      mailerPolicy: "disabled",
-      enableDiagonalRotation: false,
-      enableMultiDepth: false,
-    });
-    const optEvalS = evaluateSuiteOnOrders(sensSample, chosenSuite, tierOpt);
+    // Current padding on the full dataset is exactly the headline run: reuse it
+    const reuseHeadline =
+      sensSample === orders && tier.paddingCm === options.bufferPaddingCm;
+    const baseEvalS = reuseHeadline
+      ? baselineEval
+      : evaluateSuiteOnOrders(sensSample, baselineSuite, {
+          ...tierOpt,
+          enableSipp: false,
+          mailerPolicy: "disabled",
+          enableDiagonalRotation: false,
+          enableMultiDepth: false,
+        });
+    const optEvalS = reuseHeadline
+      ? chosenEval!
+      : evaluateSuiteOnOrders(sensSample, chosenSuite, tierOpt);
     const deltaS = computeImpactDelta(
       baseEvalS.metrics,
       optEvalS.metrics,

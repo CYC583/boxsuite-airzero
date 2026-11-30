@@ -8,8 +8,14 @@ import { DimensionsIn } from "@/engine/types";
 interface PalletCanvas3DProps {
   baselineBoxIn: DimensionsIn;
   optimizedBoxIn: DimensionsIn;
+  /** Fleet-level carton cube per order (ft³), from the full evaluated order set */
+  baselineFt3PerOrder?: number;
+  optimizedFt3PerOrder?: number;
   isZh: boolean;
 }
+
+// 48×40" deck × 48" stack = 53.3 ft³; assume 85% cube utilisation for mixed cartons
+const PALLET_USABLE_FT3 = ((48 * 40 * 48) / 1728) * 0.85;
 
 // Standard North American GMA Pallet: 48" x 40", max safe stack height 48"
 const PALLET_L = 48;
@@ -123,8 +129,14 @@ function PalletStack({
 export function PalletCanvas3D({
   baselineBoxIn,
   optimizedBoxIn,
+  baselineFt3PerOrder,
+  optimizedFt3PerOrder,
   isZh,
 }: PalletCanvas3DProps) {
+  const pallets = (ft3: number | undefined) =>
+    ft3 !== undefined ? (ft3 * 1000) / PALLET_USABLE_FT3 : null;
+  const basePallets = pallets(baselineFt3PerOrder);
+  const optPallets = pallets(optimizedFt3PerOrder);
   const baseLoad = useMemo(() => computePalletLoad(baselineBoxIn), [baselineBoxIn]);
   const optLoad = useMemo(() => computePalletLoad(optimizedBoxIn), [optimizedBoxIn]);
   const gainPct =
@@ -147,16 +159,41 @@ export function PalletCanvas3D({
               : "See why right-sized cartons slash freight trailer trips and Scope 3 diesel emissions."}
           </p>
         </div>
-        <div className="flex items-center gap-2 font-mono text-xs">
-          <span className="rounded-full border border-coral-border bg-coral-soft px-2.5 py-1 font-semibold text-coral tabular-nums">
-            {baseLoad.totalBoxes} {isZh ? "箱／板" : "boxes/pallet"}
-          </span>
-          <span className="text-steel">→</span>
-          <span className="rounded-full border border-sage-border bg-sage-soft px-2.5 py-1 font-semibold text-sage tabular-nums">
-            {optLoad.totalBoxes} {isZh ? "箱／板" : "boxes/pallet"}
-            {gainPct !== 0 ? ` (${gainPct > 0 ? "+" : ""}${gainPct}%)` : ""}
-          </span>
-        </div>
+        {basePallets !== null && optPallets !== null ? (
+          <div className="flex flex-col items-end gap-1">
+            <div className="flex items-center gap-2 font-mono text-xs">
+              <span className="text-[11px] text-steel">
+                {isZh ? "每 1,000 單佔用棧板" : "Pallets per 1,000 orders"}
+              </span>
+              <span className="rounded-full border border-coral-border bg-coral-soft px-2.5 py-1 font-semibold text-coral tabular-nums">
+                {basePallets.toFixed(1)}
+              </span>
+              <span className="text-steel">→</span>
+              <span className="rounded-full border border-sage-border bg-sage-soft px-2.5 py-1 font-semibold text-sage tabular-nums">
+                {optPallets.toFixed(1)}
+                {basePallets > 0
+                  ? ` (${Math.round(((optPallets - basePallets) / basePallets) * 100)}%)`
+                  : ""}
+              </span>
+            </div>
+            <span className="font-mono text-[10px] text-steel">
+              {isZh
+                ? `下圖僅示意最常用箱型：${baseLoad.totalBoxes} → ${optLoad.totalBoxes} 箱／板（箱內商品不同，不可直接相比）`
+                : `Below: most-used box only, ${baseLoad.totalBoxes} → ${optLoad.totalBoxes} per pallet (different contents, illustrative)`}
+            </span>
+          </div>
+        ) : (
+          <div className="flex items-center gap-2 font-mono text-xs">
+            <span className="rounded-full border border-coral-border bg-coral-soft px-2.5 py-1 font-semibold text-coral tabular-nums">
+              {baseLoad.totalBoxes} {isZh ? "箱／板" : "boxes/pallet"}
+            </span>
+            <span className="text-steel">→</span>
+            <span className="rounded-full border border-sage-border bg-sage-soft px-2.5 py-1 font-semibold text-sage tabular-nums">
+              {optLoad.totalBoxes} {isZh ? "箱／板" : "boxes/pallet"}
+              {gainPct !== 0 ? ` (${gainPct > 0 ? "+" : ""}${gainPct}%)` : ""}
+            </span>
+          </div>
+        )}
       </div>
 
       <div className="h-[290px] w-full bg-stage">

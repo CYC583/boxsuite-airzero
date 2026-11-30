@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { BookOpen, Calendar, Database, ShieldAlert } from "lucide-react";
+import { BookOpen, Calendar, Database, ShieldAlert, Sparkles } from "lucide-react";
+import type { DimModel } from "@/engine/dimensionPredictor";
 import { Dictionary, Locale } from "@/i18n/translations";
 
 export interface CleaningReport {
@@ -273,6 +274,8 @@ export function MethodologyView({
         </div>
       </div>
 
+      <DimModelCard isZh={isZh} />
+
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="studio-card p-6 lg:col-span-7">
           <div className="mb-3.5 flex items-center gap-2">
@@ -318,4 +321,132 @@ export function MethodologyView({
       </div>
     </div>
   );
+}
+
+/** Hold-out evaluation of the ML SKU dimension predictor, read from the served model file */
+function DimModelCard({ isZh }: { isZh: boolean }) {
+  const [state, setState] = React.useState<
+    { status: "loading" } | { status: "error" } | { status: "ready"; model: DimModel }
+  >({ status: "loading" });
+
+  React.useEffect(() => {
+    let alive = true;
+    fetch("/data/dim-model.json")
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json() as Promise<DimModel>;
+      })
+      .then((model) => alive && setState({ status: "ready", model }))
+      .catch((err) => {
+        console.warn("Dimension model metrics failed to load:", err);
+        if (alive) setState({ status: "error" });
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
+
+  return (
+    <div className="studio-card p-6" data-testid="ml-dim-card">
+      <div className="mb-1 flex items-center gap-2">
+        <Sparkles className="h-4 w-4 text-cobalt" />
+        <h2 className="text-sm font-semibold text-ink">
+          {isZh
+            ? "機器學習：從「類別＋重量」預估商品尺寸（保留集驗證）"
+            : "Machine Learning: Predicting SKU Dimensions from Category + Weight (Hold-out)"}
+        </h2>
+      </div>
+      <p className="mb-4 max-w-3xl text-xs leading-relaxed text-slate">
+        {isZh
+          ? "小商家通常知道每件商品的類別與運送重量，卻沒量過長寬高。我們用 Olist 真實商品訓練類別條件化的 kNN 回歸（對數重量空間、依重量立方根縮放），以 SKU 雜湊切出 20% 從未見過的商品做驗證，並與兩個簡單基準比較。"
+          : "Small merchants know each product's category and shipping weight but rarely its L×W×H. We train a category-conditioned kNN regressor (log-weight space, cube-root weight scaling) on real Olist products, hold out 20% of SKUs by hash, and compare against two naive baselines."}
+      </p>
+      {state.status === "loading" && <div className="h-32 animate-pulse rounded-xl bg-mist" />}
+      {state.status === "error" && (
+        <p className="text-xs text-coral">
+          {isZh ? "模型評估資料載入失敗，請重新整理。" : "Could not load model metrics — please reload."}
+        </p>
+      )}
+      {state.status === "ready" && state.model.metrics && (() => {
+        const m = state.model.metrics;
+        const d = state.model.decisionLevel;
+        const rows = [
+          { key: "globalMedian" as const, label: isZh ? "全體中位數（基準）" : "Global median (baseline)" },
+          { key: "categoryMedian" as const, label: isZh ? "類別中位數（基準）" : "Category median (baseline)" },
+          { key: "knn" as const, label: isZh ? "kNN 中位預估" : "kNN median" },
+          { key: "knnSafe" as const, label: isZh ? `kNN 保守 P${Math.round(m.safetyQuantile * 100)}` : `kNN safe P${Math.round(m.safetyQuantile * 100)}` },
+        ];
+        return (
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <div className="overflow-x-auto lg:col-span-7">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-hairline text-[11px] text-steel">
+                    <th className="py-2 pr-3 font-medium">{isZh ? `模型（測試 ${m.testSkus.toLocaleString()} SKU）` : `Model (${m.testSkus.toLocaleString()} test SKUs)`}</th>
+                    <th className="py-2 pr-3 font-medium">{isZh ? "體積誤差中位數" : "Median volume error"}</th>
+                    <th className="py-2 pr-3 font-medium">{isZh ? "選到同一個箱" : "Same box chosen"}</th>
+                    <th className="py-2 font-medium">{isZh ? "箱子太小" : "Box too small"}</th>
+                  </tr>
+                </thead>
+                <tbody className="font-mono tabular-nums">
+                  {rows.map((r) => (
+                    <tr key={r.key} className="border-b border-hairline last:border-0">
+                      <td className="py-2 pr-3 font-sans text-ink">{r.label}</td>
+                      <td className="py-2 pr-3 text-ink">×{m.medianVolumeErrorFactor[r.key].toFixed(2)}</td>
+                      <td className="py-2 pr-3 text-ink">{pct(m.sameBoxRate[r.key])}</td>
+                      <td className={`py-2 ${r.key === "knnSafe" ? "font-semibold text-sage" : "text-ink"}`}>{pct(m.undersizeRate[r.key])}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="mt-2 text-[11px] leading-relaxed text-steel">
+                {isZh
+                  ? `在 ${getCatalogSizeLabel(true)} 中挑「剛好裝得下」的箱子，單一 SKU 精準命中仍不容易（kNN ${pct(m.sameBoxRate.knn)}）；因此保守模式刻意放大尺寸，把「箱子太小」從 ${pct(m.undersizeRate.knn)} 降到 ${pct(m.undersizeRate.knnSafe)}。`
+                  : `Hitting the exact smallest box among ${getCatalogSizeLabel(false)} per single SKU stays hard (kNN ${pct(m.sameBoxRate.knn)}), so safe mode deliberately sizes up, cutting too-small boxes from ${pct(m.undersizeRate.knn)} to ${pct(m.undersizeRate.knnSafe)}.`}
+              </p>
+            </div>
+            {d && (
+              <div className="rounded-xl border border-hairline bg-stone p-4 lg:col-span-5">
+                <div className="font-mono text-[10px] font-semibold tracking-wider text-cobalt uppercase">
+                  {isZh ? "決策層驗證：不量尺寸也能設計箱組嗎？" : "Decision-level test: design a box set without measuring?"}
+                </div>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate">
+                  {isZh
+                    ? `用預估尺寸為 ${d.heldOutOrders} 筆保留訂單（${d.heldOutSkusNeverSeen} 個從未見過的 SKU）設計 6 款箱組，再用真實尺寸評分：`
+                    : `A 6-box set designed from predicted dims for ${d.heldOutOrders} held-out orders (${d.heldOutSkusNeverSeen} never-seen SKUs), scored on their true dims:`}
+                </p>
+                <dl className="mt-2.5 space-y-1.5 text-xs">
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-slate">{isZh ? "保留的減廢效果（kNN）" : "Waste saving kept (kNN)"}</dt>
+                    <dd className="font-mono font-semibold text-sage tabular-nums">{pct(d.knnPredictedDims.wasteSavingRecovered)}</dd>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-slate">{isZh ? "保留的成本節省（kNN）" : "Cost saving kept (kNN)"}</dt>
+                    <dd className="font-mono font-semibold text-sage tabular-nums">{pct(d.knnPredictedDims.costSavingRecovered)}</dd>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-slate">{isZh ? "PPWR 2030 達標率（基準→kNN→真實）" : "PPWR 2030 ready (base→kNN→true)"}</dt>
+                    <dd className="font-mono text-ink tabular-nums">
+                      {pct(d.baselinePpwrReadyRate)}→{pct(d.knnPredictedDims.ppwrReadyRate)}→{pct(d.oracleTrueDims.ppwrReadyRate)}
+                    </dd>
+                  </div>
+                </dl>
+                <p className="mt-2.5 text-[11px] leading-relaxed text-steel">
+                  {isZh
+                    ? `誠實說明：箱組層級對尺寸誤差很穩健，連「類別中位數」也保留 ${pct(d.categoryMedianDims.wasteSavingRecovered)} 減廢效果；kNN 的真正價值在單一商品裝箱與減少「裝不下」。`
+                    : `Honest note: box-set design is robust to dimension error — even the category-median baseline keeps ${pct(d.categoryMedianDims.wasteSavingRecovered)} of the waste saving. kNN's real value is per-item packing and fewer too-small boxes.`}
+                </p>
+              </div>
+            )}
+          </div>
+        );
+      })()}
+    </div>
+  );
+}
+
+function getCatalogSizeLabel(isZh: boolean): string {
+  return isZh ? "32 種標準箱" : "32 stock sizes";
 }

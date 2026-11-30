@@ -3,8 +3,11 @@ import fs from "fs";
 import path from "path";
 import { optimizeBoxSuite } from "@/engine/suiteOptimizer";
 import { verifyCartonGeometry } from "@/engine/geometryVerifier";
-import { computeImpactDelta } from "@/engine/impactCalculator";
-import { Order, PackingOptions } from "@/engine/types";
+import {
+  computeImpactDelta,
+  wastePerThousandOrders,
+} from "@/engine/impactCalculator";
+import { DEFAULT_LDPE_GRAMS_PER_LITER, Order, PackingOptions } from "@/engine/types";
 
 interface CompactOrder {
   id: string;
@@ -43,7 +46,7 @@ describe("Real Kaggle Olist Multi-Item Regression & Geometric Invariant Audit", 
       enableMultiDepth: true,
       enableSipp: false,
       mailerPolicy: "curbside-paper",
-      ldpeGramsPerLiter: 6,
+      ldpeGramsPerLiter: DEFAULT_LDPE_GRAMS_PER_LITER,
       includeBulgeTolerance: false,
       carrierRateDiscount: 0.75,
     };
@@ -79,5 +82,31 @@ describe("Real Kaggle Olist Multi-Item Regression & Geometric Invariant Audit", 
     expect(impact.ldpeSavedKg).toBeGreaterThan(200);
     expect(impact.totalCo2eSavedMT).toBeGreaterThan(2);
     expect(impact.totalSavedUsd).toBeGreaterThan(5000);
+
+    // Sensitivity row for the active padding must equal the headline run exactly
+    const activeRow = output.sensitivityMatrix.find(
+      (r) => r.paddingCm === opts.bufferPaddingCm
+    );
+    expect(activeRow?.wasteSavedKg).toBe(Math.round(impact.totalPhysicalWasteSavedKg));
+    expect(activeRow?.ppwrCompliancePct).toBe(
+      Math.round(output.optimizedMetrics.ppwrComplianceRate * 1000) / 10
+    );
+
+    // Headline rate is measured on the replayed orders, independent of annual volume
+    const rate = wastePerThousandOrders(
+      output.baselineMetrics,
+      output.optimizedMetrics
+    );
+    expect(rate.measuredOrders).toBeGreaterThan(200);
+    expect(rate.optimizedBoardKg).toBeLessThan(rate.baselineBoardKg);
+    expect(rate.optimizedLdpeKg).toBeLessThan(rate.baselineLdpeKg);
+    expect(rate.totalReductionPct).toBeGreaterThan(0.05);
+    // Consistent with the annualized projection: saved kg per 1,000 x 50 == annual saving
+    const savedPer1k =
+      rate.baselineBoardKg - rate.optimizedBoardKg +
+      (rate.baselineLdpeKg - rate.optimizedLdpeKg);
+    expect(Math.abs(savedPer1k * 50 - impact.totalPhysicalWasteSavedKg)).toBeLessThan(
+      impact.totalPhysicalWasteSavedKg * 0.02 + 1
+    );
   });
 });

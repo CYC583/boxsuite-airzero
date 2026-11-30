@@ -200,3 +200,47 @@ function round2(n: number): number {
 function round4(n: number): number {
   return Math.round(n * 10000) / 10000;
 }
+
+export interface PerThousandWaste {
+  /** Real orders the rate was measured on (packed by both suites) */
+  measuredOrders: number;
+  baselineBoardKg: number;
+  optimizedBoardKg: number;
+  baselineLdpeKg: number;
+  optimizedLdpeKg: number;
+  /** Combined cardboard + LDPE reduction, 0..1 */
+  totalReductionPct: number;
+  /** PPWR 2030 empty-space readiness (orders <= 50% empty space), 0..1 */
+  baselinePpwrRate: number;
+  optimizedPpwrRate: number;
+}
+
+/**
+ * Normalizes measured suite metrics to a per-1,000-orders rate. This is the headline
+ * metric: it is measured directly on the replayed real orders, so unlike the annualized
+ * merchant projection it does not depend on an assumed yearly order volume.
+ */
+export function wastePerThousandOrders(
+  baseline: SuiteMetrics,
+  optimized: SuiteMetrics
+): PerThousandWaste {
+  const baseN = Math.max(1, baseline.packedCount);
+  const optN = Math.max(1, optimized.packedCount);
+  const per = (kg: number, n: number) => round2((kg / n) * 1000);
+  const baselineBoardKg = per(baseline.totalBoardKg, baseN);
+  const optimizedBoardKg = per(optimized.totalBoardKg, optN);
+  const baselineLdpeKg = per(baseline.totalLdpeKg, baseN);
+  const optimizedLdpeKg = per(optimized.totalLdpeKg, optN);
+  const baseTotal = baselineBoardKg + baselineLdpeKg;
+  const optTotal = optimizedBoardKg + optimizedLdpeKg;
+  return {
+    measuredOrders: Math.min(baseline.packedCount, optimized.packedCount),
+    baselineBoardKg,
+    optimizedBoardKg,
+    baselineLdpeKg,
+    optimizedLdpeKg,
+    totalReductionPct: baseTotal > 0 ? round4(Math.max(0, 1 - optTotal / baseTotal)) : 0,
+    baselinePpwrRate: baseline.ppwrComplianceRate,
+    optimizedPpwrRate: optimized.ppwrComplianceRate,
+  };
+}
