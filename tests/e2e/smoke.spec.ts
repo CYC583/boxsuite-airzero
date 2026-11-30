@@ -32,11 +32,11 @@ test.describe("BoxSuite V4 Full Button, Workflow & Responsive Audit", () => {
     await page.getByRole("button", { name: "Close" }).click();
 
     // 2. Bilingual Switch (zh-TW -> EN)
-    await page.getByRole("button", { name: "繁中" }).click();
+    await page.getByRole("button", { name: "繁中", exact: true }).click();
     await expect(page.getByRole("heading", { level: 1 })).toContainText(
       "你正在花錢寄送"
     );
-    await page.getByRole("button", { name: "EN" }).click();
+    await page.getByRole("button", { name: "EN", exact: true }).click();
 
     // 3. Step 2: Optimize Suite + 3D Pallet + Sensitivity Matrix + Click-to-3D
     await page.getByRole("button", { name: /Optimize Suite/i }).click();
