@@ -5,6 +5,8 @@ const MIN_SUPPORT_RATIO = 0.6;
 
 export interface GeometryVerificationResult {
   valid: boolean;
+  /** Flexible mailer: soft goods drape, so the rigid 60% base-support rule is not applied */
+  flexiblePackaging: boolean;
   outOfBoundsErrors: string[];
   overlapErrors: string[];
   supportErrors: string[];
@@ -58,8 +60,10 @@ export function verifyCartonGeometry(
     }
   }
 
-  // 3. Base support integrity check
-  for (let i = 0; i < items.length; i++) {
+  // 3. Base support integrity check (rigid cartons only; soft goods in a flexible
+  //    mailer conform to the layer below, so only bounds + overlap apply to them)
+  const flexiblePackaging = carton.boxSpec.id.endsWith("-MAILER");
+  for (let i = 0; i < items.length && !flexiblePackaging; i++) {
     const p = items[i];
     if (p.z <= EPS) continue; // Resting on carton floor
 
@@ -93,6 +97,7 @@ export function verifyCartonGeometry(
       outOfBoundsErrors.length === 0 &&
       overlapErrors.length === 0 &&
       supportErrors.length === 0,
+    flexiblePackaging,
     outOfBoundsErrors,
     overlapErrors,
     supportErrors,

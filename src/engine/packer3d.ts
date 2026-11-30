@@ -646,15 +646,19 @@ function tryZeroBoxRouting(
         effectiveInnerDims: mailerDims,
         wasCutDown: false,
         outerDims: mailerDims,
-        placements: order.items.map((it, idx) => ({
+        // Soft goods lie flat in even layers: each item gets an equal slice of the mailer
+        // height (compressed if thicker), so layers never overlap and stay in bounds.
+        placements: order.items.map((it, idx) => {
+          const layer = mailerDims.h / order.items.length;
+          return {
           sku: it.sku,
           category: it.category,
           x: 0.5,
           y: 0.5,
-          z: idx * 0.6,
+          z: round4(idx * layer),
           dx: Math.min(it.lIn, mailerDims.l - 1),
           dy: Math.min(it.wIn, mailerDims.w - 1),
-          dz: Math.min(it.hIn, 1.0),
+          dz: round4(Math.min(it.hIn, layer)),
           origLIn: it.lIn,
           origWIn: it.wIn,
           origHIn: it.hIn,
@@ -662,7 +666,8 @@ function tryZeroBoxRouting(
           weightLb: it.weightLb,
           stackedOnIndex: idx === 0 ? -1 : idx - 1,
           stepOrder: idx + 1,
-        })),
+          };
+        }),
         grossWeightLb: grossLb,
         board: {
           blankAreaIn2: 0,

@@ -189,7 +189,7 @@ export default function BoxSuiteStudioPage() {
   const [carrier, setCarrier] = useState<CarrierName>("UPS");
   const [boardGrade, setBoardGrade] = useState<BoardGrade>("32-ECT-C");
   const [targetK, setTargetK] = useState<number>(6);
-  const [bufferPaddingCm, setBufferPaddingCm] = useState<number>(0);
+  const [bufferPaddingCm, setBufferPaddingCm] = useState<number>(0.5);
   const [enableDimSafe, setEnableDimSafe] = useState<boolean>(true);
   const [enableDiagonalRotation, setEnableDiagonalRotation] =
     useState<boolean>(true);
@@ -207,7 +207,7 @@ export default function BoxSuiteStudioPage() {
   // Dataset & Worker State
   const [datasetMode, setDatasetMode] = useState<
     "olist-3k-multi" | "olist-10k" | "custom"
-  >("olist-3k-multi");
+  >("olist-10k"); // mixed single + multi-item orders: the representative default
   const [orders, setOrders] = useState<Order[]>([]);
   const [customCsvInfo, setCustomCsvInfo] = useState<string | null>(null);
   const [csvError, setCsvError] = useState<string | null>(null);
@@ -1244,7 +1244,7 @@ export default function BoxSuiteStudioPage() {
                         <button
                           type="button"
                           onClick={() => {
-                            setDatasetMode("olist-3k-multi");
+                            setDatasetMode("olist-10k");
                             setCustomCsvInfo(null);
                             setCsvError(null);
                           }}

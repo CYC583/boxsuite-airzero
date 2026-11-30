@@ -44,7 +44,42 @@ export interface SolverTelemetry {
   elapsedMs: number;
 }
 
+export interface ComparisonCoverage {
+  ordersInput: number;
+  /** Orders both suites can pack — the only orders the metrics are averaged over */
+  packedByBoth: number;
+  unpackableByBaseline: number;
+  unpackableByOptimized: number;
+}
+
+/**
+ * Aggregate baseline and optimized results over the SAME orders: those both suites can
+ * pack. Averaging each side over its own packable subset would let a suite that drops
+ * hard orders look better than it is.
+ */
+export function matchedComparison(
+  baseResults: OrderPackingResult[],
+  optResults: OrderPackingResult[]
+): { baseline: SuiteMetrics; optimized: SuiteMetrics; coverage: ComparisonCoverage } {
+  if (baseResults.length !== optResults.length) {
+    throw new Error("matchedComparison: result arrays must cover the same orders");
+  }
+  const keep = baseResults.map((b, i) => b.success && optResults[i].success);
+  return {
+    baseline: aggregateSuiteMetrics(baseResults.filter((_, i) => keep[i])),
+    optimized: aggregateSuiteMetrics(optResults.filter((_, i) => keep[i])),
+    coverage: {
+      ordersInput: baseResults.length,
+      packedByBoth: keep.filter(Boolean).length,
+      unpackableByBaseline: baseResults.filter((r) => !r.success).length,
+      unpackableByOptimized: optResults.filter((r) => !r.success).length,
+    },
+  };
+}
+
 export interface SuiteOptimizationOutput {
+  /** Metrics below are computed on orders both suites can pack (see coverage) */
+  coverage: ComparisonCoverage;
   baselineSuite: BoxSpec[];
   baselineMetrics: SuiteMetrics;
   optimizedSuite: BoxSpec[];
@@ -102,8 +137,16 @@ export function optimizeBoxSuite(params: {
     multiDepth: options.enableMultiDepth,
   });
 
-  // Always reserve the largest catalog box as safety fallback
-  const fallbackBox = catalog[catalog.length - 1];
+  // Always reserve the largest box as safety fallback. It keeps full nominal inner dims
+  // (no DIM-Safe inset): oversize orders are billed as oversize anyway, and shrinking the
+  // fallback would leave orders unpackable that the merchant's own XL box can ship.
+  const fallbackBox = options.enableDimSafe
+    ? getCandidateCatalog({
+        grade: options.boardGrade,
+        dimSafe: false,
+        multiDepth: options.enableMultiDepth,
+      }).slice(-1)[0]
+    : catalog[catalog.length - 1];
   const pool = catalog.slice(0, catalog.length - 1);
 
   // Stratified subsample (up to 350 orders) for fast inner SA evaluation
@@ -244,9 +287,9 @@ export function optimizeBoxSuite(params: {
         : sampleDeterministic(orders, 1000, createSeededRng(1000 + k));
 
     const resK = evaluateSuiteOnOrders(evalOrders, suiteK, options);
-    const baseForK =
+    const baseResultsK =
       evalOrders.length === orders.length
-        ? baselineEval.metrics
+        ? baselineEval.results
         : evaluateSuiteOnOrders(evalOrders, baselineSuite, {
             ...options,
             enableSipp: false,
@@ -254,18 +297,19 @@ export function optimizeBoxSuite(params: {
             enableDiagonalRotation: false,
             enableMultiDepth: false,
             enableMultiBoxSplit: options.enableMultiBoxSplit,
-          }).metrics;
+          }).results;
+    const matchedK = matchedComparison(baseResultsK, resK.results);
 
     const impactK = computeImpactDelta(
-      baseForK,
-      resK.metrics,
+      matchedK.baseline,
+      matchedK.optimized,
       params.annualizedOrders ?? orders.length
     );
 
     paretoFrontier.push({
       k,
       suite: suiteK,
-      metrics: resK.metrics,
+      metrics: matchedK.optimized,
       impactVsBaseline: impactK,
     });
 
@@ -309,16 +353,17 @@ export function optimizeBoxSuite(params: {
     const optEvalS = reuseHeadline
       ? chosenEval!
       : evaluateSuiteOnOrders(sensSample, chosenSuite, tierOpt);
+    const matchedS = matchedComparison(baseEvalS.results, optEvalS.results);
     const deltaS = computeImpactDelta(
-      baseEvalS.metrics,
-      optEvalS.metrics,
+      matchedS.baseline,
+      matchedS.optimized,
       params.annualizedOrders ?? orders.length
     );
     return {
       paddingCm: tier.paddingCm,
       label: tier.label,
       ppwrCompliancePct:
-        Math.round(optEvalS.metrics.ppwrComplianceRate * 1000) / 10,
+        Math.round(matchedS.optimized.ppwrComplianceRate * 1000) / 10,
       ppwrGainPp: deltaS.ppwrComplianceGainPp,
       wasteSavedKg: Math.round(deltaS.totalPhysicalWasteSavedKg),
       co2eSavedMT: Math.round(deltaS.totalCo2eSavedMT * 100) / 100,
@@ -334,11 +379,13 @@ export function optimizeBoxSuite(params: {
     )
   );
 
+  const matched = matchedComparison(baselineEval.results, chosenEval!.results);
   return {
+    coverage: matched.coverage,
     baselineSuite,
-    baselineMetrics: baselineEval.metrics,
+    baselineMetrics: matched.baseline,
     optimizedSuite: chosenSuite,
-    optimizedMetrics: chosenEval!.metrics,
+    optimizedMetrics: matched.optimized,
     paretoFrontier,
     sensitivityMatrix,
     telemetry: {

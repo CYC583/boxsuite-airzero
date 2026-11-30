@@ -13,7 +13,8 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "prepare:olist": "npx tsx scripts/prepare-olist.ts",
-    "train:dims": "npx tsx scripts/train-dim-model.ts"
+    "train:dims": "npx tsx scripts/train-dim-model.ts",
+    "benchmark": "npx tsx scripts/benchmark-headline.ts"
   },
   "dependencies": {
     "lucide-react": "^0.475.0",
