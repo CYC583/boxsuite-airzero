@@ -340,7 +340,7 @@ export function BenchmarkDashboard({
           <div className="studio-card flex flex-wrap items-center justify-between gap-4 px-5 py-3.5">
             <div className="max-w-xl">
               <div className="font-mono text-[10px] font-semibold tracking-wider text-cobalt uppercase">
-                {isZh ? "每單成本（運費＋包材）" : "Cost per order (shipping + packaging)"}
+                {isZh ? "平均每單成本（運費＋包材；大件拉高平均）" : "Average cost per order (shipping + packaging; large parcels pull the mean up)"}
               </div>
               <div className="mt-0.5 text-xs text-slate">
                 {isZh
@@ -353,7 +353,7 @@ export function BenchmarkDashboard({
                 ${baseCost.toFixed(2)} → <strong>${optCost.toFixed(2)}</strong>
               </span>
               <span className="rounded-lg border border-sage-border bg-sage-soft px-2.5 py-1 font-semibold text-sage">
-                {isZh ? "每單省" : "Saves"} ${saved.toFixed(2)}
+                {isZh ? "平均每單省" : "Avg saves"} ${saved.toFixed(2)}
               </span>
               <span className="rounded-lg border border-hairline bg-stone px-2.5 py-1 text-slate">
                 {isZh ? "保守" : "Conservative"} $

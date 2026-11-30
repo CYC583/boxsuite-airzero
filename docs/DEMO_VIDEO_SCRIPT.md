@@ -22,28 +22,28 @@
 **Visual:** Click **02 Optimize Suite** (default: **10,000 Real Store Orders**). Hold on the green **"Per 1,000 orders shipped"** strip, then point at its footnote. Slide **How many box sizes** from 6 to 12 and back. Briefly show the **padding stress test** table.
 
 **EN:**
-> "BoxSuite's optimizer picks the six box sizes that fit these orders best. Per thousand orders, plastic film drops by half, total packaging by fifteen percent, and orders within the EU's 2030 fifty-percent empty-space cap go from five percent to twenty-seven. That's still not enough — seventy-three percent are over the cap, and we show it. Twelve sizes gets thirty-eight percent; letting sturdy single items ship in their own packaging gets up to sixty-six. We compare both box sets on the exact same orders, and every number reproduces with one command."
+> "BoxSuite picks six right-sized, height-adjustable box sizes for these orders. Per thousand orders, plastic film drops by half and total packaging by fifteen percent, and orders within the EU's 2030 fifty-percent empty-space cap go from five percent to twenty-five. Most orders are still over the cap — the tool shows that too, and what would close the gap. The numbers hold on orders the optimizer never saw, and every one reproduces with a single command."
 
 **繁中：**
-> 「BoxSuite 幫這些訂單挑出最合適的六種箱子。每一千單，塑膠膜少一半、包材總重少 15%，符合歐盟 2030 年空箱 50% 上限的訂單從 5% 提升到 27%。但這還不夠——仍有 73% 超標，我們直接標出來。增加到 12 種箱型可到 38%；讓堅固的單件商品用原包裝出貨，最高可到 66%。兩組箱子比的是完全相同的訂單，每個數字都能一行指令重現。」
+> 「BoxSuite 為這些訂單挑出六種合身、可調高度的箱子。每一千單，塑膠膜少一半、包材總重少 15%，符合歐盟 2030 年空箱 50% 上限的訂單從 5% 提升到 25%。多數訂單仍然超標——工具會直接標出來，也告訴你怎麼補足。這些數字在優化器沒看過的訂單上一樣成立，而且每個都能一行指令重現。」
 
 ---
 
 ## 3 · 1:15–1:50 — ML: "Never measured your products?"
 
-**Visual:** Back to Step 1 → **Inspect, Rates & Edit** → **Edit / Build Custom Order**. Change one item's category, click **Predict all sizes**: the items get **ML EST.** badges and the 3D cartons re-pack. Cut to **How We Calculate** → the Machine Learning card (hold 3 s).
+**Visual:** Step 2 → **Upload Your CSV** → select the two sample Shopify files (`sample-shopify-orders.csv` + `sample-shopify-products.csv`): the sidebar shows "Shopify · 4 orders · 6 SKU sizes estimated by ML" and the dashboard re-computes. Then Step 1 → **Edit / Build Custom Order** → **Predict all sizes** (items get **ML EST.** badges). Cut to **How We Calculate** → the Machine Learning card (hold 3 s).
 
 **EN:**
-> "Most small shops know a product's category and weight, but not its size. A nearest-neighbour model trained on eighty-five hundred real products estimates it. We tuned it on a validation split and tested it on products it never saw: a box set designed from estimated sizes keeps eighty-four percent of the waste saving. We also show where it falls short — guaranteeing a single item fits would need sizes doubled, so estimates plan the box set and you measure before you pack."
+> "A Shopify export has weights and product types, but no sizes. So a nearest-neighbour model trained on eighty-five hundred real products estimates them, and a shop can import its order history as-is. On orders it never saw, a box set designed from estimated sizes keeps about eighty percent of the waste saving. It beats a simple per-category guess, though not yet by a statistically significant margin — and guaranteeing a single item fits would need sizes doubled, so you measure before you pack."
 
 **繁中：**
-> 「多數小店知道商品的類別和重量，卻沒量過尺寸。我們用 8,500 筆真實商品訓練最近鄰模型來預估。模型在驗證集調參、在從未見過的商品上測試：用預估尺寸設計的箱組，仍保有 84% 的減廢效果。我們也誠實標出極限——要保證單件一定裝得下，尺寸得放大一倍，所以預估值用來規劃箱組，實際打包前請實測。」
+> 「Shopify 匯出檔有重量和商品類型，但沒有尺寸。我們用 8,500 筆真實商品訓練的最近鄰模型來預估，店家的訂單紀錄可以直接匯入。在沒看過的訂單上，用預估尺寸設計的箱組仍保有約八成減廢效果。它優於單純的類別平均，但差距還沒達到統計顯著；而且要保證單件一定裝得下，尺寸得放大一倍，所以打包前請實測。」
 
 ---
 
 ## 4 · 1:50–2:25 — From plan to boxes
 
-**Visual:** Step 2 → **Export Spec .CSV** (procurement list with quantities per 1,000 orders). Step 3 → drag the **3D fold preview** slider, click **Download 1:1 Factory .DXF**. Flash a terminal: `npm run benchmark` output, then `npm test` → **24 passed**.
+**Visual:** Step 2 → **Export Spec .CSV** (procurement list with quantities per 1,000 orders). Step 3 → drag the **3D fold preview** slider, click **Download 1:1 Factory .DXF**. Flash a terminal: `npm run benchmark` output, then `npm test` → **29 passed**.
 
 **EN:**
 > "The output is something a shop can act on Monday: which box sizes to order and how many per thousand orders, plus factory-ready cut files. And because boxes now fit, the median order also ships almost seven dollars cheaper — that's why a shop would actually switch."
