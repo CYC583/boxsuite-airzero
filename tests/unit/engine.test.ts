@@ -248,6 +248,16 @@ describe("1:1 FEFCO 0201 DXF Dieline Generator", () => {
     expect(dxf).toContain("43.2500");
     expect(dxf).toContain("16.7500");
     expect(dxf.trim().endsWith("EOF")).toBe(true);
+    expect(dxf).not.toContain("\nSCORE\nCONTINUOUS");
+
+    // Multi-depth: one score line per height, across the body panels, at y = flap + s
+    const md = buildFefco0201Dieline({ l: 11.5, w: 9.5, h: 7.25 }, 1.25, [4, 6]);
+    const scores = md.segments.filter((s) => s.layer === "SCORE");
+    expect(scores).toHaveLength(2);
+    expect(scores[0].y1).toBeCloseTo(4.75 + 4, 4);
+    expect(scores[0].x1).toBeCloseTo(1.25, 4);
+    expect(scores[0].x2).toBeCloseTo(43.25, 4);
+    expect(generateFefco0201Dxf({ l: 11.5, w: 9.5, h: 7.25 }, 1.25, [4])).toContain("\nSCORE\n");
   });
 });
 

@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import fs from "fs";
 import path from "path";
-import { computeHeadline } from "@/engine/benchmarkHeadline";
+import { APP_DEFAULT_OPTIONS, computeHeadline } from "@/engine/benchmarkHeadline";
 import { Order } from "@/engine/types";
 
 type Compact = { id: string; items: Array<[string, string, number, number, number, number]> };
@@ -47,11 +47,27 @@ describe("Published headline (10,000 real mixed Olist orders, app defaults)", ()
     expect(p.optimizedLdpeKg).toBeCloseTo(32.64, 1);
     expect(p.totalReductionPct).toBeCloseTo(0.151, 2);
     expect(p.baselinePpwrRate).toBeCloseTo(0.053, 2);
-    expect(p.optimizedPpwrRate).toBeCloseTo(0.271, 2);
+    expect(p.optimizedPpwrRate).toBeCloseTo(0.254, 2);
   });
 
   it("passes the independent geometry verifier on every carton", () => {
     expect(h.geometry.cartonsChecked).toBeGreaterThan(9900);
     expect(h.geometry.cartonsInvalid).toBe(0);
   });
+
+  it("keeps most of the saving like-for-like and out of sample", () => {
+    const orders = load("olist-10k-mixed.json");
+    // Baseline gets the same mailers + diagonal placement: only box sizes differ
+    const lfl = computeHeadline(orders, APP_DEFAULT_OPTIONS, 6, 50000, "same-features");
+    expect(lfl.perThousand.totalReductionPct).toBeCloseTo(0.135, 2);
+    // Design on even orders, evaluate on odd orders never seen by the optimizer
+    const even = orders.filter((_, i) => i % 2 === 0);
+    const odd = orders.filter((_, i) => i % 2 === 1);
+    const inSample = computeHeadline(even);
+    const outSample = computeHeadline(odd, APP_DEFAULT_OPTIONS, 6, 50000, "status-quo", undefined, even);
+    expect(outSample.perThousand.totalReductionPct).toBeCloseTo(0.152, 2);
+    expect(
+      Math.abs(inSample.perThousand.totalReductionPct - outSample.perThousand.totalReductionPct)
+    ).toBeLessThan(0.02);
+  }, 60000);
 });

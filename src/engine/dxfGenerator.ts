@@ -6,7 +6,8 @@ export interface DielineSegment {
   y1: number;
   x2: number;
   y2: number;
-  layer: "CUT" | "CREASE";
+  /** SCORE = multi-depth height score lines (packer cuts the corners and folds here) */
+  layer: "CUT" | "CREASE" | "SCORE";
 }
 
 export interface Fefco0201Dieline {
@@ -34,7 +35,9 @@ export interface Fefco0201Dieline {
  */
 export function buildFefco0201Dieline(
   innerDims: DimensionsIn,
-  glueTabIn = GLUE_TAB_IN
+  glueTabIn = GLUE_TAB_IN,
+  /** Multi-depth score heights (in, measured from the box floor) */
+  scoreHeightsIn: number[] = []
 ): Fefco0201Dieline {
   const { l, w, h } = innerDims;
   const g = glueTabIn;
@@ -65,6 +68,14 @@ export function buildFefco0201Dieline(
   // Horizontal flap creases across panels (x1 to xTotal)
   segments.push({ x1, y1, x2: xTotal, y2: y1, layer: "CREASE" });
   segments.push({ x1, y1: y2, x2: xTotal, y2, layer: "CREASE" });
+
+  // --- SCORE LAYER (multi-depth): horizontal scores across the four body panels.
+  // The body runs from the bottom flap crease (y1) upward, so floor height s sits at y1 + s.
+  for (const s of scoreHeightsIn) {
+    if (s <= 0 || s >= h) continue;
+    const ys = round4(y1 + s);
+    segments.push({ x1, y1: ys, x2: xTotal, y2: ys, layer: "SCORE" });
+  }
 
   // --- CUT LAYER (outer perimeter + glue tab bevel + flap slots) ---
   const bevel = Math.min(0.5, round4(h * 0.1));
@@ -115,14 +126,15 @@ export function buildFefco0201Dieline(
 
 /**
  * Pure TypeScript 1:1 Industrial ASCII DXF (AutoCAD R12 / AC1009 compatible)
- * with explicit `CUT` (solid, color 1 red) and `CREASE` (dashed, color 3 green)
- * layers. Units are exact inches ($INSUNITS = 1).
+ * with explicit `CUT` (solid, color 1 red), `CREASE` (dashed, color 3 green) and, for
+ * multi-depth boxes, `SCORE` (dashed, color 5 blue) layers. Units are inches ($INSUNITS = 1).
  */
 export function generateFefco0201Dxf(
   innerDims: DimensionsIn,
-  glueTabIn = GLUE_TAB_IN
+  glueTabIn = GLUE_TAB_IN,
+  scoreHeightsIn: number[] = []
 ): string {
-  const dieline = buildFefco0201Dieline(innerDims, glueTabIn);
+  const dieline = buildFefco0201Dieline(innerDims, glueTabIn, scoreHeightsIn);
   const lines: string[] = [];
 
   const push = (code: number, value: string | number) => {
@@ -177,7 +189,7 @@ export function generateFefco0201Dxf(
   // Layers
   push(0, "TABLE");
   push(2, "LAYER");
-  push(70, 2);
+  push(70, 3);
 
   push(0, "LAYER");
   push(2, "CUT");
@@ -189,6 +201,12 @@ export function generateFefco0201Dxf(
   push(2, "CREASE");
   push(70, 0);
   push(62, 3); // Green
+  push(6, "DASHED");
+
+  push(0, "LAYER");
+  push(2, "SCORE");
+  push(70, 0);
+  push(62, 5); // Blue: multi-depth height scores
   push(6, "DASHED");
 
   push(0, "ENDTAB");

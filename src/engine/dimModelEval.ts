@@ -9,7 +9,12 @@
  */
 import { DimRow, fitDimModel, predictDims, rowDim, rowsFromCompactOrders } from "./dimensionPredictor";
 import { wastePerThousandOrders } from "./impactCalculator";
-import { evaluateSuiteOnOrders, matchedComparison, optimizeBoxSuite } from "./suiteOptimizer";
+import {
+  baselinePackingOptions,
+  evaluateSuiteOnOrders,
+  matchedComparison,
+  optimizeBoxSuite,
+} from "./suiteOptimizer";
 import { BoxSpec, DEFAULT_LDPE_GRAMS_PER_LITER, Order, PackingOptions } from "./types";
 
 export type CompactOrder = {
@@ -160,13 +165,11 @@ export function evaluateFold(
     seed: 20261221,
   });
   // Score every suite on the TRUE dims, over orders the oracle comparison covers
-  const baselineResults = evaluateSuiteOnOrders(truth, oracle.baselineSuite, {
-    ...DIM_EVAL_OPTIONS,
-    enableSipp: false,
-    mailerPolicy: "disabled",
-    enableDiagonalRotation: false,
-    enableMultiDepth: false,
-  }).results;
+  const baselineResults = evaluateSuiteOnOrders(
+    truth,
+    oracle.baselineSuite,
+    baselinePackingOptions(DIM_EVAL_OPTIONS)
+  ).results;
 
   const score = (suite: BoxSpec[]): SuiteScore => {
     const res = evaluateSuiteOnOrders(truth, suite, DIM_EVAL_OPTIONS).results;

@@ -78,9 +78,10 @@ export function BenchmarkDashboard({
 
   const handleDownloadBoxDxf = (
     boxId: string,
-    inner: { l: number; w: number; h: number }
+    inner: { l: number; w: number; h: number },
+    scoreHeightsIn: number[] = []
   ) => {
-    const dxf = generateFefco0201Dxf(inner);
+    const dxf = generateFefco0201Dxf(inner, undefined, scoreHeightsIn);
     const blob = new Blob([dxf], { type: "application/dxf" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -471,7 +472,7 @@ export function BenchmarkDashboard({
                       <button
                         type="button"
                         onClick={() =>
-                          handleDownloadBoxDxf(box.id, box.innerDims)
+                          handleDownloadBoxDxf(box.id, box.innerDims, box.scoreHeightsIn)
                         }
                         className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-hairline bg-sheet px-2.5 py-1 font-mono text-[11px] font-medium text-ink shadow-xs transition-all hover:border-cobalt-border hover:bg-cobalt-soft hover:text-cobalt"
                       >

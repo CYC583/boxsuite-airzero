@@ -10,6 +10,7 @@
 import fs from "fs";
 import path from "path";
 import { APP_DEFAULT_OPTIONS, computeHeadline } from "../src/engine/benchmarkHeadline";
+import { getSmbBaselineSuite } from "../src/engine/boxCatalog";
 import { Order } from "../src/engine/types";
 
 type Compact = { id: string; items: Array<[string, string, number, number, number, number]> };
@@ -78,3 +79,43 @@ for (const [name, patch, k] of scenarios) {
   const h = computeHeadline(mixed, { ...APP_DEFAULT_OPTIONS, ...patch }, k);
   console.log(`${name}: within cap ${pct(h.perThousand.optimizedPpwrRate)}, packaging −${pct(h.perThousand.totalReductionPct)}`);
 }
+
+const line = (name: string, h: ReturnType<typeof computeHeadline>) =>
+  console.log(
+    `${name}: packaging −${pct(h.perThousand.totalReductionPct)}, ` +
+      `LDPE ${h.perThousand.baselineLdpeKg} -> ${h.perThousand.optimizedLdpeKg} kg, ` +
+      `within cap ${pct(h.perThousand.baselinePpwrRate)} -> ${pct(h.perThousand.optimizedPpwrRate)}`
+  );
+
+// Where does the saving come from? Baseline = status quo (stock boxes + void fill).
+console.log("\n## Attribution (10,000 mixed orders, K = 6, cumulative features)");
+const off = { enableMultiDepth: false, mailerPolicy: "disabled" as const, enableDiagonalRotation: false };
+line("1. Box sizes only", computeHeadline(mixed, { ...APP_DEFAULT_OPTIONS, ...off }));
+line("2. + height cut-down (multi-depth)", computeHeadline(mixed, { ...APP_DEFAULT_OPTIONS, ...off, enableMultiDepth: true }));
+line("3. + paper mailers for soft goods", computeHeadline(mixed, { ...APP_DEFAULT_OPTIONS, enableDiagonalRotation: false }));
+line("4. + diagonal placement (= default)", computeHeadline(mixed));
+
+// Like-for-like: the baseline gets mailers + diagonal placement too; only sizes differ.
+console.log("\n## Like-for-like (baseline gets the same packing features)");
+line("K = 6 vs 4 stock", computeHeadline(mixed, APP_DEFAULT_OPTIONS, 6, 50000, "same-features"));
+line("K = 4 vs 4 stock", computeHeadline(mixed, APP_DEFAULT_OPTIONS, 4, 50000, "same-features"));
+
+// Out of sample: design on even-indexed orders, evaluate on odd-indexed ones.
+console.log("\n## Out of sample (design on even orders, evaluate on odd orders)");
+const even = mixed.filter((_, i) => i % 2 === 0);
+const odd = mixed.filter((_, i) => i % 2 === 1);
+line("In sample (design + evaluate on even)", computeHeadline(even));
+line("Out of sample (design on even, evaluate on odd)", computeHeadline(odd, APP_DEFAULT_OPTIONS, 6, 50000, "status-quo", undefined, even));
+
+// Baseline sensitivity: a 6-size stock set with two small boxes added.
+console.log("\n## Baseline sensitivity (6 stock sizes incl. 8×6×4 and 10×8×6)");
+const stock6 = [
+  { id: "BASE-8x6x4", name: "8×6×4", innerDims: { l: 8, w: 6, h: 4 }, boardGrade: "32-ECT-C" as const, maxWeightLb: 30 },
+  { id: "BASE-10x8x6", name: "10×8×6", innerDims: { l: 10, w: 8, h: 6 }, boardGrade: "32-ECT-C" as const, maxWeightLb: 40 },
+  ...getSmbBaselineSuite("32-ECT-C"),
+];
+line("K = 6 vs 6 stock", computeHeadline(mixed, APP_DEFAULT_OPTIONS, 6, 50000, "status-quo", stock6));
+
+// Void-fill assumption: pillows fill only 60% of the void (0.9 g/L instead of 1.5 g/L).
+console.log("\n## Void-fill sensitivity (60% fill → 0.9 g LDPE per liter of void)");
+line("Default K = 6", computeHeadline(mixed, { ...APP_DEFAULT_OPTIONS, ldpeGramsPerLiter: 0.9 }));

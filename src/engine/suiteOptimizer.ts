@@ -44,6 +44,29 @@ export interface SolverTelemetry {
   elapsedMs: number;
 }
 
+/**
+ * How the merchant's current boxes are packed.
+ * - "status-quo": what a typical shop does today — every order goes in a stock box with
+ *   void fill (no mailers, no diagonal placement, no height cut-down).
+ * - "same-features": the baseline gets the same packing features as BoxSuite (mailers,
+ *   diagonal placement), so only the choice of box sizes differs.
+ */
+export type BaselineMode = "status-quo" | "same-features";
+
+export function baselinePackingOptions(
+  options: PackingOptions,
+  mode: BaselineMode = "status-quo"
+): PackingOptions {
+  if (mode === "same-features") return { ...options };
+  return {
+    ...options,
+    enableSipp: false,
+    mailerPolicy: "disabled",
+    enableDiagonalRotation: false,
+    enableMultiDepth: false,
+  };
+}
+
 export interface ComparisonCoverage {
   ordersInput: number;
   /** Orders both suites can pack — the only orders the metrics are averaged over */
@@ -120,6 +143,7 @@ export function optimizeBoxSuite(params: {
   annualizedOrders?: number;
   computeFullPareto?: boolean;
   seed?: number;
+  baselineMode?: BaselineMode;
 }): SuiteOptimizationOutput {
   const { orders, options } = params;
   const tStart = typeof performance !== "undefined" ? performance.now() : Date.now();
@@ -258,14 +282,12 @@ export function optimizeBoxSuite(params: {
   };
 
   // Full evaluation on Baseline (symmetric multi-box split so both suites fulfill the exact same orders)
-  const baselineEval = evaluateSuiteOnOrders(orders, baselineSuite, {
-    ...options,
-    enableSipp: false,
-    mailerPolicy: "disabled",
-    enableDiagonalRotation: false,
-    enableMultiDepth: false,
-    enableMultiBoxSplit: options.enableMultiBoxSplit,
-  });
+  const baselineMode = params.baselineMode ?? "status-quo";
+  const baselineEval = evaluateSuiteOnOrders(
+    orders,
+    baselineSuite,
+    baselinePackingOptions(options, baselineMode)
+  );
 
   // Pareto sweep across K = 3, 4, 5, 6, 8, 10, 12 (plus targetK if not in list)
   const kValues = params.computeFullPareto
@@ -290,14 +312,11 @@ export function optimizeBoxSuite(params: {
     const baseResultsK =
       evalOrders.length === orders.length
         ? baselineEval.results
-        : evaluateSuiteOnOrders(evalOrders, baselineSuite, {
-            ...options,
-            enableSipp: false,
-            mailerPolicy: "disabled",
-            enableDiagonalRotation: false,
-            enableMultiDepth: false,
-            enableMultiBoxSplit: options.enableMultiBoxSplit,
-          }).results;
+        : evaluateSuiteOnOrders(
+            evalOrders,
+            baselineSuite,
+            baselinePackingOptions(options, baselineMode)
+          ).results;
     const matchedK = matchedComparison(baseResultsK, resK.results);
 
     const impactK = computeImpactDelta(
@@ -343,13 +362,11 @@ export function optimizeBoxSuite(params: {
       sensSample === orders && tier.paddingCm === options.bufferPaddingCm;
     const baseEvalS = reuseHeadline
       ? baselineEval
-      : evaluateSuiteOnOrders(sensSample, baselineSuite, {
-          ...tierOpt,
-          enableSipp: false,
-          mailerPolicy: "disabled",
-          enableDiagonalRotation: false,
-          enableMultiDepth: false,
-        });
+      : evaluateSuiteOnOrders(
+          sensSample,
+          baselineSuite,
+          baselinePackingOptions(tierOpt, baselineMode)
+        );
     const optEvalS = reuseHeadline
       ? chosenEval!
       : evaluateSuiteOnOrders(sensSample, chosenSuite, tierOpt);

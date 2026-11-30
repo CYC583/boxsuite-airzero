@@ -1,6 +1,6 @@
 /**
  * The exact computation behind the "Per 1,000 orders shipped" headline that the Step 2
- * dashboard shows on first load (3,000 real multi-item Olist orders, app default settings).
+ * dashboard shows on first load (10,000 real mixed Olist orders, app default settings).
  * Shared by `npm run benchmark` and the headline snapshot test so the published numbers
  * can be reproduced with one command.
  */
@@ -11,8 +11,20 @@ import {
   PerThousandWaste,
   wastePerThousandOrders,
 } from "./impactCalculator";
-import { evaluateSuiteOnOrders, optimizeBoxSuite } from "./suiteOptimizer";
-import { DEFAULT_LDPE_GRAMS_PER_LITER, ImpactDelta, Order, PackingOptions } from "./types";
+import {
+  BaselineMode,
+  baselinePackingOptions,
+  evaluateSuiteOnOrders,
+  matchedComparison,
+  optimizeBoxSuite,
+} from "./suiteOptimizer";
+import {
+  BoxSpec,
+  DEFAULT_LDPE_GRAMS_PER_LITER,
+  ImpactDelta,
+  Order,
+  PackingOptions,
+} from "./types";
 
 /** Mirrors the initial UI state in src/app/page.tsx */
 export const APP_DEFAULT_OPTIONS: PackingOptions = {
@@ -58,29 +70,34 @@ export function computeHeadline(
   orders: Order[],
   options: PackingOptions = APP_DEFAULT_OPTIONS,
   k = APP_DEFAULT_K,
-  annualOrders = APP_DEFAULT_ANNUAL_ORDERS
+  annualOrders = APP_DEFAULT_ANNUAL_ORDERS,
+  baselineMode: BaselineMode = "status-quo",
+  baselineSuite: BoxSpec[] = getSmbBaselineSuite(options.boardGrade),
+  /** Optional out-of-sample split: design on these orders, evaluate on `orders` */
+  designOrders?: Order[]
 ): HeadlineResult {
   const out = optimizeBoxSuite({
-    orders,
+    orders: designOrders ?? orders,
     targetK: k,
     options,
-    customBaselineSuite: getSmbBaselineSuite(options.boardGrade),
+    customBaselineSuite: baselineSuite,
+    baselineMode,
     annualizedOrders: annualOrders,
     // The UI always runs the full K sweep; the SA random stream is shared across that
     // sweep, so the target-K suite is only identical to the UI's when this is true.
     computeFullPareto: true,
   });
-  const perThousand = wastePerThousandOrders(out.baselineMetrics, out.optimizedMetrics);
 
-  // Verify every carton of every order, not just the UI sample
+  // Evaluate both box sets on `orders` (the held-out half when designOrders is given),
+  // on orders both can pack, and verify every carton — not just the UI sample.
   const full = evaluateSuiteOnOrders(orders, out.optimizedSuite, options);
-  const base = evaluateSuiteOnOrders(orders, out.baselineSuite, {
-    ...options,
-    enableSipp: false,
-    mailerPolicy: "disabled",
-    enableDiagonalRotation: false,
-    enableMultiDepth: false,
-  });
+  const base = evaluateSuiteOnOrders(
+    orders,
+    out.baselineSuite,
+    baselinePackingOptions(options, baselineMode)
+  );
+  const matched = matchedComparison(base.results, full.results);
+  const perThousand = wastePerThousandOrders(matched.baseline, matched.optimized);
   const savings: number[] = [];
   base.results.forEach((b, i) => {
     const o = full.results[i];
@@ -101,18 +118,18 @@ export function computeHeadline(
   return {
     ordersInput: orders.length,
     coverage: {
-      packedByBoth: out.coverage.packedByBoth,
-      unpackableByBaseline: out.coverage.unpackableByBaseline,
-      unpackableByOptimized: out.coverage.unpackableByOptimized,
+      packedByBoth: matched.coverage.packedByBoth,
+      unpackableByBaseline: matched.coverage.unpackableByBaseline,
+      unpackableByOptimized: matched.coverage.unpackableByOptimized,
     },
     perThousand,
     avgEmptySpace: {
-      baseline: out.baselineMetrics.avgEmptySpaceRatio,
-      optimized: out.optimizedMetrics.avgEmptySpaceRatio,
+      baseline: matched.baseline.avgEmptySpaceRatio,
+      optimized: matched.optimized.avgEmptySpaceRatio,
     },
     costPerOrderUsd: {
-      baseline: perOrderCost(out.baselineMetrics),
-      optimized: perOrderCost(out.optimizedMetrics),
+      baseline: perOrderCost(matched.baseline),
+      optimized: perOrderCost(matched.optimized),
     },
     savingPerOrderUsd: {
       p25: q(0.25),
@@ -121,8 +138,8 @@ export function computeHeadline(
       shareMoreExpensive:
         Math.round((savings.filter((x) => x < 0).length / Math.max(1, savings.length)) * 1000) / 1000,
     },
-    stillOverCapRate: Math.round((1 - out.optimizedMetrics.ppwrComplianceRate) * 10000) / 10000,
-    annual: computeImpactDelta(out.baselineMetrics, out.optimizedMetrics, annualOrders),
+    stillOverCapRate: Math.round((1 - matched.optimized.ppwrComplianceRate) * 10000) / 10000,
+    annual: computeImpactDelta(matched.baseline, matched.optimized, annualOrders),
     geometry: { cartonsChecked, cartonsInvalid },
     suite: out.optimizedSuite.map((b) => b.id),
   };

@@ -616,6 +616,11 @@ function tryZeroBoxRouting(
         w: 12,
         h: Math.max(1.5, Math.min(4, Math.ceil(totalVol / 110))),
       };
+      // Empty space measured on the mailer's nominal flat-filled volume (soft goods may
+      // compress below their listed dims, so the ratio is floored at 0).
+      const mailerVol = mailerDims.l * mailerDims.w * mailerDims.h;
+      const mailerVoidIn3 = Math.max(0, mailerVol - totalVol);
+      const mailerEmptyRatio = round4(mailerVol > 0 ? mailerVoidIn3 / mailerVol : 0);
       const mailerTareKg = isPaper ? 0.048 : 0.018;
       const mailerBoardKg = isPaper ? mailerTareKg : 0;
       const mailerLdpeKg = isPaper ? 0 : mailerTareKg; // Poly mailer is non-recyclable LDPE film
@@ -680,14 +685,15 @@ function tryZeroBoxRouting(
           bctCompliant: true,
         },
         voidFill: {
-          innerBoxVolumeIn3: round4(totalVol * 1.15),
+          innerBoxVolumeIn3: round4(mailerVol),
           itemsVolumeIn3: round4(totalVol),
-          voidVolumeIn3: round4(totalVol * 0.15),
-          voidVolumeLiters: round4((totalVol * 0.15) / IN3_PER_LITER),
-          emptySpaceRatio: 0.13,
+          voidVolumeIn3: round4(mailerVoidIn3),
+          voidVolumeLiters: round4(mailerVoidIn3 / IN3_PER_LITER),
+          emptySpaceRatio: mailerEmptyRatio,
+          // A flexible mailer closes around soft goods: no void fill is added
           ldpeMassKg: mailerLdpeKg,
           voidFillCostUsd: 0,
-          ppwrCompliant: true,
+          ppwrCompliant: mailerEmptyRatio <= 0.5 + EPS,
           ppwrExempt: false,
         },
         carrier,
@@ -705,8 +711,8 @@ function tryZeroBoxRouting(
         totalCostUsd: round2(carrier.totalShippingUsd + mailerCostUsd),
         totalBoardKg: mailerBoardKg,
         totalLdpeKg: mailerLdpeKg,
-        maxEmptySpaceRatio: 0.13,
-        ppwrCompliant: true,
+        maxEmptySpaceRatio: mailerEmptyRatio,
+        ppwrCompliant: mailerEmptyRatio <= 0.5 + EPS,
         ahsTriggered: carrier.ahsTriggered,
         usedDiagonalRotation: false,
         usedMultiDepthCut: false,
