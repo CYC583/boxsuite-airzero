@@ -97,7 +97,7 @@ export function BenchmarkDashboard({
     // Cartons per 1,000 orders (split shipments can use >1 carton per order)
     const perThousand = (count: number) => Math.round((count / packed) * 1000);
     const header =
-      "box_id,inner_l_in,inner_w_in,inner_h_in,billed_l_in,billed_w_in,billed_h_in,board_grade,is_multi_depth,order_count,order_share_pct,blank_area_sqft,tare_weight_kg,boxes_per_1000_orders,annual_qty_at_volume";
+      "box_id,inner_l_in,inner_w_in,inner_h_in,billed_l_in,billed_w_in,billed_h_in,board_grade,is_multi_depth,order_count,order_share_pct,blank_area_sqft,tare_weight_kg,boxes_per_1000_orders,annual_qty_at_volume,size_type";
     const lines = output.optimizedSuite.map((box) => {
       const count = output.optimizedMetrics.boxUsage[box.id] ?? 0;
       const share =
@@ -131,6 +131,8 @@ export function BenchmarkDashboard({
         bm.tareWeightKg.toFixed(3),
         perThousand(count),
         Math.ceil((perThousand(count) / 1000) * annualVolume),
+        // DIM-safe insets are non-stock sizes: quote MOQ and unit price before ordering
+        box.isDimSafe ? "custom_dim_safe_quote_moq" : "standard_stock",
       ].join(",");
     });
     const blob = new Blob([[header, ...lines].join("\n")], {
