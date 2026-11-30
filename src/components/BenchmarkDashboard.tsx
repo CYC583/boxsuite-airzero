@@ -516,20 +516,41 @@ export function BenchmarkDashboard({
         </div>
       </div>
 
-      {/* 3D 48x40 Warehouse Pallet Load Comparison */}
-      {output && output.optimizedSuite.length > 0 && (
-        <PalletCanvas3D
-          baselineBoxIn={
-            output.baselineSuite[0]?.innerDims ?? { l: 12, w: 10, h: 8 }
-          }
-          optimizedBoxIn={
-            output.optimizedSuite[
-              Math.min(1, output.optimizedSuite.length - 1)
-            ]?.innerDims ?? { l: 10, w: 7, h: 5 }
-          }
-          isZh={isZh}
-        />
-      )}
+      {/* 3D 48x40 Warehouse Pallet Load Comparison (actual most-used baseline vs most-used optimized carton) */}
+      {output && output.optimizedSuite.length > 0 && (() => {
+        const topBaseId = Object.entries(output.baselineMetrics.boxUsage).sort(
+          (a, b) => b[1] - a[1]
+        )[0]?.[0];
+        const topOptId = Object.entries(output.optimizedMetrics.boxUsage).sort(
+          (a, b) => b[1] - a[1]
+        )[0]?.[0];
+        const topBase =
+          output.baselineSuite.find((b) => b.id === topBaseId) ??
+          output.baselineSuite[1] ??
+          output.baselineSuite[0];
+        const topOpt =
+          output.optimizedSuite.find((b) => b.id === topOptId) ??
+          output.optimizedSuite[0];
+        // Use effective cut-down median height for Multi-Depth boxes on pallet
+        const optPalletDims =
+          topOpt.isMultiDepth && topOpt.scoreHeightsIn?.length
+            ? {
+                l: topOpt.innerDims.l,
+                w: topOpt.innerDims.w,
+                h: topOpt.scoreHeightsIn[
+                  Math.floor(topOpt.scoreHeightsIn.length / 2)
+                ],
+              }
+            : topOpt.innerDims;
+
+        return (
+          <PalletCanvas3D
+            baselineBoxIn={topBase.innerDims}
+            optimizedBoxIn={optPalletDims}
+            isZh={isZh}
+          />
+        );
+      })()}
 
       {/* 4-Tier Fragile-Padding Sensitivity Stress Test Matrix */}
       {output?.sensitivityMatrix && (
