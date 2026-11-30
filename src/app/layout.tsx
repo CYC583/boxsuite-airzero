@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Space_Grotesk, JetBrains_Mono } from "next/font/google";
+import { Space_Grotesk, JetBrains_Mono, Noto_Sans_TC } from "next/font/google";
 import "./globals.css";
 
 const spaceGrotesk = Space_Grotesk({
@@ -12,6 +12,15 @@ const jetbrainsMono = JetBrains_Mono({
   variable: "--font-mono-code",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
+});
+
+// Traditional Chinese UI text; self-hosted by next/font (no render-blocking stylesheet).
+// Not preloaded: the CJK font is large and only needed once the 繁中 locale renders.
+const notoSansTc = Noto_Sans_TC({
+  variable: "--font-tc",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -28,20 +37,8 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${spaceGrotesk.variable} ${jetbrainsMono.variable}`}
+      className={`${spaceGrotesk.variable} ${jetbrainsMono.variable} ${notoSansTc.variable}`}
     >
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link
-          rel="preconnect"
-          href="https://fonts.gstatic.com"
-          crossOrigin="anonymous"
-        />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap"
-          rel="stylesheet"
-        />
-      </head>
       <body className="min-h-[100dvh] bg-mist text-ink antialiased">
         {children}
       </body>

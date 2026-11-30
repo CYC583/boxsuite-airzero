@@ -44,7 +44,7 @@
   --color-coral-soft: var(--coral-soft);
   --color-coral-border: var(--coral-border);
   --color-kraft: var(--kraft);
-  --font-sans: var(--font-display), "Noto Sans TC", "PingFang TC", system-ui, sans-serif;
+  --font-sans: var(--font-display), var(--font-tc), "PingFang TC", system-ui, sans-serif;
   --font-mono: var(--font-mono-code), ui-monospace, SFMono-Regular, monospace;
 }
 

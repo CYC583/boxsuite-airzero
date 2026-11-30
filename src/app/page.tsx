@@ -253,27 +253,36 @@ export default function BoxSuiteStudioPage() {
     ]
   );
 
+  // Load / optimization failures are shown to the user; nothing silently swaps in demo data.
+  const [dataError, setDataError] = useState<string | null>(null);
+  const [optError, setOptError] = useState<string | null>(null);
+
   useEffect(() => {
     fetch("/data/olist-cleaning-report.json")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (data) setCleaningReport(data);
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
       })
-      .catch(() => {});
+      .then((data: CleaningReport) => setCleaningReport(data))
+      .catch((err) => console.warn("Olist cleaning report failed to load:", err));
   }, []);
 
   useEffect(() => {
     if (datasetMode === "custom") return;
     let cancelled = false;
     setIsOptimizing(true);
+    setDataError(null);
     const url =
       datasetMode === "olist-10k"
         ? "/data/olist-10k-mixed.json"
         : "/data/olist-3k-multi.json";
 
     fetch(url)
-      .then((r) => r.json())
-      .then((raw: CompactOrder[]) => {
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json() as Promise<CompactOrder[]>;
+      })
+      .then((raw) => {
         if (cancelled) return;
         const parsed: Order[] = raw.map((o) => ({
           orderId: o.id,
@@ -288,20 +297,56 @@ export default function BoxSuiteStudioPage() {
         }));
         setOrders(parsed);
       })
-      .catch(() => {
-        if (!cancelled) setOrders([HERO_SHOWCASE_ORDER, DIAGONAL_SHOWCASE_ORDER]);
+      .catch((err) => {
+        if (cancelled) return;
+        console.error(`Order dataset ${url} failed to load:`, err);
+        setOrders([]);
+        setOptOutput(null);
+        setIsOptimizing(false);
+        setDataError(
+          isZh
+            ? "真實訂單資料載入失敗，請檢查網路後重新整理頁面。"
+            : "Could not load the real order dataset. Check your connection and reload the page."
+        );
       });
 
     return () => {
       cancelled = true;
     };
+    // isZh only affects the error wording; do not refetch on language switch
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [datasetMode]);
+
+  // Latest optimization request, read by the worker's async error handler
+  const optParamsRef = useRef<Parameters<typeof optimizeBoxSuite>[0] | null>(null);
 
   useEffect(() => {
     if (orders.length === 0) return;
 
     setIsOptimizing(true);
     const reqId = ++reqIdRef.current;
+    const params: Parameters<typeof optimizeBoxSuite>[0] = {
+      orders,
+      targetK,
+      options,
+      customBaselineSuite: customBaseline,
+      annualizedOrders: annualVolume,
+      computeFullPareto: true,
+    };
+    optParamsRef.current = params;
+
+    // Main-thread fallback when Web Workers are unavailable or the worker fails to load
+    const runOnMainThread = (p: Parameters<typeof optimizeBoxSuite>[0]) => {
+      try {
+        setOptOutput(optimizeBoxSuite(p));
+        setOptError(null);
+      } catch (err) {
+        console.error("Optimization failed:", err);
+        setOptError(err instanceof Error ? err.message : String(err));
+      } finally {
+        setIsOptimizing(false);
+      }
+    };
 
     const timer = setTimeout(() => {
       try {
@@ -314,60 +359,29 @@ export default function BoxSuiteStudioPage() {
             if (msg.requestId !== reqIdRef.current) return;
             if (msg.type === "RESULT" && msg.output) {
               setOptOutput(msg.output);
+              setOptError(null);
+            } else if (msg.type === "ERROR") {
+              console.error("Optimizer worker error:", msg.error);
+              setOptError(msg.error ?? "Optimization failed");
             }
             setIsOptimizing(false);
           };
-          workerRef.current.onerror = () => {
-            setOptOutput(
-              optimizeBoxSuite({
-                orders,
-                targetK,
-                options,
-                customBaselineSuite: customBaseline,
-                annualizedOrders: annualVolume,
-                computeFullPareto: true,
-              })
-            );
-            setIsOptimizing(false);
+          workerRef.current.onerror = (ev) => {
+            console.warn("Optimizer worker crashed; running on main thread.", ev);
+            workerRef.current?.terminate();
+            workerRef.current = null;
+            if (optParamsRef.current) runOnMainThread(optParamsRef.current);
           };
         }
 
         if (workerRef.current) {
-          workerRef.current.postMessage({
-            type: "OPTIMIZE",
-            requestId: reqId,
-            orders,
-            targetK,
-            options,
-            customBaselineSuite: customBaseline,
-            annualizedOrders: annualVolume,
-            computeFullPareto: true,
-          });
+          workerRef.current.postMessage({ type: "OPTIMIZE", requestId: reqId, ...params });
         } else {
-          setOptOutput(
-            optimizeBoxSuite({
-              orders,
-              targetK,
-              options,
-              customBaselineSuite: customBaseline,
-              annualizedOrders: annualVolume,
-              computeFullPareto: true,
-            })
-          );
-          setIsOptimizing(false);
+          runOnMainThread(params);
         }
-      } catch {
-        setOptOutput(
-          optimizeBoxSuite({
-            orders,
-            targetK,
-            options,
-            customBaselineSuite: customBaseline,
-            annualizedOrders: annualVolume,
-            computeFullPareto: true,
-          })
-        );
-        setIsOptimizing(false);
+      } catch (err) {
+        console.warn("Could not start optimizer worker; running on main thread.", err);
+        runOnMainThread(params);
       }
     }, 60);
 
@@ -532,6 +546,7 @@ export default function BoxSuiteStudioPage() {
         return;
       }
       setDatasetMode("custom");
+      setDataError(null);
       setOrders(parsed.orders);
       setCustomCsvInfo(
         `${file.name} (${parsed.orders.length.toLocaleString()})`
@@ -1259,6 +1274,21 @@ export default function BoxSuiteStudioPage() {
                         <div className="flex items-start gap-2 rounded-xl border border-coral-border bg-coral-soft p-3 text-xs text-coral">
                           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                           <span>{csvError}</span>
+                        </div>
+                      )}
+
+                      {(dataError || optError) && (
+                        <div
+                          role="alert"
+                          className="flex items-start gap-2 rounded-xl border border-coral-border bg-coral-soft p-3 text-xs text-coral"
+                        >
+                          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                          <span>
+                            {dataError ??
+                              (isZh
+                                ? `計算失敗：${optError}。請調整設定或重新整理。`
+                                : `Optimization failed: ${optError}. Adjust the settings or reload.`)}
+                          </span>
                         </div>
                       )}
                     </div>

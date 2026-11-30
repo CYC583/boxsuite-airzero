@@ -59,7 +59,8 @@ export function OrderSandboxDrawer({
   const [predicted, setPredicted] = React.useState<
     Map<number, { l: number; w: number; h: number }>
   >(() => new Map());
-  const [safeMode, setSafeMode] = React.useState(false);
+  // Explains any value the editor had to clamp, instead of changing it silently
+  const [notice, setNotice] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     if (!editorOpen || modelState !== "idle") return;
@@ -88,10 +89,23 @@ export function OrderSandboxDrawer({
 
   const handlePredictAll = () => {
     if (!dimModel) return;
+    let clamped = false;
     const next = order.items.map((it) => {
-      const p = predictDims(dimModel, it.category, it.weightLb, safeMode ? 0.75 : 0.5);
-      return { ...it, lIn: clampDim(p.dims.l), wIn: clampDim(p.dims.w), hIn: clampDim(p.dims.h) };
+      const p = predictDims(dimModel, it.category, it.weightLb, "median");
+      const dims = [p.dims.l, p.dims.w, p.dims.h].map((v) => {
+        const c = clampDim(v);
+        if (Math.abs(c - v) > 0.13) clamped = true;
+        return c;
+      });
+      return { ...it, lIn: dims[0], wIn: dims[1], hIn: dims[2] };
     });
+    setNotice(
+      clamped
+        ? isZh
+          ? "部分預估值超出編輯器範圍（0.5–24 吋），已調整到最近的可用值。"
+          : "Some estimates fell outside the editor range (0.5–24 in) and were adjusted to the nearest allowed value."
+        : null
+    );
     setPredicted(new Map(next.map((it, i) => [i, { l: it.lIn, w: it.wIn, h: it.hIn }])));
     onUpdateCustomOrder(next);
   };
@@ -107,7 +121,15 @@ export function OrderSandboxDrawer({
     field: "lIn" | "wIn" | "hIn" | "weightLb",
     raw: string
   ) => {
-    const val = Math.max(0.5, Math.min(24, parseFloat(raw) || 1));
+    const parsed = parseFloat(raw);
+    const val = Math.max(0.5, Math.min(24, Number.isFinite(parsed) ? parsed : 1));
+    setNotice(
+      Number.isFinite(parsed) && parsed !== val
+        ? isZh
+          ? `數值需介於 0.5 與 24 之間，已改為 ${val}。`
+          : `Values must be between 0.5 and 24; set to ${val}.`
+        : null
+    );
     const next = order.items.map((it, i) =>
       i === idx ? { ...it, [field]: val } : it
     );
@@ -287,8 +309,13 @@ export function OrderSandboxDrawer({
                 {isZh ? "沒量過尺寸？" : "Never measured your products?"}
               </span>{" "}
               {isZh
-                ? "選好類別、填入重量，用 8,500 筆真實 Olist 商品訓練的 kNN 模型預估長寬高。"
-                : "Pick a category, enter the weight, and a kNN model trained on 8,500 real Olist products estimates L×W×H."}
+                ? "選好類別、填入重量，用 8,500 筆真實 Olist 商品訓練的 kNN 模型預估長寬高。預估值適合規劃箱組；實際打包前請實測。"
+                : "Pick a category, enter the weight, and a kNN model trained on 8,500 real Olist products estimates L×W×H. Good enough to plan a box set — measure before you pack."}
+              {notice && (
+                <span role="status" className="mt-1 block font-medium text-coral">
+                  {notice}
+                </span>
+              )}
               {modelState === "error" && (
                 <span className="ml-1 font-medium text-coral">
                   {isZh ? "模型載入失敗，請重新整理頁面。" : "Model failed to load — please reload the page."}
@@ -296,15 +323,6 @@ export function OrderSandboxDrawer({
               )}
             </div>
             <div className="flex shrink-0 items-center gap-2">
-              <label className="flex items-center gap-1.5 text-[11px] text-slate">
-                <input
-                  type="checkbox"
-                  checked={safeMode}
-                  onChange={(e) => setSafeMode(e.target.checked)}
-                  className="accent-cobalt"
-                />
-                {isZh ? "保守（P75，少裝不下）" : "Safe (P75, fewer too-small)"}
-              </label>
               <button
                 type="button"
                 disabled={modelState !== "ready"}

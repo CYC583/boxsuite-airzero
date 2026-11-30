@@ -9,7 +9,7 @@
  */
 import { DimRow, fitDimModel, predictDims, rowDim, rowsFromCompactOrders } from "./dimensionPredictor";
 import { wastePerThousandOrders } from "./impactCalculator";
-import { evaluateSuiteOnOrders, optimizeBoxSuite } from "./suiteOptimizer";
+import { evaluateSuiteOnOrders, matchedComparison, optimizeBoxSuite } from "./suiteOptimizer";
 import { BoxSpec, DEFAULT_LDPE_GRAMS_PER_LITER, Order, PackingOptions } from "./types";
 
 export type CompactOrder = {
@@ -24,13 +24,31 @@ export interface SuiteScore {
   costUsd: number;
 }
 
-export interface DecisionLevelMetrics {
+export interface FoldResult {
   heldOutOrders: number;
   heldOutSkusNeverSeen: number;
   baselinePpwrReadyRate: number;
   oracleTrueDims: SuiteScore;
   knnPredictedDims: SuiteScore & { wasteSavingRecovered: number; costSavingRecovered: number };
   categoryMedianDims: SuiteScore & { wasteSavingRecovered: number; costSavingRecovered: number };
+}
+
+/** Mean and 95% t-interval across folds */
+export interface Interval {
+  mean: number;
+  lo: number;
+  hi: number;
+}
+
+export interface DecisionLevelMetrics {
+  folds: number;
+  ordersPerFold: number;
+  knnWasteSavingRecovered: Interval;
+  categoryMedianWasteSavingRecovered: Interval;
+  /** Paired per-fold difference kNN − category median (positive = kNN keeps more saving) */
+  knnMinusCategoryMedian: Interval;
+  knnCostSavingRecovered: Interval;
+  foldResults: FoldResult[];
 }
 
 export const DIM_EVAL_OPTIONS: PackingOptions = {
@@ -49,20 +67,57 @@ export const DIM_EVAL_OPTIONS: PackingOptions = {
   carrierRateDiscount: 0.75,
 };
 
-export function decisionLevelEval(
-  mixed: CompactOrder[],
-  multi: CompactOrder[],
-  k = 9,
-  heldOut = 400
-): DecisionLevelMetrics {
-  const evalRaw = multi.slice(0, heldOut);
+// Two-sided 95% Student-t critical values by degrees of freedom
+const T95: Record<number, number> = { 1: 12.706, 2: 4.303, 3: 3.182, 4: 2.776, 5: 2.571, 6: 2.447, 7: 2.365, 8: 2.306, 9: 2.262 };
+
+export function interval(xs: number[]): Interval {
+  const n = xs.length;
+  const mean = xs.reduce((a, b) => a + b, 0) / Math.max(1, n);
+  if (n < 2) return { mean, lo: mean, hi: mean };
+  const sd = Math.sqrt(xs.reduce((a, x) => a + (x - mean) ** 2, 0) / (n - 1));
+  const half = (T95[n - 1] ?? 1.96) * (sd / Math.sqrt(n));
+  const r = (x: number) => Math.round(x * 1000) / 1000;
+  return { mean: r(mean), lo: r(mean - half), hi: r(mean + half) };
+}
+
+/** Deterministic seeded shuffle (Mulberry32) */
+function shuffled<T>(arr: T[], seed: number): T[] {
+  let s = seed >>> 0;
+  const rnd = () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const out = [...arr];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+/** One held-out fold: the fold's SKUs are removed from training entirely */
+export function evaluateFold(
+  allOrders: CompactOrder[],
+  evalRaw: CompactOrder[],
+  k: number
+): FoldResult {
   const evalSkus = new Set(evalRaw.flatMap((o) => o.items.map((i) => i[0])));
-  const trainRows = rowsFromCompactOrders([...mixed, ...multi])
+  const trainRows = rowsFromCompactOrders(allOrders)
     .filter((r) => !evalSkus.has(r.sku))
     .map((r) => r.row);
   const model = fitDimModel(trainRows, k);
 
-  // Naive comparison: every SKU gets its category's median dims
+  // Naive comparison: every SKU gets its category's median dims (global median if unseen)
+  const median = (rs: DimRow[], i: number) => {
+    const v = rs.map((r) => rowDim(r, i)).sort((a, b) => a - b);
+    return v[Math.floor(v.length / 2)];
+  };
+  const globalMed: [number, number, number] = [0, 1, 2].map((i) =>
+    median(trainRows, i)
+  ) as [number, number, number];
   const byCat = new Map<string, DimRow[]>();
   for (const r of trainRows) {
     const list = byCat.get(r[0]);
@@ -70,13 +125,7 @@ export function decisionLevelEval(
     else byCat.set(r[0], [r]);
   }
   const catMed = new Map<string, [number, number, number]>();
-  for (const [cat, rs] of byCat) {
-    const med = (i: number) => {
-      const v = rs.map((r) => rowDim(r, i)).sort((a, b) => a - b);
-      return v[Math.floor(v.length / 2)];
-    };
-    catMed.set(cat, [med(0), med(1), med(2)]);
-  }
+  for (const [cat, rs] of byCat) catMed.set(cat, [median(rs, 0), median(rs, 1), median(rs, 2)]);
 
   const toOrders = (mode: "truth" | "knn" | "catMedian"): Order[] =>
     evalRaw.map((o) => ({
@@ -85,9 +134,9 @@ export function decisionLevelEval(
         if (mode === "truth") return { sku, category, lIn: l, wIn: w, hIn: h, weightLb };
         let d: { l: number; w: number; h: number };
         if (mode === "knn") {
-          d = predictDims(model, category, weightLb, 0.5).dims;
+          d = predictDims(model, category, weightLb, "median").dims;
         } else {
-          const m = catMed.get(category) ?? [l, w, h];
+          const m = catMed.get(category) ?? globalMed;
           d = { l: m[0], w: m[1], h: m[2] };
         }
         return { sku, category, lIn: d.l, wIn: d.w, hIn: d.h, weightLb };
@@ -110,35 +159,90 @@ export function decisionLevelEval(
     computeFullPareto: false,
     seed: 20261221,
   });
+  // Score every suite on the TRUE dims, over orders the oracle comparison covers
+  const baselineResults = evaluateSuiteOnOrders(truth, oracle.baselineSuite, {
+    ...DIM_EVAL_OPTIONS,
+    enableSipp: false,
+    mailerPolicy: "disabled",
+    enableDiagonalRotation: false,
+    enableMultiDepth: false,
+  }).results;
 
   const score = (suite: BoxSpec[]): SuiteScore => {
-    const m = evaluateSuiteOnOrders(truth, suite, DIM_EVAL_OPTIONS).metrics;
-    const r = wastePerThousandOrders(oracle.baselineMetrics, m);
+    const res = evaluateSuiteOnOrders(truth, suite, DIM_EVAL_OPTIONS).results;
+    const m = matchedComparison(baselineResults, res);
+    const r = wastePerThousandOrders(m.baseline, m.optimized);
     return {
-      packedOrders: m.packedCount,
+      packedOrders: m.coverage.packedByBoth,
       wasteReductionPct: r.totalReductionPct,
       ppwrReadyRate: r.optimizedPpwrRate,
-      costUsd: m.totalCostUsd,
+      costUsd: m.optimized.totalCostUsd,
     };
+  };
+  const baseCostOn = (suite: BoxSpec[]) => {
+    const res = evaluateSuiteOnOrders(truth, suite, DIM_EVAL_OPTIONS).results;
+    return matchedComparison(baselineResults, res).baseline.totalCostUsd;
   };
 
   const oracleScore = score(oracle.optimizedSuite);
-  const baseCost = oracle.baselineMetrics.totalCostUsd;
-  const withRecovery = (s: SuiteScore) => ({
-    ...s,
-    wasteSavingRecovered:
-      Math.round((s.wasteReductionPct / Math.max(1e-9, oracleScore.wasteReductionPct)) * 1000) / 1000,
-    costSavingRecovered:
-      Math.round(((baseCost - s.costUsd) / Math.max(1e-9, baseCost - oracleScore.costUsd)) * 1000) /
-      1000,
-  });
+  const withRecovery = (suite: BoxSpec[]) => {
+    const s = score(suite);
+    const baseCost = baseCostOn(suite);
+    const oracleSaving = baseCostOn(oracle.optimizedSuite) - oracleScore.costUsd;
+    return {
+      ...s,
+      wasteSavingRecovered:
+        Math.round((s.wasteReductionPct / Math.max(1e-9, oracleScore.wasteReductionPct)) * 1000) / 1000,
+      costSavingRecovered:
+        Math.round(((baseCost - s.costUsd) / Math.max(1e-9, oracleSaving)) * 1000) / 1000,
+    };
+  };
 
   return {
     heldOutOrders: truth.length,
     heldOutSkusNeverSeen: evalSkus.size,
-    baselinePpwrReadyRate: oracle.baselineMetrics.ppwrComplianceRate,
+    baselinePpwrReadyRate: matchedComparison(
+      baselineResults,
+      evaluateSuiteOnOrders(truth, oracle.optimizedSuite, DIM_EVAL_OPTIONS).results
+    ).baseline.ppwrComplianceRate,
     oracleTrueDims: oracleScore,
-    knnPredictedDims: withRecovery(score(designSuite(toOrders("knn")))),
-    categoryMedianDims: withRecovery(score(designSuite(toOrders("catMedian")))),
+    knnPredictedDims: withRecovery(designSuite(toOrders("knn"))),
+    categoryMedianDims: withRecovery(designSuite(toOrders("catMedian"))),
+  };
+}
+
+/**
+ * Decision-level evaluation over several disjoint, randomly sampled folds of held-out
+ * multi-item orders, reported as mean with a 95% t-interval and a paired comparison
+ * against the category-median baseline.
+ */
+export function decisionLevelEval(
+  mixed: CompactOrder[],
+  multi: CompactOrder[],
+  k = 9,
+  ordersPerFold = 400,
+  folds = 5,
+  seed = 20261201
+): DecisionLevelMetrics {
+  const pool = shuffled(multi, seed);
+  const all = [...mixed, ...multi];
+  const foldResults: FoldResult[] = [];
+  for (let f = 0; f < folds; f++) {
+    foldResults.push(evaluateFold(all, pool.slice(f * ordersPerFold, (f + 1) * ordersPerFold), k));
+  }
+  return {
+    folds,
+    ordersPerFold,
+    knnWasteSavingRecovered: interval(foldResults.map((r) => r.knnPredictedDims.wasteSavingRecovered)),
+    categoryMedianWasteSavingRecovered: interval(
+      foldResults.map((r) => r.categoryMedianDims.wasteSavingRecovered)
+    ),
+    knnMinusCategoryMedian: interval(
+      foldResults.map(
+        (r) => r.knnPredictedDims.wasteSavingRecovered - r.categoryMedianDims.wasteSavingRecovered
+      )
+    ),
+    knnCostSavingRecovered: interval(foldResults.map((r) => r.knnPredictedDims.costSavingRecovered)),
+    foldResults,
   };
 }

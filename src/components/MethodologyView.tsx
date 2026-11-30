@@ -372,11 +372,12 @@ function DimModelCard({ isZh }: { isZh: boolean }) {
       {state.status === "ready" && state.model.metrics && (() => {
         const m = state.model.metrics;
         const d = state.model.decisionLevel;
+        const ci = (x: { mean: number; lo: number; hi: number }) =>
+          `${pct(x.mean)} (95% CI ${pct(x.lo)}–${pct(x.hi)})`;
         const rows = [
           { key: "globalMedian" as const, label: isZh ? "全體中位數（基準）" : "Global median (baseline)" },
           { key: "categoryMedian" as const, label: isZh ? "類別中位數（基準）" : "Category median (baseline)" },
-          { key: "knn" as const, label: isZh ? "kNN 中位預估" : "kNN median" },
-          { key: "knnSafe" as const, label: isZh ? `kNN 保守 P${Math.round(m.safetyQuantile * 100)}` : `kNN safe P${Math.round(m.safetyQuantile * 100)}` },
+          { key: "knn" as const, label: isZh ? `kNN（k = ${m.selectedK}）` : `kNN (k = ${m.selectedK})` },
         ];
         return (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -394,18 +395,26 @@ function DimModelCard({ isZh }: { isZh: boolean }) {
                   {rows.map((r) => (
                     <tr key={r.key} className="border-b border-hairline last:border-0">
                       <td className="py-2 pr-3 font-sans text-ink">{r.label}</td>
-                      <td className="py-2 pr-3 text-ink">×{m.medianVolumeErrorFactor[r.key].toFixed(2)}</td>
+                      <td className={`py-2 pr-3 ${r.key === "knn" ? "font-semibold text-sage" : "text-ink"}`}>×{m.medianVolumeErrorFactor[r.key].toFixed(2)}</td>
                       <td className="py-2 pr-3 text-ink">{pct(m.sameBoxRate[r.key])}</td>
-                      <td className={`py-2 ${r.key === "knnSafe" ? "font-semibold text-sage" : "text-ink"}`}>{pct(m.undersizeRate[r.key])}</td>
+                      <td className="py-2 text-ink">{pct(m.undersizeRate[r.key])}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
               <p className="mt-2 text-[11px] leading-relaxed text-steel">
                 {isZh
-                  ? `在 ${getCatalogSizeLabel(true)} 中挑「剛好裝得下」的箱子，單一 SKU 精準命中仍不容易（kNN ${pct(m.sameBoxRate.knn)}）；因此保守模式刻意放大尺寸，把「箱子太小」從 ${pct(m.undersizeRate.knn)} 降到 ${pct(m.undersizeRate.knnSafe)}。`
-                  : `Hitting the exact smallest box among ${getCatalogSizeLabel(false)} per single SKU stays hard (kNN ${pct(m.sameBoxRate.knn)}), so safe mode deliberately sizes up, cutting too-small boxes from ${pct(m.undersizeRate.knn)} to ${pct(m.undersizeRate.knnSafe)}.`}
+                  ? `k 由獨立驗證集（${m.validationSkus.toLocaleString()} SKU）選出，測試集只在最後評一次。Olist 尺寸是賣家申報的包裝尺寸。`
+                  : `k was chosen on a separate validation split (${m.validationSkus.toLocaleString()} SKUs); test SKUs were scored once. Olist dims are seller-declared package dims.`}
               </p>
+              <div className="mt-3 rounded-xl border border-hairline-strong bg-sheet p-3 text-[11px] leading-relaxed text-ink">
+                <span className="font-semibold">
+                  {isZh ? "分割式 Conformal 校準（誠實的負面結果）：" : "Split-conformal calibration (an honest negative result): "}
+                </span>
+                {isZh
+                  ? `要讓 ${Math.round((1 - m.conformal.alpha) * 100)}% 的真實商品裝得進預估尺寸，每邊需放大 ×${m.conformal.scale.toFixed(2)}（測試集實際覆蓋率 ${pct(m.conformal.testCoverage)}）。光靠類別＋重量無法保證單件裝得下，所以 BoxSuite 只用預估值規劃箱組，並提醒打包前實測。`
+                  : `Guaranteeing that ${Math.round((1 - m.conformal.alpha) * 100)}% of real items fit inside the estimate needs every side scaled ×${m.conformal.scale.toFixed(2)} (observed test coverage ${pct(m.conformal.testCoverage)}). Category + weight alone cannot guarantee a single item fits, so BoxSuite uses estimates only to plan the box set and asks you to measure before packing.`}
+              </div>
             </div>
             {d && (
               <div className="rounded-xl border border-hairline bg-stone p-4 lg:col-span-5">
@@ -414,29 +423,27 @@ function DimModelCard({ isZh }: { isZh: boolean }) {
                 </div>
                 <p className="mt-1.5 text-xs leading-relaxed text-slate">
                   {isZh
-                    ? `用預估尺寸為 ${d.heldOutOrders} 筆保留訂單（${d.heldOutSkusNeverSeen} 個從未見過的 SKU）設計 6 款箱組，再用真實尺寸評分：`
-                    : `A 6-box set designed from predicted dims for ${d.heldOutOrders} held-out orders (${d.heldOutSkusNeverSeen} never-seen SKUs), scored on their true dims:`}
+                    ? `${d.folds} 組互不重疊、隨機抽樣的保留訂單（每組 ${d.ordersPerFold} 筆，SKU 不在訓練集中）。用預估尺寸設計 6 款箱組，再用真實尺寸評分，與用真實尺寸設計的箱組比較：`
+                    : `${d.folds} disjoint random folds of ${d.ordersPerFold} held-out orders (their SKUs removed from training). A 6-box set designed from estimated dims, scored on true dims, vs. one designed from true dims:`}
                 </p>
-                <dl className="mt-2.5 space-y-1.5 text-xs">
-                  <div className="flex justify-between gap-3">
+                <dl className="mt-2.5 space-y-2 text-xs">
+                  <div>
                     <dt className="text-slate">{isZh ? "保留的減廢效果（kNN）" : "Waste saving kept (kNN)"}</dt>
-                    <dd className="font-mono font-semibold text-sage tabular-nums">{pct(d.knnPredictedDims.wasteSavingRecovered)}</dd>
+                    <dd className="font-mono font-semibold text-sage tabular-nums">{ci(d.knnWasteSavingRecovered)}</dd>
                   </div>
-                  <div className="flex justify-between gap-3">
+                  <div>
+                    <dt className="text-slate">{isZh ? "保留的減廢效果（類別中位數）" : "Waste saving kept (category median)"}</dt>
+                    <dd className="font-mono text-ink tabular-nums">{ci(d.categoryMedianWasteSavingRecovered)}</dd>
+                  </div>
+                  <div>
                     <dt className="text-slate">{isZh ? "保留的成本節省（kNN）" : "Cost saving kept (kNN)"}</dt>
-                    <dd className="font-mono font-semibold text-sage tabular-nums">{pct(d.knnPredictedDims.costSavingRecovered)}</dd>
-                  </div>
-                  <div className="flex justify-between gap-3">
-                    <dt className="text-slate">{isZh ? "PPWR 2030 達標率（基準→kNN→真實）" : "PPWR 2030 ready (base→kNN→true)"}</dt>
-                    <dd className="font-mono text-ink tabular-nums">
-                      {pct(d.baselinePpwrReadyRate)}→{pct(d.knnPredictedDims.ppwrReadyRate)}→{pct(d.oracleTrueDims.ppwrReadyRate)}
-                    </dd>
+                    <dd className="font-mono text-ink tabular-nums">{ci(d.knnCostSavingRecovered)}</dd>
                   </div>
                 </dl>
                 <p className="mt-2.5 text-[11px] leading-relaxed text-steel">
                   {isZh
-                    ? `誠實說明：箱組層級對尺寸誤差很穩健，連「類別中位數」也保留 ${pct(d.categoryMedianDims.wasteSavingRecovered)} 減廢效果；kNN 的真正價值在單一商品裝箱與減少「裝不下」。`
-                    : `Honest note: box-set design is robust to dimension error — even the category-median baseline keeps ${pct(d.categoryMedianDims.wasteSavingRecovered)} of the waste saving. kNN's real value is per-item packing and fewer too-small boxes.`}
+                    ? `kNN 比類別中位數平均多保留 ${pct(d.knnMinusCategoryMedian.mean)}，而且各組結果穩定得多；但 5 組下的成對差異 95% CI（${pct(d.knnMinusCategoryMedian.lo)}–${pct(d.knnMinusCategoryMedian.hi)}）跨過 0，尚未達統計顯著。`
+                    : `kNN keeps ${pct(d.knnMinusCategoryMedian.mean)} more on average and is far more stable across folds, but with 5 folds the paired 95% CI (${pct(d.knnMinusCategoryMedian.lo)} to ${pct(d.knnMinusCategoryMedian.hi)}) still crosses zero — not yet statistically significant.`}
                 </p>
               </div>
             )}
@@ -447,6 +454,3 @@ function DimModelCard({ isZh }: { isZh: boolean }) {
   );
 }
 
-function getCatalogSizeLabel(isZh: boolean): string {
-  return isZh ? "32 種標準箱" : "32 stock sizes";
-}

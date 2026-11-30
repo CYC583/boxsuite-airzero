@@ -856,7 +856,7 @@ function SingleCartonAssembly({
                     dropSim.verdict === "CRUSH_RISK"
                       ? "text-coral"
                       : dropSim.verdict === "CAUTION"
-                        ? "text-amber"
+                        ? "text-amber-600" // Tailwind palette; there is no bare "amber" token
                         : "text-sage"
                   }
                 >

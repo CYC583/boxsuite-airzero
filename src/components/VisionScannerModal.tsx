@@ -104,7 +104,14 @@ export function VisionScannerModal({
       requestAnimationFrame(() => {
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
-          videoRef.current.play().catch(() => {});
+          videoRef.current.play().catch((err) => {
+            console.warn("Webcam preview failed to start:", err);
+            setWebcamError(
+              isZh
+                ? "鏡頭畫面無法播放，可改用「上傳實拍照」。"
+                : "Camera preview could not start; use Upload Photo."
+            );
+          });
         }
       });
     } catch {
@@ -133,6 +140,8 @@ export function VisionScannerModal({
     try {
       return measureObjectOnA4Plane(a4Corners, objCorners, true);
     } catch {
+      // Degenerate corner layout (e.g. crossed or collinear points while dragging);
+      // the readout below tells the user how to fix it.
       return null;
     }
   }, [a4Corners, objCorners]);
@@ -525,6 +534,13 @@ export function VisionScannerModal({
               </svg>
 
               {/* Measured Dimensions Readout */}
+              {!measurement && (
+                <p role="status" className="mt-3 text-xs text-coral">
+                  {isZh
+                    ? "四個角點無法構成有效四邊形，請拖曳角點讓 A4 紙與商品輪廓各自圍成四邊形。"
+                    : "The corner points do not form a valid shape. Drag them so the A4 sheet and the item each form a 4-sided outline."}
+                </p>
+              )}
               {measurement && (
                 <div className="mt-3 grid grid-cols-2 gap-2 font-mono">
                   <div className="rounded-lg border border-hairline bg-sheet px-3 py-2">

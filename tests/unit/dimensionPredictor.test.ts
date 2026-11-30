@@ -6,6 +6,7 @@ import {
   evaluateDimModel,
   fitDimModel,
   isTestSku,
+  isValidationSku,
   predictDims,
   rowsFromCompactOrders,
 } from "@/engine/dimensionPredictor";
@@ -20,42 +21,55 @@ const multi = load("olist-3k-multi.json");
 const all = rowsFromCompactOrders([...mixed, ...multi]);
 
 describe("SKU Dimension Predictor (category + weight -> L×W×H)", () => {
-  it("uses a leak-free SKU split", () => {
+  const served: DimModel = JSON.parse(
+    fs.readFileSync(path.resolve(process.cwd(), "public/data/dim-model.json"), "utf8")
+  );
+
+  it("uses leak-free test and validation splits", () => {
     const test = all.filter((r) => isTestSku(r.sku));
     const train = all.filter((r) => !isTestSku(r.sku));
+    const val = train.filter((r) => isValidationSku(r.sku));
     expect(test.length / all.length).toBeGreaterThan(0.15);
     expect(test.length / all.length).toBeLessThan(0.25);
-    const trainSkus = new Set(train.map((r) => r.sku));
-    expect(test.some((r) => trainSkus.has(r.sku))).toBe(false);
+    expect(val.length / train.length).toBeGreaterThan(0.15);
+    const testSkus = new Set(test.map((r) => r.sku));
+    expect(train.some((r) => testSkus.has(r.sku))).toBe(false);
   });
 
-  it("beats both naive baselines on held-out SKUs", () => {
-    const train = all.filter((r) => !isTestSku(r.sku)).map((r) => r.row);
-    const test = all.filter((r) => isTestSku(r.sku)).map((r) => r.row);
-    const m = evaluateDimModel(train, test, getCandidateCatalog({}), 9, 0.75);
+  it("selects k on validation and beats both naive baselines on test", () => {
+    const m = evaluateDimModel(all, getCandidateCatalog({}));
+    expect(m.kSearch.map((x) => x.k)).toContain(m.selectedK);
     expect(m.testSkus).toBeGreaterThan(1000);
     expect(m.medianVolumeErrorFactor.knn).toBeLessThan(m.medianVolumeErrorFactor.categoryMedian);
     expect(m.medianVolumeErrorFactor.categoryMedian).toBeLessThan(
       m.medianVolumeErrorFactor.globalMedian
     );
     expect(m.sameBoxRate.knn).toBeGreaterThan(m.sameBoxRate.categoryMedian);
-    // Safety quantile trades a little accuracy for far fewer too-small boxes
-    expect(m.undersizeRate.knnSafe).toBeLessThan(m.undersizeRate.knn * 0.6);
+    expect(m.undersizeRate.knn).toBeLessThan(m.undersizeRate.categoryMedian);
+    // Split conformal: calibrated on validation, coverage holds on unseen test SKUs
+    expect(m.conformal.testCoverage).toBeGreaterThanOrEqual(1 - m.conformal.alpha - 0.02);
+    // The published metrics are exactly what this code produces
+    expect(served.metrics).toEqual(m);
   });
 
-  it("keeps most of the box-suite saving when SKUs are never measured", () => {
-    const d = decisionLevelEval(mixed, multi, 9, 400);
-    expect(d.knnPredictedDims.packedOrders).toBe(d.oracleTrueDims.packedOrders);
-    expect(d.knnPredictedDims.wasteSavingRecovered).toBeGreaterThan(0.85);
-    expect(d.knnPredictedDims.costSavingRecovered).toBeGreaterThan(0.9);
-    expect(d.knnPredictedDims.ppwrReadyRate).toBeGreaterThan(d.baselinePpwrReadyRate * 3);
-  });
+  it("keeps most of the box-suite saving across random held-out folds", () => {
+    const d = decisionLevelEval(mixed, multi, served.metrics!.selectedK);
+    expect(d.folds).toBe(5);
+    for (const f of d.foldResults) {
+      expect(f.knnPredictedDims.packedOrders).toBe(f.oracleTrueDims.packedOrders);
+    }
+    expect(d.knnWasteSavingRecovered.lo).toBeGreaterThan(0.7);
+    expect(d.knnCostSavingRecovered.mean).toBeGreaterThan(0.95);
+    expect(d.knnWasteSavingRecovered.hi - d.knnWasteSavingRecovered.lo).toBeLessThan(
+      d.categoryMedianWasteSavingRecovered.hi - d.categoryMedianWasteSavingRecovered.lo
+    );
+    expect(served.decisionLevel?.knnWasteSavingRecovered).toEqual(d.knnWasteSavingRecovered);
+  }, 30000); // 5 folds × 3 suite optimizations
 
   it("serves a model whose predictions are sane and deterministic", () => {
-    const served: DimModel = JSON.parse(
-      fs.readFileSync(path.resolve(process.cwd(), "public/data/dim-model.json"), "utf8")
-    );
     expect(served.global.length).toBe(0); // rebuilt lazily in the browser
+    expect(served.k).toBe(served.metrics!.selectedK);
+    expect(served.conformalScale).toBe(served.metrics!.conformal.scale);
     const a = predictDims(served, "health_beauty", 0.6);
     expect(predictDims(served, "health_beauty", 0.6)).toEqual(a);
     expect(a.dims.l).toBeGreaterThanOrEqual(a.dims.w);
@@ -66,12 +80,15 @@ describe("SKU Dimension Predictor (category + weight -> L×W×H)", () => {
     expect(heavy.dims.l * heavy.dims.w * heavy.dims.h).toBeGreaterThan(
       a.dims.l * a.dims.w * a.dims.h
     );
+    // Conformal prediction is the median scaled up
+    const c = predictDims(served, "health_beauty", 0.6, "conformal");
+    expect(c.dims.l).toBeGreaterThan(a.dims.l);
     // Unknown category falls back to the global pool instead of failing
     expect(predictDims(served, "unknown_category_xyz", 1).usedFallback).toBe(true);
     // Invalid weight is rejected loudly, not silently
     expect(() => predictDims(served, "health_beauty", 0)).toThrow();
     // Freshly fitted model agrees with the served one (only rounding differs)
-    const fresh = predictDims(fitDimModel(all.map((r) => r.row), 9), "health_beauty", 0.6);
+    const fresh = predictDims(fitDimModel(all.map((r) => r.row), served.k), "health_beauty", 0.6);
     expect(Math.abs(fresh.dims.l - a.dims.l)).toBeLessThan(0.3);
   });
 });
