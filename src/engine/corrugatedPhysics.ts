@@ -11,6 +11,19 @@ import {
  * manufacturing standards and McKee (1963) Box Compression Test parameters.
  */
 export const BOARD_GRADES: Record<BoardGrade, BoardGradeSpec> = {
+  "32-ECT-E": {
+    grade: "32-ECT-E",
+    label: "32-ECT Micro-Flute Mailer (E-Flute)",
+    ectLbPerIn: 32,
+    caliperIn: 1 / 16, // 0.0625 in (~1.59 mm, FBA E-Flute standard)
+    wallAddLIn: 3 / 16, // +0.1875 in
+    wallAddWIn: 3 / 16, // +0.1875 in
+    wallAddHIn: 5 / 16, // +0.3125 in
+    mfgToleranceIn: 1 / 16, // +/- 0.0625 in
+    basisWeightLbPerSqFt: 0.088, // ~430 g/m^2 DTC mailer board
+    maxGrossWeightLb: 30,
+    costPerSqFtUsd: 0.12,
+  },
   "32-ECT-C": {
     grade: "32-ECT-C",
     label: "32-ECT Single-Wall (C-Flute)",

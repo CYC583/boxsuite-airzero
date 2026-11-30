@@ -1,8 +1,8 @@
-export type BoardGrade = "32-ECT-C" | "44-ECT-C" | "48-ECT-BC";
+export type BoardGrade = "32-ECT-E" | "32-ECT-C" | "44-ECT-C" | "48-ECT-BC";
 
 export type CarrierRegime = "legacy-2024" | "current-2026-12-21";
 
-export type CarrierName = "UPS" | "FedEx" | "USPS";
+export type CarrierName = "UPS" | "FedEx" | "USPS" | "DHL";
 
 export type MailerPolicy = "disabled" | "lightweight-poly" | "curbside-paper";
 

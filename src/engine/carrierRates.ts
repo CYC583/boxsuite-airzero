@@ -137,9 +137,13 @@ export function calculateCarrierCharge(params: {
       ? is2026
         ? 0.08
         : 0.0
-      : is2026
-        ? 0.295
-        : 0.165;
+      : carrier === "DHL"
+        ? is2026
+          ? 0.285
+          : 0.19
+        : is2026
+          ? 0.295
+          : 0.165;
 
   const fuelSurchargeUsd = round2(
     (baseRateUsd + discountedAhs + discountedLps) * fuelPct
@@ -186,6 +190,13 @@ function computeZone5GroundRate(
     const base1Lb = is2026 ? 7.65 : 6.75;
     const step = is2026 ? 0.88 : 0.78;
     return base1Lb + Math.max(0, billableLb - 1) * step;
+  }
+
+  if (carrier === "DHL") {
+    // DHL Express Worldwide / eCommerce Cross-Border (2026 +5.9% GRI, 139 DIM / 5000 cm³/kg)
+    const minDhl = is2026 ? 14.9 : 13.1;
+    if (billableLb <= 1) return minDhl;
+    return minDhl + (billableLb - 1) * (is2026 ? 1.08 : 0.94);
   }
 
   // UPS / FedEx Zone 5 Ground

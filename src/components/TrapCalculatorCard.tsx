@@ -123,11 +123,26 @@ export function TrapCalculatorCard({
     URL.revokeObjectURL(url);
   };
 
+  const isZh = t.step3.cutLine.includes("裁切");
   const presets = [
-    { label: t.step3.presetUsps, l: 12, w: 12, h: 12, wt: 4 },
-    { label: t.step3.presetSmb, l: 12, w: 10, h: 8, wt: 3 },
-    { label: t.step3.presetCube, l: 16, w: 16, h: 16, wt: 8 },
-    { label: t.step3.presetUpsCliff, l: 21, w: 21, h: 23, wt: 14 },
+    {
+      label: isZh ? '8×6×4" · DTC 小盒 (Uline S-4086)' : '8×6×4" · Small DTC (Uline S-4086)',
+      l: 8,
+      w: 6,
+      h: 4,
+      wt: 1.5,
+    },
+    {
+      label: isZh ? '10×8×6" · 電商主力小箱 (Uline S-4106)' : '10×8×6" · Amazon Small (Uline S-4106)',
+      l: 10,
+      w: 8,
+      h: 6,
+      wt: 2.5,
+    },
+    { label: `${t.step3.presetSmb} (Uline S-4128)`, l: 12, w: 10, h: 8, wt: 3 },
+    { label: `${t.step3.presetUsps} (PB 22705)`, l: 12, w: 12, h: 12, wt: 4 },
+    { label: `${t.step3.presetCube} (Uline S-4166)`, l: 16, w: 16, h: 16, wt: 8 },
+    { label: `${t.step3.presetUpsCliff} (AHS 50lb)`, l: 21, w: 21, h: 23, wt: 14 },
   ];
 
   const svgPad = 1.5;

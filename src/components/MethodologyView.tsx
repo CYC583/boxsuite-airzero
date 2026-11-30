@@ -69,6 +69,42 @@ export function MethodologyView({
         ? "EPA WARM v16 明載 LDPE 緩衝膜回收不可行（NA），源頭減量是唯一有效減廢方式。"
         : "WARM v16 marks LDPE void-fill film recycling as NA; source reduction is the only viable path.",
     },
+    {
+      name: isZh
+        ? "多目標模擬退火目標函數 J(B)（Box-Suite 最佳化）"
+        : "Multi-Objective Simulated Annealing J(B) & K-Medoids Baseline",
+      expr: "J(B) = Σ [ C_ship(o,B) + C_board(o,B) + C_void(o,B) + λ_ppwr·I(ESR>50%) + 5·m_board + 8·m_ldpe ]",
+      note: isZh
+        ? "參考 Singh & Ardjmand (2020) 與 Kandula et al. (2025)，以確定性 Mulberry32 種子於瀏覽器端平行求解帕累托最佳 K 箱組合。"
+        : "Grounded in Singh & Ardjmand (2020) and Kandula et al. (2025); solved deterministically in-browser with Mulberry32 seeded Simulated Annealing.",
+    },
+    {
+      name: isZh
+        ? "ISTA-3A 90cm 簡化剛體空腔衝擊與 0 穿模碰撞"
+        : "Simplified ISTA-3A 36\" Cavity Impulse & Pairwise AABB MTV",
+      expr: "v₀ = √(2gh) = 4.23 m/s (h = 0.914 m)  |  6-pass Gauss-Seidel MTV separation => 0.000 in³ overlap",
+      note: isZh
+        ? "依據 ISTA-3A 20 lb 以下包裹 36 英吋標準跌落高度建模（簡化剛體壁面反彈＋成對商品 AABB 碰撞，非 FEA 紙板壓潰模型）。"
+        : "Models ISTA-3A 36-inch drop velocity with 6-pass Gauss-Seidel pairwise AABB separation (0 dynamic overlap); disclosed as cavity impulse model, not FEA.",
+    },
+    {
+      name: isZh
+        ? "8×8 單應性透視校正矩陣 H（Snap-to-3D 零 API 視覺）"
+        : "8×8 Direct Linear Transform (DLT) Projective Homography",
+      expr: "u = (h₀x + h₁y + h₂)/(h₆x + h₇y + 1),  v = (h₃x + h₄y + h₅)/(h₆x + h₇y + 1)  |  ISO 216 A4 = 297×210 mm",
+      note: isZh
+        ? "純 TypeScript 部分主元高斯消去法求解 3×3 單應性矩陣，單元測試實測重投影誤差 < 0.01 mm，零外部視覺 API。"
+        : "Pure TypeScript Gaussian Elimination with partial pivoting solving exact 3×3 homography; unit-tested < 0.01 mm reprojection error, zero cloud API.",
+    },
+    {
+      name: isZh
+        ? "Web Crypto SHA-256 防竄改證據閘門（Evidence Gate）"
+        : "Web Crypto SHA-256 Tamper-Evident Evidence Gate",
+      expr: "Digest = SHA-256( CanonicalSortedJSON(seed, live_verifyCartonGeometry(), PPWR_metrics) )",
+      note: isZh
+        ? "對實際執行 verifyCartonGeometry() 掃描的箱數、0 穿模證明與減碳指標做標準化排序序列化並計算 SHA-256，改動任何一位數字即作廢。"
+        : "Hashes live verifyCartonGeometry() counts, solver seed, and PPWR metrics via canonical sorted-key JSON; any 1-digit edit invalidates the digest.",
+    },
   ];
 
   const timeline = [

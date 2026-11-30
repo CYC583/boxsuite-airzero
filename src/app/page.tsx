@@ -57,6 +57,7 @@ import { PackingSlipModal } from "@/components/PackingSlipModal";
 import { CarrierShowdownStrip } from "@/components/CarrierShowdownStrip";
 import { SolverArenaCard } from "@/components/SolverArenaCard";
 import { VisionScannerModal } from "@/components/VisionScannerModal";
+import { SpotlightTour } from "@/components/SpotlightTour";
 import {
   signEvidenceCertificate,
   SignedEvidenceCertificate,
@@ -138,7 +139,43 @@ export default function BoxSuiteStudioPage() {
   const [visibleStep, setVisibleStep] = useState<number>(99);
   const [highlightedIndex, setHighlightedIndex] = useState<number | null>(null);
   const [inspectorOpen, setInspectorOpen] = useState<boolean>(false);
+  const [tourOpen, setTourOpen] = useState<boolean>(false);
+  const inspectorRef = useRef<HTMLElement | null>(null);
   const olistDrawIdxRef = useRef<number>(0);
+
+  // Auto-open Spotlight Guided Tour once on first visit (real user browsers only)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (navigator.webdriver) return;
+    const seen = window.localStorage.getItem("boxsuite_tour_seen_v1");
+    if (!seen) {
+      setTourOpen(true);
+    }
+  }, []);
+
+  const handleCloseTour = () => {
+    setTourOpen(false);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("boxsuite_tour_seen_v1", "1");
+    }
+  };
+
+  const handleToggleInspector = () => {
+    setInspectorOpen((prev) => {
+      const next = !prev;
+      if (next) {
+        requestAnimationFrame(() => {
+          setTimeout(() => {
+            inspectorRef.current?.scrollIntoView({
+              behavior: "smooth",
+              block: "start",
+            });
+          }, 60);
+        });
+      }
+      return next;
+    });
+  };
 
   // Step 2: Optimizer Settings
   const [advancedOpen, setAdvancedOpen] = useState<boolean>(false);
@@ -646,6 +683,7 @@ export default function BoxSuiteStudioPage() {
       <HeaderBar
         activeTab={activeTab}
         onSelectTab={setActiveTab}
+        onStartTour={() => setTourOpen(true)}
         locale={locale}
         onToggleLocale={setLocale}
         t={t}
@@ -766,7 +804,7 @@ export default function BoxSuiteStudioPage() {
 
                 <button
                   type="button"
-                  onClick={() => setInspectorOpen((v) => !v)}
+                  onClick={handleToggleInspector}
                   className={`flex min-h-[38px] items-center gap-1.5 rounded-full border px-4 text-xs font-semibold shadow-sm backdrop-blur-md transition-all ${
                     inspectorOpen
                       ? "border-ink bg-ink text-white"
@@ -925,9 +963,12 @@ export default function BoxSuiteStudioPage() {
             </div>
           </div>
 
-          {/* Expandable Below-Stage Deep Inspector (only shown when user clicks "Inspect, Rates & Edit") */}
+          {/* Expandable Below-Stage Deep Inspector (auto-scrolls into view when opened) */}
           {inspectorOpen && (
-            <section className="mx-auto w-full max-w-[1400px] space-y-5 px-5 py-7 sm:px-8">
+            <section
+              ref={inspectorRef}
+              className="mx-auto w-full max-w-[1400px] scroll-mt-20 space-y-5 px-5 py-7 sm:px-8"
+            >
               <OrderSandboxDrawer
                 order={heroComparison.order}
                 optimizedCarton={heroComparison.optimizedCarton}
@@ -1084,12 +1125,13 @@ export default function BoxSuiteStudioPage() {
                       <div className="mb-1.5 text-xs font-medium text-slate">
                         {t.step2.carrierLabel}
                       </div>
-                      <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-hairline bg-stone p-1">
+                      <div className="grid grid-cols-4 gap-1 rounded-xl border border-hairline bg-stone p-1">
                         {(
                           [
                             { id: "UPS", label: "UPS", sub: "Ground" },
                             { id: "FedEx", label: "FedEx", sub: "Ground" },
                             { id: "USPS", label: "USPS", sub: "Adv." },
+                            { id: "DHL", label: "DHL", sub: "Express" },
                           ] as const
                         ).map((c) => {
                           const active = carrier === c.id;
@@ -1098,16 +1140,16 @@ export default function BoxSuiteStudioPage() {
                               key={c.id}
                               type="button"
                               onClick={() => setCarrier(c.id)}
-                              className={`flex min-h-[38px] flex-col items-center justify-center rounded-lg px-2 py-1 text-center transition-all ${
+                              className={`flex min-h-[38px] flex-col items-center justify-center rounded-lg px-1 py-1 text-center transition-all ${
                                 active
                                   ? "bg-sheet font-semibold text-cobalt shadow-xs ring-1 ring-cobalt-border"
                                   : "text-slate hover:text-ink"
                               }`}
                             >
-                              <span className="font-mono text-xs leading-tight">
+                              <span className="font-mono text-[11px] leading-tight">
                                 {c.label}
                               </span>
-                              <span className="text-[10px] leading-tight text-steel">
+                              <span className="text-[9px] leading-tight text-steel">
                                 {c.sub}
                               </span>
                             </button>
@@ -1117,16 +1159,19 @@ export default function BoxSuiteStudioPage() {
                     </div>
 
                     <div>
-                      <div className="mb-1.5 text-xs font-medium text-slate">
-                        {t.step2.annualOrdersLabel}
+                      <div className="mb-1.5 flex items-center justify-between text-xs font-medium text-slate">
+                        <span>{t.step2.annualOrdersLabel}</span>
+                        <span className="font-mono text-[11px] font-semibold text-cobalt tabular-nums">
+                          {annualVolume.toLocaleString()} {isZh ? "單/年" : "/yr"}
+                        </span>
                       </div>
-                      <div className="grid grid-cols-3 gap-2">
+                      <div className="grid grid-cols-3 gap-1.5">
                         {[10000, 50000, 250000].map((vol) => (
                           <button
                             key={vol}
                             type="button"
                             onClick={() => setAnnualVolume(vol)}
-                            className={`min-h-[38px] rounded-xl border font-mono text-xs font-medium tabular-nums transition-all ${
+                            className={`flex min-h-[34px] items-center justify-center rounded-xl border font-mono text-xs font-medium tabular-nums transition-all ${
                               annualVolume === vol
                                 ? "border-cobalt bg-cobalt text-white shadow-xs"
                                 : "border-hairline bg-stone text-slate hover:text-ink"
@@ -1135,6 +1180,26 @@ export default function BoxSuiteStudioPage() {
                             {vol.toLocaleString()}
                           </button>
                         ))}
+                      </div>
+                      <div className="mt-2 flex items-center gap-2">
+                        <span className="text-[11px] text-steel">
+                          {isZh ? "自訂年單量：" : "Custom:"}
+                        </span>
+                        <input
+                          type="number"
+                          min={1000}
+                          max={5000000}
+                          step={1000}
+                          value={annualVolume}
+                          onChange={(e) => {
+                            const v = Math.max(
+                              1000,
+                              Math.min(5000000, Number(e.target.value) || 1000)
+                            );
+                            setAnnualVolume(v);
+                          }}
+                          className="h-8 flex-1 rounded-lg border border-hairline bg-sheet px-2.5 font-mono text-xs text-ink outline-none focus:border-cobalt"
+                        />
                       </div>
                     </div>
                   </div>
@@ -1220,11 +1285,12 @@ export default function BoxSuiteStudioPage() {
                             <div className="mb-1.5 text-xs font-medium text-slate">
                               {t.step2.boardGradeLabel}
                             </div>
-                            <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-hairline bg-stone p-1">
+                            <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-hairline bg-stone p-1 sm:grid-cols-4">
                               {(
                                 [
-                                  { id: "32-ECT-C", label: "32-ECT", sub: isZh ? "標準" : "Std" },
-                                  { id: "44-ECT-C", label: "44-ECT", sub: isZh ? "加厚" : "Heavy" },
+                                  { id: "32-ECT-E", label: "32-E", sub: isZh ? "薄浪郵寄" : "Micro" },
+                                  { id: "32-ECT-C", label: "32-C", sub: isZh ? "標準單層" : "Std" },
+                                  { id: "44-ECT-C", label: "44-C", sub: isZh ? "重載加厚" : "Heavy" },
                                   { id: "48-ECT-BC", label: "48-BC", sub: isZh ? "雙瓦楞" : "Double" },
                                 ] as const
                               ).map((g) => (
@@ -1457,6 +1523,13 @@ export default function BoxSuiteStudioPage() {
           setDropTrigger(0);
           setAnimSeed((s) => s + 1);
         }}
+        isZh={isZh}
+      />
+
+      <SpotlightTour
+        open={tourOpen}
+        onClose={handleCloseTour}
+        onJumpTab={setActiveTab}
         isZh={isZh}
       />
     </div>
