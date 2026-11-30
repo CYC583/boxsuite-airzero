@@ -8,6 +8,7 @@ import {
   ContactShadows,
   Environment,
   Html,
+  Line,
 } from "@react-three/drei";
 import * as THREE from "three";
 import { PackedCarton, PlacedItem } from "@/engine/types";
@@ -33,10 +34,6 @@ export const STUDIO_ITEM_PALETTE = [
   "#0891B2", // Cyan
 ];
 
-/**
- * Procedural kraft corrugated cardboard texture with subtle fiber streaks
- * and a realistic shipping barcode label on the front face.
- */
 function useKraftTexture() {
   return useMemo(() => {
     if (typeof document === "undefined") return null;
@@ -46,18 +43,15 @@ function useKraftTexture() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return null;
 
-    // Base warm corrugated kraft
     ctx.fillStyle = "#CFA172";
     ctx.fillRect(0, 0, 512, 512);
 
-    // Subtle flute ribs
     for (let y = 0; y < 512; y += 6) {
       ctx.fillStyle =
         y % 12 === 0 ? "rgba(139, 90, 43, 0.06)" : "rgba(255, 255, 255, 0.04)";
       ctx.fillRect(0, y, 512, 3);
     }
 
-    // Subtle kraft fiber speckles
     for (let i = 0; i < 650; i++) {
       const rx = (i * 197) % 512;
       const ry = (i * 353) % 512;
@@ -65,23 +59,19 @@ function useKraftTexture() {
       ctx.fillRect(rx, ry, 3, 1.5);
     }
 
-    // Shipping barcode label sticker (top-right corner)
+    // Shipping barcode sticker
     ctx.fillStyle = "#F8FAFC";
     ctx.fillRect(320, 48, 150, 108);
     ctx.strokeStyle = "#CBD5E1";
     ctx.lineWidth = 2;
     ctx.strokeRect(320, 48, 150, 108);
-
-    // Label header bar
     ctx.fillStyle = "#0F172A";
     ctx.fillRect(332, 60, 126, 12);
-    // Barcode lines
     for (let x = 334; x < 454; x += 6) {
-      const w = x % 12 === 0 ? 3 : 1.5;
       ctx.fillStyle = "#0F172A";
-      ctx.fillRect(x, 86, w, 46);
+      ctx.fillRect(x, 86, x % 12 === 0 ? 3 : 1.5, 46);
     }
-    // Thin kraft packing tape strip along top edge
+
     ctx.fillStyle = "rgba(181, 134, 84, 0.42)";
     ctx.fillRect(0, 0, 512, 22);
 
@@ -90,6 +80,94 @@ function useKraftTexture() {
     tex.anisotropy = 4;
     return tex;
   }, []);
+}
+
+function useItemBadgeTexture(stepNumber: number, baseColor: string) {
+  return useMemo(() => {
+    if (typeof document === "undefined") return null;
+    const canvas = document.createElement("canvas");
+    canvas.width = 256;
+    canvas.height = 256;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+
+    ctx.fillStyle = baseColor;
+    ctx.fillRect(0, 0, 256, 256);
+
+    // Subtle packaging seam line
+    ctx.strokeStyle = "rgba(255,255,255,0.16)";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(10, 10, 236, 236);
+
+    // Corner SKU index badge
+    ctx.fillStyle = "rgba(255,255,255,0.92)";
+    ctx.beginPath();
+    ctx.roundRect(22, 22, 64, 42, 8);
+    ctx.fill();
+
+    ctx.fillStyle = "#0F172A";
+    ctx.font = "bold 24px monospace";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(`#${stepNumber}`, 54, 44);
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }, [stepNumber, baseColor]);
+}
+
+function CadDimensionRulers({
+  l,
+  w,
+  h,
+  accentHex,
+}: {
+  l: number;
+  w: number;
+  h: number;
+  accentHex: string;
+}) {
+  const pad = 0.65;
+  return (
+    <group>
+      {/* Length ruler along front-bottom X */}
+      <Line
+        points={[
+          [-l / 2, 0.06, w / 2 + pad],
+          [l / 2, 0.06, w / 2 + pad],
+        ]}
+        color={accentHex}
+        lineWidth={1.2}
+        dashed
+        dashSize={0.35}
+        gapSize={0.22}
+      />
+      {/* Height ruler along right-front Y */}
+      <Line
+        points={[
+          [l / 2 + pad, 0, w / 2],
+          [l / 2 + pad, h, w / 2],
+        ]}
+        color={accentHex}
+        lineWidth={1.2}
+        dashed
+        dashSize={0.35}
+        gapSize={0.22}
+      />
+      {/* Compact Dimension Readout at Right Corner */}
+      <Html
+        position={[l / 2 + pad + 0.5, h / 2, w / 2]}
+        center
+        distanceFactor={19}
+        style={{ pointerEvents: "none" }}
+      >
+        <div className="rounded bg-sheet/90 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate shadow-xs">
+          {l}×{w}×{h}&quot;
+        </div>
+      </Html>
+    </group>
+  );
 }
 
 function StudioProductBox({
@@ -148,6 +226,7 @@ function StudioProductBox({
   });
 
   const color = STUDIO_ITEM_PALETTE[index % STUDIO_ITEM_PALETTE.length];
+  const badgeTex = useItemBadgeTexture(item.stepOrder, color);
 
   return (
     <group ref={groupRef} position={[targetX, targetY, targetZ]}>
@@ -160,13 +239,14 @@ function StudioProductBox({
           ]}
         />
         <meshStandardMaterial
-          color={color}
-          roughness={0.36}
-          metalness={0.08}
+          map={badgeTex ?? undefined}
+          color={badgeTex ? "#FFFFFF" : color}
+          roughness={0.32}
+          metalness={0.1}
           transparent={isDimmed}
           opacity={isDimmed ? 0.22 : 1}
           emissive={isHighlighted ? color : "#000000"}
-          emissiveIntensity={isHighlighted ? 0.3 : 0}
+          emissiveIntensity={isHighlighted ? 0.25 : 0}
         />
         <Edges color={isHighlighted ? "#0F172A" : "#FFFFFF"} threshold={15} />
       </mesh>
@@ -211,7 +291,6 @@ function HingedTopFlaps({
 
   return (
     <group>
-      {/* Front Flap */}
       <group ref={frontFlapRef} position={[0, h, w / 2]}>
         <mesh position={[0, 0, -flapDepth / 2]} castShadow>
           <boxGeometry args={[l - 0.1, thick, flapDepth]} />
@@ -224,7 +303,6 @@ function HingedTopFlaps({
           />
         </mesh>
       </group>
-      {/* Back Flap */}
       <group ref={backFlapRef} position={[0, h, -w / 2]}>
         <mesh position={[0, 0, flapDepth / 2]} castShadow>
           <boxGeometry args={[l - 0.1, thick, flapDepth]} />
@@ -358,6 +436,9 @@ function SingleCartonAssembly({
         <meshStandardMaterial color="#B88A5A" roughness={0.92} />
       </mesh>
 
+      {/* 3D CAD Dimension Rulers */}
+      <CadDimensionRulers l={l} w={w} h={h} accentHex={accentHex} />
+
       {/* Hinged Top Flaps */}
       <HingedTopFlaps
         l={l}
@@ -382,7 +463,7 @@ function SingleCartonAssembly({
         </mesh>
       )}
 
-      {/* Packed Items */}
+      {/* Packed Items with Numbered Badges */}
       {shown.map((item, idx) => (
         <StudioProductBox
           key={`${item.sku}-${idx}`}
@@ -408,18 +489,16 @@ function SingleCartonAssembly({
         />
       )}
 
-      {/* Subtle Floating Floor Callout Tag */}
+      {/* Floating Floor Callout Pill */}
       <Html
-        position={[0, -1.2, w / 2 + 1.8]}
+        position={[0, -1.2, w / 2 + 2.2]}
         center
         distanceFactor={18}
         style={{ pointerEvents: "none" }}
       >
         <div className="whitespace-nowrap rounded-full border border-hairline bg-sheet/95 px-3 py-1 font-mono text-[11px] font-semibold shadow-sm backdrop-blur-xs">
           <span
-            className={
-              variant === "baseline" ? "text-coral" : "text-sage"
-            }
+            className={variant === "baseline" ? "text-coral" : "text-sage"}
           >
             {variant === "baseline"
               ? isZh
@@ -447,7 +526,6 @@ function SingleCartonAssembly({
 export function UnifiedStudio3D(props: UnifiedStudio3DProps) {
   const kraftTex = useKraftTexture();
 
-  // Compute unified scale so both boxes are 100% to-scale next to each other!
   const maxDim = Math.max(
     props.baselineCarton.effectiveInnerDims.l,
     props.baselineCarton.effectiveInnerDims.w,
@@ -455,10 +533,10 @@ export function UnifiedStudio3D(props: UnifiedStudio3DProps) {
     props.optimizedCarton.effectiveInnerDims.l,
     12
   );
-  const scale = 6.2 / maxDim;
+  const scale = 6.0 / maxDim;
   const baseHalfL = (props.baselineCarton.effectiveInnerDims.l * scale) / 2;
   const optHalfL = (props.optimizedCarton.effectiveInnerDims.l * scale) / 2;
-  const gap = 2.6;
+  const gap = 3.0;
   const leftX = -(baseHalfL + gap / 2);
   const rightX = optHalfL + gap / 2;
 
@@ -466,12 +544,12 @@ export function UnifiedStudio3D(props: UnifiedStudio3DProps) {
     <div className="h-full w-full">
       <Canvas
         shadows
-        camera={{ position: [0, 8.8, 17.5], fov: 34 }}
+        camera={{ position: [0, 8.8, 18.0], fov: 34 }}
         dpr={[1, 2]}
         gl={{ antialias: true, alpha: false }}
       >
         <color attach="background" args={["#EEF1F5"]} />
-        <fog attach="fog" args={["#EEF1F5", 26, 48]} />
+        <fog attach="fog" args={["#EEF1F5", 28, 52]} />
         <ambientLight intensity={0.62} />
         <directionalLight
           position={[12, 18, 12]}
@@ -482,16 +560,14 @@ export function UnifiedStudio3D(props: UnifiedStudio3DProps) {
         <directionalLight position={[-12, 10, -8]} intensity={0.4} />
         <Environment preset="studio" />
 
-        {/* Subtle Architectural Floor Plane + Contact Shadows */}
         <ContactShadows
           position={[0, -0.02, 0]}
           opacity={0.38}
-          scale={32}
+          scale={34}
           blur={2.2}
           far={10}
         />
 
-        {/* Both boxes rendered 1:1 to-scale on the SAME studio stage */}
         <SingleCartonAssembly
           carton={props.baselineCarton}
           offsetX={leftX}

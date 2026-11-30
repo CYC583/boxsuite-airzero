@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -10,6 +11,16 @@ import {
   Printer,
   Ruler,
 } from "lucide-react";
+
+const FoldingBox3D = dynamic(
+  () => import("@/components/FoldingBox3D").then((m) => m.FoldingBox3D),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-[200px] w-full animate-pulse rounded-xl bg-stage" />
+    ),
+  }
+);
 import { BoardGrade, CarrierName, CarrierRegime } from "@/engine/types";
 import {
   computeDimSafeInnerDims,
@@ -48,6 +59,7 @@ export function TrapCalculatorCard({
   const [w, setW] = useState(12);
   const [h, setH] = useState(12);
   const [weightLb, setWeightLb] = useState(4);
+  const [foldProgress, setFoldProgress] = useState(0.72);
 
   const audit = useMemo(() => {
     const stdInner = { l, w, h };
@@ -392,6 +404,30 @@ export function TrapCalculatorCard({
                   {t.step3.foldLine}
                 </span>
               </div>
+            </div>
+
+            {/* Interactive 2D Sheet -> 3D Folded Box Live Preview */}
+            <div className="mt-4 space-y-2">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-medium text-slate">
+                  {t.step3.cutLine.includes("裁切")
+                    ? "3D 摺疊展開預覽（平面紙板 → 立體紙箱）"
+                    : "3D Fold Preview (Flat Sheet → Box)"}
+                </span>
+                <span className="font-mono font-semibold text-cobalt tabular-nums">
+                  {Math.round(foldProgress * 100)}%
+                </span>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.02}
+                value={foldProgress}
+                onChange={(e) => setFoldProgress(Number(e.target.value))}
+                className="studio-range"
+              />
+              <FoldingBox3D dims={audit.dsInner} foldProgress={foldProgress} />
             </div>
 
             <div className="mt-3 flex items-center justify-between rounded-xl bg-stone px-3.5 py-2.5 font-mono text-xs">

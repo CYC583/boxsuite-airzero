@@ -67,108 +67,28 @@ export function HeaderBar({
 
   return (
     <header className="sticky top-0 z-40 border-b border-hairline/90 bg-sheet/92 backdrop-blur-md no-print">
-      <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
-        {/* Brand */}
+      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2.5 sm:px-6 lg:px-8">
+        {/* Brand (always top-left) */}
         <button
           type="button"
           onClick={() => onSelectTab("step1")}
-          className="flex shrink-0 items-center gap-2.5 text-left focus:outline-none"
+          className="order-1 flex shrink-0 items-center gap-2.5 text-left focus:outline-none"
         >
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-ink text-white shadow-xs">
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-ink text-white shadow-xs sm:h-9 sm:w-9">
             <Box className="h-4 w-4" strokeWidth={2} />
           </div>
-          <div className="hidden sm:block">
-            <div className="text-[15px] font-bold tracking-tight text-ink">
+          <div>
+            <div className="text-sm font-bold tracking-tight text-ink sm:text-[15px]">
               {t.brand.name}
             </div>
-            <div className="text-[11px] leading-tight text-steel">
+            <div className="hidden text-[11px] leading-tight text-steel sm:block">
               {t.brand.tag}
             </div>
           </div>
         </button>
 
-        {/* Connected Architectural Progress Stepper (Zero Scrollbar, Zero Clipping) */}
-        <nav
-          aria-label="Workflow steps"
-          className="flex items-center justify-center"
-        >
-          <ol className="flex items-center">
-            {workflowSteps.map((step, idx) => {
-              const isActive = activeTab === step.id;
-              const isCompleted =
-                activeTab !== "method" && currentNum > step.num;
-              const StepIcon = step.Icon;
-
-              return (
-                <li key={step.id} className="flex items-center">
-                  <button
-                    type="button"
-                    onClick={() => onSelectTab(step.id)}
-                    className={`group flex min-h-[38px] items-center gap-2 rounded-xl px-2.5 py-1.5 transition-all sm:px-3.5 ${
-                      isActive
-                        ? "bg-cobalt-soft text-cobalt ring-1 ring-cobalt-border"
-                        : "text-slate hover:bg-stone hover:text-ink"
-                    }`}
-                  >
-                    {/* Step Number / Completed Check Circle */}
-                    <span
-                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-bold transition-all ${
-                        isActive
-                          ? "bg-cobalt text-white shadow-[0_2px_8px_rgba(37,99,235,0.35)]"
-                          : isCompleted
-                            ? "bg-sage text-white"
-                            : "border border-hairline-strong bg-sheet text-steel group-hover:border-ink/40 group-hover:text-ink"
-                      }`}
-                    >
-                      {isCompleted ? (
-                        <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
-                      ) : (
-                        `0${step.num}`
-                      )}
-                    </span>
-
-                    {/* Label + Subtle Icon */}
-                    <span className="flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold">
-                      <StepIcon
-                        className={`hidden h-3.5 w-3.5 md:inline ${
-                          isActive
-                            ? "text-cobalt"
-                            : isCompleted
-                              ? "text-sage"
-                              : "text-steel"
-                        }`}
-                        strokeWidth={1.8}
-                      />
-                      <span className="sm:hidden">{step.shortTitle}</span>
-                      <span className="hidden sm:inline">{step.fullTitle}</span>
-                    </span>
-                  </button>
-
-                  {/* Animated Connector Line */}
-                  {idx < workflowSteps.length - 1 && (
-                    <div
-                      className="mx-1 h-[2px] w-4 rounded-full bg-hairline sm:mx-2 sm:w-8"
-                      aria-hidden="true"
-                    >
-                      <div
-                        className={`h-full rounded-full transition-all duration-300 ${
-                          currentNum > step.num && activeTab !== "method"
-                            ? "w-full bg-sage"
-                            : isActive
-                              ? "w-1/2 bg-cobalt"
-                              : "w-0"
-                        }`}
-                      />
-                    </div>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-        </nav>
-
-        {/* Right Controls: How We Calculate + Language */}
-        <div className="flex shrink-0 items-center gap-2">
+        {/* Right Controls: How We Calculate + Language (always top-right, never clipped!) */}
+        <div className="order-2 flex shrink-0 items-center gap-2 xl:order-3">
           <button
             type="button"
             onClick={() => onSelectTab("method")}
@@ -180,7 +100,7 @@ export function HeaderBar({
             title={t.steps.method}
           >
             <BookOpen className="h-3.5 w-3.5" />
-            <span className="hidden lg:inline">{t.steps.method}</span>
+            <span className="hidden sm:inline">{t.steps.method}</span>
           </button>
 
           <div
@@ -213,6 +133,83 @@ export function HeaderBar({
             </button>
           </div>
         </div>
+
+        {/* Connected Architectural Progress Stepper (wraps cleanly to centered 2nd row below xl) */}
+        <nav
+          aria-label="Workflow steps"
+          className="order-3 flex w-full items-center justify-center border-t border-hairline/70 pt-2 xl:order-2 xl:w-auto xl:border-t-0 xl:pt-0"
+        >
+          <ol className="flex items-center justify-center">
+            {workflowSteps.map((step, idx) => {
+              const isActive = activeTab === step.id;
+              const isCompleted =
+                activeTab !== "method" && currentNum > step.num;
+              const StepIcon = step.Icon;
+
+              return (
+                <li key={step.id} className="flex items-center">
+                  <button
+                    type="button"
+                    onClick={() => onSelectTab(step.id)}
+                    className={`group flex min-h-[36px] items-center gap-1.5 rounded-xl px-2 py-1 transition-all sm:gap-2 sm:px-3 ${
+                      isActive
+                        ? "bg-cobalt-soft text-cobalt ring-1 ring-cobalt-border"
+                        : "text-slate hover:bg-stone hover:text-ink"
+                    }`}
+                  >
+                    <span
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-mono text-[10px] font-bold transition-all sm:h-6 sm:w-6 sm:text-[11px] ${
+                        isActive
+                          ? "bg-cobalt text-white shadow-[0_2px_8px_rgba(37,99,235,0.35)]"
+                          : isCompleted
+                            ? "bg-sage text-white"
+                            : "border border-hairline-strong bg-sheet text-steel group-hover:border-ink/40 group-hover:text-ink"
+                      }`}
+                    >
+                      {isCompleted ? (
+                        <Check className="h-3 w-3 sm:h-3.5 sm:w-3.5" strokeWidth={2.5} />
+                      ) : (
+                        `0${step.num}`
+                      )}
+                    </span>
+
+                    <span className="flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold">
+                      <StepIcon
+                        className={`hidden h-3.5 w-3.5 md:inline ${
+                          isActive
+                            ? "text-cobalt"
+                            : isCompleted
+                              ? "text-sage"
+                              : "text-steel"
+                        }`}
+                        strokeWidth={1.8}
+                      />
+                      <span className="sm:hidden">{step.shortTitle}</span>
+                      <span className="hidden sm:inline">{step.fullTitle}</span>
+                    </span>
+                  </button>
+
+                  {idx < workflowSteps.length - 1 && (
+                    <div
+                      className="mx-1 h-[2px] w-3 rounded-full bg-hairline sm:mx-2 sm:w-7"
+                      aria-hidden="true"
+                    >
+                      <div
+                        className={`h-full rounded-full transition-all duration-300 ${
+                          currentNum > step.num && activeTab !== "method"
+                            ? "w-full bg-sage"
+                            : isActive
+                              ? "w-1/2 bg-cobalt"
+                              : "w-0"
+                        }`}
+                      />
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
       </div>
     </header>
   );
