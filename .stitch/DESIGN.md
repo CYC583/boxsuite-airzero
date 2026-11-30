@@ -1,58 +1,40 @@
-# Design System: BoxSuite — AirZero 3D Packaging & EU PPWR Engine
+# Design System: BoxSuite — Industrial CAD Packaging Studio (V2)
 
 ## 1. Visual Theme & Atmosphere
-An authoritative, Swiss-industrial engineering studio interface with crisp spatial separation, asymmetric precision grids, and tactile spring-physics controls. The atmosphere is clinical yet tangible — evoking a Scandinavian architectural drafting table paired with a high-precision logistics wind tunnel.
-- **Density**: 6 / 10 (Balanced Engineering Workbench — airy editorial margins around dense, scannable monospace telemetry)
-- **Variance**: 7 / 10 (Asymmetric Split-Screen & Editorial Offsets — zero generic symmetric SaaS templates)
-- **Motion**: 6 / 10 (Weighted spring physics for UI controls + smooth 60fps Three.js mechanical packing choreography)
+A tactile, **Dark Obsidian Industrial CAD Studio** inspired by Teenage Engineering, Shapr3D, and Fusion 360 — completely rejecting generic light-mode SaaS card templates and AI-generated landing pages. The interface feels like a precision desktop packaging workbench where physical corrugated cartons sit under studio lighting on a dark drafting grid.
+- **Density**: 5 / 10 (Clean App Workspace — progressive disclosure hides advanced knobs until needed)
+- **Variance**: 8 / 10 (App-First Tabbed Studio Shell, Full-Bleed 3D Stage, Left Inspector + Right Canvas)
+- **Motion**: 6 / 10 (Crisp hardware-button clicks, smooth 60fps Three.js studio orbit & packing playback)
 
 ## 2. Color Palette & Roles
-Strict neutral architectural base with a single calibrated sustainable-engineering accent and reserved functional compliance states. No purple/blue AI neon gradients, no pure black (`#000000`).
+Machined dark neutral surfaces with a single bold **Signal Safety Orange** industrial accent (zero AI purple/blue neon, zero teal-on-white SaaS clichés, zero pure `#000000`).
 
-- **Drafting Alabaster** (`#F7F7F4`) — Primary canvas background surface, warm-neutral archival paper feel
-- **Pure Drafting Sheet** (`#FFFFFF`) — Elevated workbench panels, 3D viewport frames, and interactive control cards
-- **Subtle Blueprint Tint** (`#EFEFE9`) — Recessed input tracks, secondary table headers, and 3D stage backdrops
-- **Charcoal Ink** (`#18181B`) — Primary typography, high-contrast display headlines, Zinc-900 depth
-- **Technical Slate** (`#52525B`) — Secondary body prose, axis labels, formula annotations
-- **Muted Graphite** (`#71717A`) — Tertiary metadata, units, footnotes
-- **Hairline Rule** (`#E4E4E0`) — 1px structural borders, table dividers, blueprint gridlines
-- **Compliance Emerald** (`#0F766E`) — **Single Primary Accent** (Teal-700, saturation < 78%) for primary CTAs, active toggles, focus rings, and EU PPWR PASS / optimized box wireframes
-- **Compliance Emerald Soft** (`#CCFBF1`) — Subtle tint for PASS badges and active pill backgrounds
-- **Audit Crimson** (`#B91C1C`) — **Functional Alert Only** (never decorative) for EU PPWR FAIL (>50% empty space), UPS 50 lb AHS cliff triggers, and oversized baseline box overlays
-- **Audit Crimson Soft** (`#FEE2E2`) — Subtle tint for FAIL badges and tariff shock callouts
-- **Corrugated Kraft** (`#C29B6F`) — Physical material tone exclusively inside Three.js 3D cartons and 2D FEFCO 0201 dieline previews
+- **Drafting Obsidian** (`#0E1013`) — Primary studio canvas & 3D viewport backdrop
+- **Machined Panel** (`#16191E`) — Sidebar inspector, workspace bar, and structured panels
+- **Raised Graphite** (`#1E2229`) — Interactive controls, segmented switches, hover surfaces
+- **Machined Hairline** (`#2A2F3A`) — 1px structural dividers & CAD grid borders
+- **Chalk Ink** (`#F4F4F0`) — Primary headings and high-contrast values
+- **Brushed Aluminum** (`#9CA3AF`) — Plain-language helper text and labels
+- **Dim Steel** (`#6B7280`) — Secondary units and footnotes
+- **Signal Safety Orange** (`#EA580C`, hover `#F97316`) — **Single Primary Accent** for primary CTAs, active step indicators, slider thumbs, and key callouts
+- **Compliance Mint** (`#10B981`) — Functional PASS state (EU PPWR <= 50%, optimized carton wireframe)
+- **Violation Red** (`#EF4444`) — Functional FAIL state (EU PPWR > 50%, oversized carton wireframe, UPS AHS cliff)
+- **Corrugated Kraft** (`#D4A373`) — Physical cardboard material inside 3D studio & 2D cut blueprint
 
 ## 3. Typography Rules
-- **Display & UI Sans**: `Geist` (loaded via `next/font/google` with `'Noto Sans TC'` seamlessly paired for Traditional Chinese `zh-TW`) — Tight display tracking (`-0.03em` on headings), weight-driven hierarchy (`600`/`700` for headings, `400`/`500` for UI labels), controlled `clamp()` scaling.
-- **Body**: `Geist` + `Noto Sans TC` — Minimum `15px` (`0.9375rem`), relaxed leading (`1.6`), max `65ch` measure for editorial/methodology prose.
-- **Technical Monospace**: `Geist Mono` — Mandatory for **all** numerical metrics, box dimensions (`11.5 × 9.5 × 7.25"`), weights (`DIM 10 lb`), percentages (`37.1%`), EPA coefficients, DXF coordinates, and tabular data with `font-variant-numeric: tabular-nums` so numbers never jitter when sliders move.
-- **Bilingual Stability Rule**: Reserve consistent button/tab widths and line-heights across `en` and `zh-TW` so toggling language never causes horizontal overflow or vertical layout jumps.
-- **Banned**: `Inter`, generic serifs (`Times New Roman`, `Georgia`, `Garamond`), decorative gradient text on headers.
+- **Display & UI Sans**: `Space Grotesk` + `Noto Sans TC` — Crisp geometric industrial personality, plain-spoken headings, never screaming.
+- **Technical Monospace**: `JetBrains Mono` — All dimensions, weights, percentages, and CAD coordinates with `tabular-nums`.
+- **Plain-Language Copy Rule**: Never use opaque jargon as primary headings. Lead with human-first phrasing ("See the Waste", "Find Your Best Boxes", "Box Checkup & Cut Files") and tuck regulatory/formula details into concise helper hints or the Reference tab.
 
-## 4. Component Stylings
-- **Buttons**: Flat, architectural precision with subtle `1px` border and `8px` (`0.5rem`) corner radius. Tactile `-1px` active press feedback (`active:translate-y-[1px]`). Primary CTA uses Compliance Emerald (`#0F766E`) fill with crisp white text; secondary actions use Pure Drafting Sheet (`#FFFFFF`) with Hairline Rule border. Minimum `44px` tap height on touch targets. No neon outer glows.
-- **Panels & Cards**: Clean `12px` (`0.75rem`) radius, `1px solid #E4E4E0` border, and whisper-soft neutral elevation (`0 1px 2px rgba(24, 24, 27, 0.04)`). In high-density telemetry strips, prefer `1px` top/left hairline dividers over nested boxes.
-- **Controls & Sliders**: Precision industrial range sliders with Compliance Emerald (`#0F766E`) active track, crisp circular thumb with `2px` white ring, and live monospace readout aligned to the right of the label (label above, helper/error text below).
-- **Compliance & Tariff Badges**: Monospace uppercase pills (`EU PPWR PASS`, `EU PPWR FAIL`, `UPS 50 LB AHS`, `SIPP EXEMPT`) using high-contrast ink on soft tint backgrounds — zero emojis.
-- **Loading States**: Layout-matched skeletal shimmer blocks with subtle warm-neutral pulse while Web Worker optimizes 10,000 orders — no generic spinning circles.
-- **Empty & Error States**: Clear inline validation messages for malformed CSV rows (highlighting exact missing columns like `length_cm` or `weight_g`) with one-click "Load Olist Sample" recovery.
+## 4. Guided App Architecture (Anti-Overwhelm)
+- **No endless scrolling wall of widgets**: Organized into a **3-Step Guided Studio Workflow** in the top bar:
+  1. **Step 1: See the Waste** — Instant 3-second side-by-side 3D studio comparison with 3 plain numbers (Wasted Air, Shipping Cost, EU Rule Pass/Fail) and a clear "Next Step" CTA.
+  2. **Step 2: Find Your Best Boxes** — Left inspector (Start Here: pick real Olist orders or upload CSV + Download Sample CSV; 3 basic controls; collapsible Advanced Settings drawer) + Right stage (Savings summary, Best Boxes to Buy table, Pareto chart).
+  3. **Step 3: Box Checkup & Cut Files** — Interactive "12×12×12 Hidden Fee Trap" tester, live 2D flat cut blueprint, 1-click Factory `.DXF` download, EU Compliance `.JSON`, and Warehouse Packing Guide `.PDF`.
+  4. **How We Calculate** — Dedicated audit tab for judges (formulas, Olist dataset cleaning log, EPA WARM v16 citations, honest limitations).
 
-## 5. Layout Principles
-- **Asymmetric Hero Workbench**: Left-aligned editorial value proposition paired with the Tariff Shock Time Machine toggle at the top, immediately flowing into the **Synced Dual-Viewport 3D X-Ray Split-Screen** (`grid-template-columns: 1fr 1fr` on desktop, collapsing cleanly to stacked single column below `768px`).
-- **Grid-First Containment**: Centered `max-width: 1440px` container with `clamp(1rem, 3vw, 2rem)` outer gutters. Use CSS Grid (`grid-cols-12`) for asymmetric splits (e.g., 7-col 3D/Chart stage + 5-col Control/Audit inspector) — **no** generic 3-equal-card marketing rows.
-- **Viewport Discipline**: Use `min-h-[100dvh]` where full-height framing is needed; never `h-screen`. Zero horizontal scroll at any viewport from `375px` mobile to `1440px+` desktop.
-- **Spatial Separation**: Zero overlapping text over 3D geometry or charts. Status badges inside 3D viewports sit cleanly in dedicated top/bottom header strips outside the rotating carton bounding area.
-
-## 6. Motion & Interaction
-- **Spring Physics**: Interactive transitions (tab indicators, mode toggles, drawer reveals) use weighted spring curves (`stiffness: 100, damping: 20` or equivalent cubic-bezier `cubic-bezier(0.22, 1, 0.36, 1)`).
-- **3D Packing Choreography**: Smooth step-by-step item drop-in along Z/Y axis, 30-degree diagonal glide-in for elongated items, and top-flap cut-down animation for Multi-Depth boxes.
-- **Hardware Acceleration**: Animate strictly via `transform` and `opacity`. Isolate Three.js canvas inside dedicated Client Components so UI slider drags remain responsive at 60fps.
-
-## 7. Anti-Patterns (Strictly Banned)
-- **No emojis anywhere** in UI chrome, badges, headings, or buttons (use crisp `lucide-react` 1.5px technical line icons only).
-- **No `Inter` font**, no generic serif fonts, no pure black (`#000000`).
-- **No AI purple/blue neon gradients**, no glowing box shadows, no glassmorphism blur soup.
-- **No 3-column equal marketing cards** or centered generic SaaS hero banners.
-- **No fabricated metrics or placeholder statistics** — every number comes directly from the deterministic engine.
-- **No AI copywriting clichés** ("Elevate", "Seamless", "Unleash", "Next-Gen", "Revolutionize") and no filler UI prompts ("Scroll to explore", bouncing arrows).
-- **No `LABEL // YEAR` cyber-slop formatting**.
+## 5. Anti-Patterns (Strictly Banned)
+- No light-mode white-card SaaS templates, no teal-on-alabaster clichés, no purple/blue AI neon.
+- No uppercase `EYEBROW · BUZZWORD · TAG` AI headers.
+- No dumping 15 toggles on screen at once — collapse advanced options by default.
+- No emojis anywhere.

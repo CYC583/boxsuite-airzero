@@ -1,23 +1,23 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Space_Grotesk, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const spaceGrotesk = Space_Grotesk({
+  variable: "--font-display",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-mono-code",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
 });
 
 export const metadata: Metadata = {
-  title: "BoxSuite — AirZero 3D Packaging & EU PPWR Compliance Engine",
+  title: "BoxSuite — 3D Box Optimizer & Packaging Waste Studio",
   description:
-    "Browser-native 3D box-suite optimizer, EU PPWR Art. 24 (50% empty-space cap) compliance auditor, 2026/12/21 UPS 50 lb AHS calculator, and 1:1 FEFCO 0201 DXF dieline generator.",
+    "Stop paying to ship air. Compare 3D box packing, find the right box sizes from real orders, pass the EU 50% empty-space rule, and download 1:1 factory DXF box cut files.",
 };
 
 export default function RootLayout({
@@ -28,7 +28,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable}`}
+      className={`${spaceGrotesk.variable} ${jetbrainsMono.variable}`}
     >
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -42,7 +42,7 @@ export default function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <body className="min-h-[100dvh] bg-canvas text-ink antialiased">
+      <body className="min-h-[100dvh] bg-obsidian text-chalk antialiased">
         {children}
       </body>
     </html>

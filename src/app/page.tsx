@@ -4,12 +4,15 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import {
   AlertCircle,
+  ArrowRight,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Download,
   Eye,
   Layers,
   Play,
   RotateCcw,
-  Sliders,
   Upload,
 } from "lucide-react";
 import {
@@ -34,7 +37,8 @@ import {
   SuiteOptimizationOutput,
 } from "@/engine/suiteOptimizer";
 import { computeImpactDelta } from "@/engine/impactCalculator";
-import { Locale, TRANSLATIONS } from "@/i18n/translations";
+import { computeOuterDims } from "@/engine/corrugatedPhysics";
+import { Locale, StudioTab, TRANSLATIONS } from "@/i18n/translations";
 import { HeaderBar } from "@/components/HeaderBar";
 import { TrapCalculatorCard } from "@/components/TrapCalculatorCard";
 import { BenchmarkDashboard } from "@/components/BenchmarkDashboard";
@@ -49,7 +53,7 @@ const CartonCanvas3D = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="h-[300px] w-full animate-pulse bg-blueprint sm:h-[340px]" />
+      <div className="h-[310px] w-full animate-pulse bg-obsidian sm:h-[360px]" />
     ),
   }
 );
@@ -81,11 +85,31 @@ const MULTIDEPTH_SHOWCASE_ORDER: Order = {
   ],
 };
 
-export default function BoxSuitePage() {
+const SAMPLE_CSV_CONTENT = [
+  "order_id,sku,category,length_in,width_in,height_in,weight_lb",
+  "ORD-1001,CERAMIC-MUG,housewares,6.5,4.0,4.5,1.1",
+  "ORD-1001,COFFEE-GRINDER,small_appliances,5.5,3.0,4.2,0.9",
+  "ORD-1002,CARBON-TRIPOD,electronics,15.0,2.0,1.5,1.4",
+  "ORD-1003,COTTON-HOODIE,fashion_male_clothing,11.0,8.5,1.8,0.8",
+  "ORD-1004,HARDCOVER-BOOK,books,10.0,8.0,2.0,1.6",
+  "ORD-1004,DESK-LAMP,housewares,9.0,6.0,4.5,2.1",
+].join("\n");
+
+export default function BoxSuiteStudioPage() {
   const [locale, setLocale] = useState<Locale>("en");
+  const [activeTab, setActiveTab] = useState<StudioTab>("step1");
   const t = TRANSLATIONS[locale];
 
-  // Global Optimization & Sensitivity State
+  // Step 1: 3D Studio View Controls
+  const [presetKey, setPresetKey] = useState<"hero" | "diagonal" | "multidepth">(
+    "hero"
+  );
+  const [showVoidFill, setShowVoidFill] = useState<boolean>(true);
+  const [xrayMode, setXrayMode] = useState<boolean>(true);
+  const [animSeed, setAnimSeed] = useState<number>(1);
+
+  // Step 2: Optimizer Settings (Progressive disclosure: Advanced collapsed by default)
+  const [advancedOpen, setAdvancedOpen] = useState<boolean>(false);
   const [regime, setRegime] = useState<CarrierRegime>("current-2026-12-21");
   const [carrier, setCarrier] = useState<CarrierName>("UPS");
   const [boardGrade, setBoardGrade] = useState<BoardGrade>("32-ECT-C");
@@ -101,17 +125,9 @@ export default function BoxSuitePage() {
     useState<MailerPolicy>("curbside-paper");
   const [annualVolume, setAnnualVolume] = useState<number>(50000);
 
-  // 3D Hero Viewport Controls
-  const [presetKey, setPresetKey] = useState<"hero" | "diagonal" | "multidepth">(
-    "hero"
-  );
-  const [showVoidFill, setShowVoidFill] = useState<boolean>(true);
-  const [xrayMode, setXrayMode] = useState<boolean>(true);
-  const [animSeed, setAnimSeed] = useState<number>(1);
-
-  // Dataset State (Real Olist JSONs + Custom CSV)
+  // Dataset & Worker State
   const [datasetMode, setDatasetMode] = useState<
-    "olist-10k" | "olist-3k-multi" | "custom"
+    "olist-3k-multi" | "olist-10k" | "custom"
   >("olist-3k-multi");
   const [orders, setOrders] = useState<Order[]>([]);
   const [customCsvInfo, setCustomCsvInfo] = useState<string | null>(null);
@@ -119,12 +135,11 @@ export default function BoxSuitePage() {
   const [cleaningReport, setCleaningReport] = useState<CleaningReport | null>(
     null
   );
-
-  // Optimization Result State
   const [optOutput, setOptOutput] = useState<SuiteOptimizationOutput | null>(
     null
   );
   const [isOptimizing, setIsOptimizing] = useState<boolean>(true);
+
   const workerRef = useRef<Worker | null>(null);
   const reqIdRef = useRef<number>(0);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -159,7 +174,6 @@ export default function BoxSuitePage() {
     ]
   );
 
-  // Load Olist cleaning audit report once
   useEffect(() => {
     fetch("/data/olist-cleaning-report.json")
       .then((r) => (r.ok ? r.json() : null))
@@ -169,7 +183,6 @@ export default function BoxSuitePage() {
       .catch(() => {});
   }, []);
 
-  // Load Olist dataset JSON when mode changes
   useEffect(() => {
     if (datasetMode === "custom") return;
     let cancelled = false;
@@ -205,7 +218,6 @@ export default function BoxSuitePage() {
     };
   }, [datasetMode]);
 
-  // Run Box-Suite Optimization in Web Worker (with clean synchronous fallback)
   useEffect(() => {
     if (orders.length === 0) return;
 
@@ -227,14 +239,15 @@ export default function BoxSuitePage() {
             setIsOptimizing(false);
           };
           workerRef.current.onerror = () => {
-            const syncOut = optimizeBoxSuite({
-              orders,
-              targetK,
-              options,
-              annualizedOrders: annualVolume,
-              computeFullPareto: true,
-            });
-            setOptOutput(syncOut);
+            setOptOutput(
+              optimizeBoxSuite({
+                orders,
+                targetK,
+                options,
+                annualizedOrders: annualVolume,
+                computeFullPareto: true,
+              })
+            );
             setIsOptimizing(false);
           };
         }
@@ -250,25 +263,27 @@ export default function BoxSuitePage() {
             computeFullPareto: true,
           });
         } else {
-          const syncOut = optimizeBoxSuite({
+          setOptOutput(
+            optimizeBoxSuite({
+              orders,
+              targetK,
+              options,
+              annualizedOrders: annualVolume,
+              computeFullPareto: true,
+            })
+          );
+          setIsOptimizing(false);
+        }
+      } catch {
+        setOptOutput(
+          optimizeBoxSuite({
             orders,
             targetK,
             options,
             annualizedOrders: annualVolume,
             computeFullPareto: true,
-          });
-          setOptOutput(syncOut);
-          setIsOptimizing(false);
-        }
-      } catch {
-        const syncOut = optimizeBoxSuite({
-          orders,
-          targetK,
-          options,
-          annualizedOrders: annualVolume,
-          computeFullPareto: true,
-        });
-        setOptOutput(syncOut);
+          })
+        );
         setIsOptimizing(false);
       }
     }, 60);
@@ -282,7 +297,6 @@ export default function BoxSuitePage() {
     };
   }, []);
 
-  // Compute live Hero 3D Comparison (instant 0ms deterministic solve)
   const heroComparison = useMemo(() => {
     const activeOrder =
       presetKey === "hero"
@@ -353,6 +367,13 @@ export default function BoxSuitePage() {
     );
   }, [optOutput, annualVolume]);
 
+  const datasetLabel =
+    datasetMode === "custom" && customCsvInfo
+      ? customCsvInfo
+      : datasetMode === "olist-10k"
+        ? t.step2.datasetMixed10k
+        : t.step2.datasetMulti3k;
+
   const handleCsvUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -360,8 +381,7 @@ export default function BoxSuitePage() {
 
     const reader = new FileReader();
     reader.onload = () => {
-      const text = String(reader.result ?? "");
-      const parsed = parseOrdersCsv(text);
+      const parsed = parseOrdersCsv(String(reader.result ?? ""));
       if (parsed.error) {
         setCsvError(parsed.error);
         return;
@@ -369,602 +389,506 @@ export default function BoxSuitePage() {
       setDatasetMode("custom");
       setOrders(parsed.orders);
       setCustomCsvInfo(
-        `${file.name} (${parsed.orders.length.toLocaleString()} orders)`
+        `${file.name} (${parsed.orders.length.toLocaleString()})`
       );
     };
     reader.readAsText(file);
   };
 
-  const datasetLabel =
-    datasetMode === "custom" && customCsvInfo
-      ? customCsvInfo
-      : datasetMode === "olist-10k"
-        ? t.controls.datasetMixed10k
-        : t.controls.datasetMulti3k;
+  const handleDownloadSampleCsv = () => {
+    const blob = new Blob([SAMPLE_CSV_CONTENT], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "boxsuite-sample-orders.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleExportPassportJson = () => {
+    if (!optOutput || !impact) return;
+    const passport = {
+      schema: "EU-PPWR-2025-40-ART-24-COMPLIANCE-PASSPORT/v1.0",
+      generatedAt: new Date().toISOString(),
+      dataset: datasetLabel,
+      annualizedOrderVolume: annualVolume,
+      auditSummary: {
+        baselinePpwrCompliancePct: Number(
+          (optOutput.baselineMetrics.ppwrComplianceRate * 100).toFixed(2)
+        ),
+        optimizedPpwrCompliancePct: Number(
+          (optOutput.optimizedMetrics.ppwrComplianceRate * 100).toFixed(2)
+        ),
+        annualCorrugatedSavedKg: impact.boardSavedKg,
+        annualLdpeSavedKg: impact.ldpeSavedKg,
+        annualTotalCo2eSavedMT: impact.totalCo2eSavedMT,
+        annualEstimatedSavingsUsd: impact.totalSavedUsd,
+      },
+      recommendedBoxSuite: optOutput.optimizedSuite.map((box) => ({
+        id: box.id,
+        innerDimsIn: box.innerDims,
+        outerDimsIn: computeOuterDims(box.innerDims, box.boardGrade, false),
+        boardGrade: box.boardGrade,
+      })),
+    };
+
+    const blob = new Blob([JSON.stringify(passport, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `boxsuite-eu-ppwr-audit-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   return (
-    <div className="min-h-[100dvh] bg-canvas text-ink">
+    <div className="min-h-[100dvh] bg-obsidian text-chalk">
       <HeaderBar
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
         locale={locale}
         onToggleLocale={setLocale}
-        regime={regime}
-        onChangeRegime={setRegime}
         t={t}
       />
 
-      <main className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
-        {/* HERO WORKBENCH SECTION */}
-        <section id="workbench" className="scroll-mt-20 py-8 sm:py-10">
-          {/* Asymmetric Left-Aligned Editorial Header */}
-          <div className="grid grid-cols-1 items-end gap-6 lg:grid-cols-12">
-            <div className="lg:col-span-8">
-              <p className="font-mono text-xs font-semibold tracking-wider text-emerald uppercase">
-                {t.hero.eyebrow}
-              </p>
-              <h1
-                className="mt-2 font-semibold tracking-[-0.03em] text-ink"
-                style={{ fontSize: "clamp(1.75rem, 3.2vw, 2.75rem)", lineHeight: 1.12 }}
-              >
-                {t.hero.title}
-              </h1>
-              <p className="mt-3 max-w-[65ch] text-[15px] leading-relaxed text-slate">
-                {t.hero.description}
-              </p>
-            </div>
-
-            {/* Active Regime Alert Strip */}
-            <div className="lg:col-span-4">
-              <div
-                className={`rounded-xl border p-4 ${
-                  regime === "current-2026-12-21"
-                    ? "border-crimson/30 bg-crimson-soft/50"
-                    : "border-hairline bg-surface"
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-[11px] font-semibold tracking-wide text-slate uppercase">
-                    {t.tariffToggle.label}
-                  </span>
-                  <span
-                    className={`rounded px-2 py-0.5 font-mono text-[10px] font-semibold ${
-                      regime === "current-2026-12-21"
-                        ? "bg-crimson text-white"
-                        : "bg-blueprint text-ink"
-                    }`}
-                  >
-                    {regime === "current-2026-12-21"
-                      ? t.tariffToggle.current2026
-                      : t.tariffToggle.legacy2024}
-                  </span>
-                </div>
-                <p className="mt-2 text-xs leading-relaxed text-ink">
-                  {t.tariffToggle.cliffNotice}
+      <main className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 sm:py-8">
+        {/* ================= STEP 1: SEE THE WASTE (3-SECOND 3D DEMO) ================= */}
+        {activeTab === "step1" && (
+          <div className="space-y-6">
+            <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+              <div className="max-w-2xl">
+                <h1
+                  className="font-bold tracking-tight text-chalk"
+                  style={{ fontSize: "clamp(1.75rem, 3vw, 2.5rem)", lineHeight: 1.15 }}
+                >
+                  {t.step1.headline}
+                </h1>
+                <p className="mt-2 text-sm leading-relaxed text-aluminum">
+                  {t.step1.subhead}
                 </p>
               </div>
-            </div>
-          </div>
 
-          {/* 3D Preset & Viewport Toolbar */}
-          <div className="mt-7 flex flex-wrap items-center justify-between gap-3 no-print">
-            <div className="flex flex-wrap gap-2">
-              {(
-                [
-                  { id: "hero", label: t.hero.presetHero },
-                  { id: "diagonal", label: t.hero.presetDiagonal },
-                  { id: "multidepth", label: t.hero.presetMultiDepth },
-                ] as const
-              ).map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => {
-                    setPresetKey(p.id);
-                    setAnimSeed((s) => s + 1);
-                  }}
-                  className={`min-h-[38px] rounded-lg border px-3 text-xs font-medium transition-all active:translate-y-[1px] ${
-                    presetKey === p.id
-                      ? "border-emerald bg-emerald text-white"
-                      : "border-hairline bg-surface text-slate hover:border-ink/30 hover:text-ink"
-                  }`}
-                >
-                  {p.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setAnimSeed((s) => s + 1)}
-                className="flex min-h-[36px] items-center gap-1.5 rounded-lg border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:border-ink/30 active:translate-y-[1px]"
-              >
-                <Play className="h-3.5 w-3.5 text-emerald" />
-                <span>{t.hero.replayAnimation}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowVoidFill((v) => !v)}
-                className={`flex min-h-[36px] items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors ${
-                  showVoidFill
-                    ? "border-emerald/40 bg-emerald-soft/60 text-emerald"
-                    : "border-hairline bg-surface text-slate"
-                }`}
-              >
-                <Layers className="h-3.5 w-3.5" />
-                <span>{t.hero.toggleVoidFill}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setXrayMode((v) => !v)}
-                className={`flex min-h-[36px] items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors ${
-                  xrayMode
-                    ? "border-emerald/40 bg-emerald-soft/60 text-emerald"
-                    : "border-hairline bg-surface text-slate"
-                }`}
-              >
-                <Eye className="h-3.5 w-3.5" />
-                <span>{t.hero.toggleXray}</span>
-              </button>
-            </div>
-          </div>
-
-          {/* DUAL-VIEWPORT 3D X-RAY SPLIT SCREEN */}
-          <div className="mt-4 grid grid-cols-1 gap-5 md:grid-cols-2">
-            {/* LEFT: Baseline Oversized Box */}
-            {heroComparison.baselineCarton && (
-              <div className="overflow-hidden rounded-xl border border-crimson/35 bg-surface">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-4 py-3">
-                  <div>
-                    <h2 className="text-sm font-semibold text-ink">
-                      {t.hero.baselineLabel}
-                    </h2>
-                    <p className="text-xs text-slate">{t.hero.baselineSub}</p>
-                  </div>
-                  <span
-                    className={`rounded px-2 py-1 font-mono text-[11px] font-semibold ${
-                      heroComparison.baselineCarton.voidFill.ppwrCompliant
-                        ? "bg-emerald-soft text-emerald"
-                        : "bg-crimson-soft text-crimson"
+              {/* Example Picker + View Toggles */}
+              <div className="flex flex-wrap items-center gap-2 no-print">
+                <span className="mr-1 text-xs font-medium text-steel">
+                  {t.step1.pickExample}
+                </span>
+                {(
+                  [
+                    { id: "hero", label: t.step1.presetHero },
+                    { id: "diagonal", label: t.step1.presetDiagonal },
+                    { id: "multidepth", label: t.step1.presetMultiDepth },
+                  ] as const
+                ).map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => {
+                      setPresetKey(p.id);
+                      setAnimSeed((s) => s + 1);
+                    }}
+                    className={`min-h-[36px] rounded-md border px-3 text-xs font-medium transition-colors ${
+                      presetKey === p.id
+                        ? "border-signal bg-signal-soft text-signal-hover"
+                        : "border-line bg-panel text-aluminum hover:border-chalk/30 hover:text-chalk"
                     }`}
                   >
-                    {heroComparison.baselineCarton.voidFill.ppwrCompliant
-                      ? t.hero.ppwrPass
-                      : t.hero.ppwrFail}
-                  </span>
-                </div>
-
-                <CartonCanvas3D
-                  carton={heroComparison.baselineCarton}
-                  variant="baseline"
-                  showVoidFill={showVoidFill}
-                  xrayMode={xrayMode}
-                  animSeed={animSeed}
-                />
-
-                <div className="grid grid-cols-2 gap-3 border-t border-hairline bg-surface px-4 py-3.5 sm:grid-cols-4">
-                  <div>
-                    <div className="text-[11px] text-graphite">
-                      {t.hero.emptySpace}
-                    </div>
-                    <div className="mt-0.5 font-mono text-sm font-bold text-crimson tabular-nums">
-                      {(
-                        heroComparison.baselineCarton.voidFill.emptySpaceRatio *
-                        100
-                      ).toFixed(1)}
-                      %
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-[11px] text-graphite">
-                      {t.hero.billedOuter}
-                    </div>
-                    <div className="mt-0.5 font-mono text-sm font-semibold text-ink tabular-nums">
-                      {heroComparison.baselineCarton.carrier.billedOuterDims.l}×
-                      {heroComparison.baselineCarton.carrier.billedOuterDims.w}×
-                      {heroComparison.baselineCarton.carrier.billedOuterDims.h}
-                      &quot;
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-[11px] text-graphite">
-                      {t.hero.dimWeight}
-                    </div>
-                    <div className="mt-0.5 font-mono text-sm font-semibold text-crimson tabular-nums">
-                      {heroComparison.baselineCarton.carrier.billableWeightLb}{" "}
-                      lb
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-[11px] text-graphite">
-                      {t.hero.shippingCost}
-                    </div>
-                    <div className="mt-0.5 font-mono text-sm font-semibold text-ink tabular-nums">
-                      $
-                      {heroComparison.baselineCarton.carrier.totalShippingUsd.toFixed(
-                        2
-                      )}
-                    </div>
-                  </div>
-                </div>
+                    {p.label}
+                  </button>
+                ))}
               </div>
-            )}
+            </div>
 
-            {/* RIGHT: BoxSuite Optimized Box */}
-            {heroComparison.optimizedCarton && (
-              <div className="overflow-hidden rounded-xl border border-emerald/45 bg-surface">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-4 py-3">
-                  <div>
-                    <h2 className="text-sm font-semibold text-ink">
-                      {t.hero.optimizedLabel}
-                    </h2>
-                    <p className="text-xs text-slate">{t.hero.optimizedSub}</p>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    {heroComparison.optimizedCarton.usedDiagonalRotation && (
-                      <span className="rounded bg-ink px-2 py-1 font-mono text-[10px] font-semibold text-white">
-                        {t.hero.diagonalBadge}
-                      </span>
-                    )}
-                    {heroComparison.optimizedCarton.wasCutDown && (
-                      <span className="rounded bg-ink px-2 py-1 font-mono text-[10px] font-semibold text-white">
-                        {t.hero.multiDepthBadge}
-                      </span>
-                    )}
+            {/* Dual 3D Studio Viewports */}
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+              {heroComparison.baselineCarton && (
+                <div className="overflow-hidden rounded-lg border border-alert/40 bg-panel">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
+                    <div>
+                      <h2 className="text-sm font-semibold text-chalk">
+                        {t.step1.beforeTitle}
+                      </h2>
+                      <p className="text-xs text-aluminum">
+                        {t.step1.beforeSub}
+                      </p>
+                    </div>
                     <span
-                      className={`rounded px-2 py-1 font-mono text-[11px] font-semibold ${
-                        heroComparison.optimizedCarton.voidFill.ppwrCompliant
-                          ? "bg-emerald-soft text-emerald"
-                          : "bg-crimson-soft text-crimson"
+                      className={`rounded px-2 py-1 font-mono text-[10px] font-semibold ${
+                        heroComparison.baselineCarton.voidFill.ppwrCompliant
+                          ? "bg-mint-soft text-mint"
+                          : "bg-alert-soft text-alert"
                       }`}
                     >
-                      {heroComparison.optimizedCarton.voidFill.ppwrCompliant
-                        ? t.hero.ppwrPass
-                        : t.hero.ppwrFail}
+                      {heroComparison.baselineCarton.voidFill.ppwrCompliant
+                        ? t.step1.euPass
+                        : t.step1.euFail}
                     </span>
                   </div>
+
+                  <CartonCanvas3D
+                    carton={heroComparison.baselineCarton}
+                    variant="baseline"
+                    showVoidFill={showVoidFill}
+                    xrayMode={xrayMode}
+                    animSeed={animSeed}
+                  />
+
+                  <div className="grid grid-cols-2 gap-3 border-t border-line bg-panel px-4 py-3.5 sm:grid-cols-4">
+                    <div>
+                      <div className="text-[11px] text-steel">
+                        {t.step1.emptyAir}
+                      </div>
+                      <div className="mt-0.5 font-mono text-base font-bold text-alert tabular-nums">
+                        {(
+                          heroComparison.baselineCarton.voidFill
+                            .emptySpaceRatio * 100
+                        ).toFixed(1)}
+                        %
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[11px] text-steel">
+                        {t.step1.billedSize}
+                      </div>
+                      <div className="mt-0.5 font-mono text-sm font-semibold text-chalk tabular-nums">
+                        {
+                          heroComparison.baselineCarton.carrier.billedOuterDims
+                            .l
+                        }
+                        ×
+                        {
+                          heroComparison.baselineCarton.carrier.billedOuterDims
+                            .w
+                        }
+                        ×
+                        {
+                          heroComparison.baselineCarton.carrier.billedOuterDims
+                            .h
+                        }
+                        &quot;
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[11px] text-steel">
+                        {t.step1.billedWeight}
+                      </div>
+                      <div className="mt-0.5 font-mono text-sm font-semibold text-alert tabular-nums">
+                        {heroComparison.baselineCarton.carrier.billableWeightLb}{" "}
+                        lb
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[11px] text-steel">
+                        {t.step1.estCost}
+                      </div>
+                      <div className="mt-0.5 font-mono text-sm font-semibold text-chalk tabular-nums">
+                        $
+                        {heroComparison.baselineCarton.carrier.totalShippingUsd.toFixed(
+                          2
+                        )}
+                      </div>
+                    </div>
+                  </div>
                 </div>
+              )}
 
-                <CartonCanvas3D
-                  carton={heroComparison.optimizedCarton}
-                  variant="optimized"
-                  showVoidFill={showVoidFill}
-                  xrayMode={xrayMode}
-                  animSeed={animSeed}
-                />
-
-                <div className="grid grid-cols-2 gap-3 border-t border-hairline bg-surface px-4 py-3.5 sm:grid-cols-4">
-                  <div>
-                    <div className="text-[11px] text-graphite">
-                      {t.hero.emptySpace}
+              {heroComparison.optimizedCarton && (
+                <div className="overflow-hidden rounded-lg border border-mint/45 bg-panel">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
+                    <div>
+                      <h2 className="text-sm font-semibold text-chalk">
+                        {t.step1.afterTitle}
+                      </h2>
+                      <p className="text-xs text-aluminum">
+                        {t.step1.afterSub}
+                      </p>
                     </div>
-                    <div className="mt-0.5 font-mono text-sm font-bold text-emerald tabular-nums">
-                      {(
-                        heroComparison.optimizedCarton.voidFill
-                          .emptySpaceRatio * 100
-                      ).toFixed(1)}
-                      %
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-[11px] text-graphite">
-                      {t.hero.billedOuter}
-                    </div>
-                    <div className="mt-0.5 font-mono text-sm font-semibold text-ink tabular-nums">
-                      {
-                        heroComparison.optimizedCarton.carrier.billedOuterDims
-                          .l
-                      }
-                      ×
-                      {
-                        heroComparison.optimizedCarton.carrier.billedOuterDims
-                          .w
-                      }
-                      ×
-                      {
-                        heroComparison.optimizedCarton.carrier.billedOuterDims
-                          .h
-                      }
-                      &quot;
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-[11px] text-graphite">
-                      {t.hero.dimWeight}
-                    </div>
-                    <div className="mt-0.5 font-mono text-sm font-semibold text-emerald tabular-nums">
-                      {heroComparison.optimizedCarton.carrier.billableWeightLb}{" "}
-                      lb
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-[11px] text-graphite">
-                      {t.hero.shippingCost}
-                    </div>
-                    <div className="mt-0.5 font-mono text-sm font-semibold text-emerald tabular-nums">
-                      $
-                      {heroComparison.optimizedCarton.carrier.totalShippingUsd.toFixed(
-                        2
+                    <div className="flex items-center gap-1.5">
+                      {heroComparison.optimizedCarton.usedDiagonalRotation && (
+                        <span className="rounded bg-graphite px-2 py-1 font-mono text-[10px] font-semibold text-chalk">
+                          {t.step1.diagonalTag}
+                        </span>
                       )}
+                      {heroComparison.optimizedCarton.wasCutDown && (
+                        <span className="rounded bg-graphite px-2 py-1 font-mono text-[10px] font-semibold text-chalk">
+                          {t.step1.cutDownTag}
+                        </span>
+                      )}
+                      <span
+                        className={`rounded px-2 py-1 font-mono text-[10px] font-semibold ${
+                          heroComparison.optimizedCarton.voidFill.ppwrCompliant
+                            ? "bg-mint-soft text-mint"
+                            : "bg-alert-soft text-alert"
+                        }`}
+                      >
+                        {heroComparison.optimizedCarton.voidFill.ppwrCompliant
+                          ? t.step1.euPass
+                          : t.step1.euFail}
+                      </span>
+                    </div>
+                  </div>
+
+                  <CartonCanvas3D
+                    carton={heroComparison.optimizedCarton}
+                    variant="optimized"
+                    showVoidFill={showVoidFill}
+                    xrayMode={xrayMode}
+                    animSeed={animSeed}
+                  />
+
+                  <div className="grid grid-cols-2 gap-3 border-t border-line bg-panel px-4 py-3.5 sm:grid-cols-4">
+                    <div>
+                      <div className="text-[11px] text-steel">
+                        {t.step1.emptyAir}
+                      </div>
+                      <div className="mt-0.5 font-mono text-base font-bold text-mint tabular-nums">
+                        {(
+                          heroComparison.optimizedCarton.voidFill
+                            .emptySpaceRatio * 100
+                        ).toFixed(1)}
+                        %
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[11px] text-steel">
+                        {t.step1.billedSize}
+                      </div>
+                      <div className="mt-0.5 font-mono text-sm font-semibold text-chalk tabular-nums">
+                        {
+                          heroComparison.optimizedCarton.carrier.billedOuterDims
+                            .l
+                        }
+                        ×
+                        {
+                          heroComparison.optimizedCarton.carrier.billedOuterDims
+                            .w
+                        }
+                        ×
+                        {
+                          heroComparison.optimizedCarton.carrier.billedOuterDims
+                            .h
+                        }
+                        &quot;
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[11px] text-steel">
+                        {t.step1.billedWeight}
+                      </div>
+                      <div className="mt-0.5 font-mono text-sm font-semibold text-mint tabular-nums">
+                        {
+                          heroComparison.optimizedCarton.carrier
+                            .billableWeightLb
+                        }{" "}
+                        lb
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[11px] text-steel">
+                        {t.step1.estCost}
+                      </div>
+                      <div className="mt-0.5 font-mono text-sm font-semibold text-mint tabular-nums">
+                        $
+                        {heroComparison.optimizedCarton.carrier.totalShippingUsd.toFixed(
+                          2
+                        )}
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
-            )}
-          </div>
-          <p className="mt-2 text-right font-mono text-[11px] text-graphite no-print">
-            {t.hero.dragHint}
-          </p>
-
-          {/* 4 AUDITABLE IMPACT KPI STRIP */}
-          <div className="mt-7 grid grid-cols-1 divide-y divide-hairline overflow-hidden rounded-xl border border-hairline bg-surface sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
-            {/* KPI 1: PPWR Compliance */}
-            <div className="p-5">
-              <div className="text-xs font-medium text-slate">
-                {t.kpis.ppwrRate}
-              </div>
-              {isOptimizing || !optOutput || !impact ? (
-                <div className="mt-2 h-8 w-28 animate-pulse rounded bg-blueprint" />
-              ) : (
-                <>
-                  <div className="mt-1.5 flex items-baseline gap-2">
-                    <span className="font-mono text-2xl font-bold text-emerald tabular-nums">
-                      {(
-                        optOutput.optimizedMetrics.ppwrComplianceRate * 100
-                      ).toFixed(1)}
-                      %
-                    </span>
-                    <span className="font-mono text-xs font-semibold text-emerald tabular-nums">
-                      +{impact.ppwrComplianceGainPp.toFixed(1)} pp
-                    </span>
-                  </div>
-                  <div className="mt-1 font-mono text-[11px] text-graphite tabular-nums">
-                    {t.kpis.baselinePrefix}:{" "}
-                    {(
-                      optOutput.baselineMetrics.ppwrComplianceRate * 100
-                    ).toFixed(1)}
-                    %
-                  </div>
-                </>
               )}
-              <p className="mt-1 text-[11px] text-slate">{t.kpis.ppwrSub}</p>
             </div>
 
-            {/* KPI 2: Physical Waste */}
-            <div className="p-5">
-              <div className="text-xs font-medium text-slate">
-                {t.kpis.physicalWaste}
-              </div>
-              {isOptimizing || !impact ? (
-                <div className="mt-2 h-8 w-32 animate-pulse rounded bg-blueprint" />
-              ) : (
-                <>
-                  <div className="mt-1.5 font-mono text-2xl font-bold text-ink tabular-nums">
-                    {Math.round(
-                      impact.totalPhysicalWasteSavedKg
-                    ).toLocaleString()}{" "}
-                    <span className="text-sm font-medium text-slate">kg</span>
-                  </div>
-                  <div className="mt-1 font-mono text-[11px] text-graphite tabular-nums">
-                    {Math.round(impact.boardSavedKg).toLocaleString()} kg{" "}
-                    {t.kpis.boardUnitLabel} +{" "}
-                    {Math.round(impact.ldpeSavedKg).toLocaleString()} kg LDPE
-                  </div>
-                </>
-              )}
-              <p className="mt-1 text-[11px] text-slate">
-                {t.kpis.physicalWasteSub}
-              </p>
-            </div>
-
-            {/* KPI 3: GHG Avoided */}
-            <div className="p-5">
-              <div className="text-xs font-medium text-slate">
-                {t.kpis.ghgAvoided}
-              </div>
-              {isOptimizing || !impact ? (
-                <div className="mt-2 h-8 w-32 animate-pulse rounded bg-blueprint" />
-              ) : (
-                <>
-                  <div className="mt-1.5 font-mono text-2xl font-bold text-emerald tabular-nums">
-                    {impact.totalCo2eSavedMT.toFixed(2)}{" "}
-                    <span className="text-sm font-medium">MTCO₂e</span>
-                  </div>
-                  <div className="mt-1 font-mono text-[11px] text-graphite tabular-nums">
-                    {annualVolume.toLocaleString()} {t.controls.ordersUnit}
-                  </div>
-                </>
-              )}
-              <p className="mt-1 text-[11px] text-slate">
-                {t.kpis.ghgAvoidedSub}
-              </p>
-            </div>
-
-            {/* KPI 4: Cost Saved */}
-            <div className="p-5">
-              <div className="text-xs font-medium text-slate">
-                {t.kpis.costSaved}
-              </div>
-              {isOptimizing || !impact ? (
-                <div className="mt-2 h-8 w-32 animate-pulse rounded bg-blueprint" />
-              ) : (
-                <>
-                  <div className="mt-1.5 font-mono text-2xl font-bold text-ink tabular-nums">
-                    ${Math.round(impact.totalSavedUsd).toLocaleString()}
-                  </div>
-                  <div className="mt-1 font-mono text-[11px] text-graphite tabular-nums">
-                    {t.kpis.conservativeBound}: $
-                    {Math.round(impact.conservativeSavedUsd).toLocaleString()}
-                  </div>
-                </>
-              )}
-              <p className="mt-1 text-[11px] text-slate">
-                {t.kpis.costSavedSub}
-              </p>
-            </div>
-          </div>
-
-          {/* OPTIMIZATION & SENSITIVITY CONTROL DECK */}
-          <div className="mt-6 rounded-xl border border-hairline bg-surface p-5 no-print">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline pb-4">
-              <div className="flex items-center gap-2">
-                <Sliders className="h-4 w-4 text-emerald" strokeWidth={1.75} />
-                <div>
-                  <h2 className="text-sm font-semibold text-ink">
-                    {t.controls.title}
-                  </h2>
-                  <p className="text-xs text-slate">{t.controls.subtitle}</p>
-                </div>
-              </div>
-
-              {/* Dataset Selector + CSV Import */}
+            {/* Viewport Utility Bar + Clear Next Step CTA */}
+            <div className="flex flex-col items-start justify-between gap-4 rounded-lg border border-line bg-panel px-5 py-4 sm:flex-row sm:items-center no-print">
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setDatasetMode("olist-3k-multi")}
-                  className={`min-h-[36px] rounded-lg border px-3 font-mono text-xs font-medium ${
-                    datasetMode === "olist-3k-multi"
-                      ? "border-emerald bg-emerald-soft text-emerald"
-                      : "border-hairline bg-canvas text-slate hover:text-ink"
-                  }`}
+                  onClick={() => setAnimSeed((s) => s + 1)}
+                  className="flex min-h-[36px] items-center gap-1.5 rounded-md border border-line bg-graphite px-3 text-xs font-medium text-chalk hover:border-signal"
                 >
-                  {t.controls.datasetMulti3k}
+                  <Play className="h-3.5 w-3.5 text-signal" />
+                  <span>{t.step1.replay}</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => setDatasetMode("olist-10k")}
-                  className={`min-h-[36px] rounded-lg border px-3 font-mono text-xs font-medium ${
-                    datasetMode === "olist-10k"
-                      ? "border-emerald bg-emerald-soft text-emerald"
-                      : "border-hairline bg-canvas text-slate hover:text-ink"
+                  onClick={() => setShowVoidFill((v) => !v)}
+                  className={`flex min-h-[36px] items-center gap-1.5 rounded-md border px-3 text-xs font-medium ${
+                    showVoidFill
+                      ? "border-signal/60 bg-signal-soft text-signal-hover"
+                      : "border-line bg-graphite text-aluminum"
                   }`}
                 >
-                  {t.controls.datasetMixed10k}
+                  <Layers className="h-3.5 w-3.5" />
+                  <span>{t.step1.showBubbles}</span>
                 </button>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".csv,text/csv"
-                  onChange={handleCsvUpload}
-                  className="hidden"
-                />
                 <button
                   type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="flex min-h-[36px] items-center gap-1.5 rounded-lg border border-hairline bg-surface px-3 text-xs font-medium text-ink hover:border-emerald hover:text-emerald"
+                  onClick={() => setXrayMode((v) => !v)}
+                  className={`flex min-h-[36px] items-center gap-1.5 rounded-md border px-3 text-xs font-medium ${
+                    xrayMode
+                      ? "border-signal/60 bg-signal-soft text-signal-hover"
+                      : "border-line bg-graphite text-aluminum"
+                  }`}
                 >
-                  <Upload className="h-3.5 w-3.5" />
-                  <span>{t.controls.uploadCsvBtn}</span>
+                  <Eye className="h-3.5 w-3.5" />
+                  <span>{t.step1.xrayBox}</span>
                 </button>
-                {datasetMode === "custom" && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDatasetMode("olist-3k-multi");
-                      setCustomCsvInfo(null);
-                      setCsvError(null);
-                    }}
-                    className="flex min-h-[36px] items-center gap-1 rounded-lg border border-hairline bg-blueprint px-2.5 text-xs text-slate hover:text-ink"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" />
-                    <span>{t.controls.resetOlistBtn}</span>
-                  </button>
-                )}
+                <span className="ml-2 hidden font-mono text-[11px] text-steel xl:inline">
+                  {t.step1.dragTip}
+                </span>
               </div>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab("step2")}
+                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md bg-signal px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-signal-hover sm:w-auto"
+              >
+                <span>{t.step1.nextCta}</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* ================= STEP 2: FIND YOUR BEST BOXES (GUIDED WORKBENCH) ================= */}
+        {activeTab === "step2" && (
+          <div className="space-y-6">
+            <div className="max-w-3xl">
+              <h1 className="text-2xl font-bold tracking-tight text-chalk sm:text-3xl">
+                {t.step2.title}
+              </h1>
+              <p className="mt-1.5 text-sm text-aluminum">{t.step2.subtitle}</p>
             </div>
 
-            {csvError && (
-              <div className="mt-3 flex items-center gap-2 rounded-lg bg-crimson-soft px-3 py-2 text-xs text-crimson">
-                <AlertCircle className="h-4 w-4 shrink-0" />
-                <span>{csvError}</span>
-              </div>
-            )}
-
-            <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-12">
-              {/* Sliders Column (5 cols) */}
-              <div className="space-y-5 lg:col-span-5">
-                <div>
-                  <div className="mb-1.5 flex items-center justify-between text-xs">
-                    <span className="font-medium text-ink">
-                      {t.controls.suiteSizeLabel}
-                    </span>
-                    <span className="font-mono font-semibold text-emerald tabular-nums">
-                      K = {targetK} {t.controls.boxesUnit}
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min={3}
-                    max={12}
-                    step={1}
-                    value={targetK}
-                    onChange={(e) => setTargetK(Number(e.target.value))}
-                    className="studio-slider"
-                  />
-                  <p className="mt-1 text-[11px] text-graphite">
-                    {t.controls.suiteSizeHint}
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+              {/* Left Guided Inspector Sidebar (4 cols) */}
+              <aside className="space-y-4 lg:col-span-4 no-print">
+                {/* 1. Choose Data */}
+                <div className="rounded-lg border border-line bg-panel p-4">
+                  <h2 className="text-xs font-bold tracking-wide text-chalk uppercase">
+                    {t.step2.section1Title}
+                  </h2>
+                  <p className="mt-1 text-xs text-aluminum">
+                    {t.step2.section1Hint}
                   </p>
-                </div>
+                  <div className="mt-3 space-y-2">
+                    <button
+                      type="button"
+                      onClick={() => setDatasetMode("olist-3k-multi")}
+                      className={`flex min-h-[40px] w-full items-center justify-between rounded-md border px-3 text-xs font-medium ${
+                        datasetMode === "olist-3k-multi"
+                          ? "border-signal bg-signal-soft text-signal-hover"
+                          : "border-line bg-obsidian text-aluminum hover:text-chalk"
+                      }`}
+                    >
+                      <span>{t.step2.datasetMulti3k}</span>
+                      <span className="font-mono text-[10px]">Olist</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDatasetMode("olist-10k")}
+                      className={`flex min-h-[40px] w-full items-center justify-between rounded-md border px-3 text-xs font-medium ${
+                        datasetMode === "olist-10k"
+                          ? "border-signal bg-signal-soft text-signal-hover"
+                          : "border-line bg-obsidian text-aluminum hover:text-chalk"
+                      }`}
+                    >
+                      <span>{t.step2.datasetMixed10k}</span>
+                      <span className="font-mono text-[10px]">Olist</span>
+                    </button>
 
-                <div>
-                  <div className="mb-1.5 flex items-center justify-between text-xs">
-                    <span className="font-medium text-ink">
-                      {t.controls.bufferLabel}
-                    </span>
-                    <span className="font-mono font-semibold text-ink tabular-nums">
-                      {bufferPaddingCm.toFixed(1)} {t.controls.perSideUnit}
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min={0}
-                    max={2}
-                    step={0.5}
-                    value={bufferPaddingCm}
-                    onChange={(e) => setBufferPaddingCm(Number(e.target.value))}
-                    className="studio-slider"
-                  />
-                  <p className="mt-1 text-[11px] text-graphite">
-                    {t.controls.bufferHint}
-                  </p>
-                </div>
-
-                {/* Annual Volume Scale */}
-                <div>
-                  <div className="mb-1.5 text-xs font-medium text-ink">
-                    {t.controls.annualVolumeLabel}
-                  </div>
-                  <div className="grid grid-cols-3 gap-2">
-                    {[10000, 50000, 250000].map((vol) => (
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept=".csv,text/csv"
+                      onChange={handleCsvUpload}
+                      className="hidden"
+                    />
+                    <div className="grid grid-cols-2 gap-2 pt-1">
                       <button
-                        key={vol}
                         type="button"
-                        onClick={() => setAnnualVolume(vol)}
-                        className={`min-h-[36px] rounded-lg border font-mono text-xs font-medium tabular-nums ${
-                          annualVolume === vol
-                            ? "border-emerald bg-emerald text-white"
-                            : "border-hairline bg-canvas text-slate hover:text-ink"
-                        }`}
+                        onClick={() => fileInputRef.current?.click()}
+                        className="flex min-h-[38px] items-center justify-center gap-1.5 rounded-md border border-line bg-graphite px-3 text-xs font-medium text-chalk hover:border-signal"
                       >
-                        {vol.toLocaleString()}
+                        <Upload className="h-3.5 w-3.5 text-signal" />
+                        <span>{t.step2.uploadCsv}</span>
                       </button>
-                    ))}
+                      <button
+                        type="button"
+                        onClick={handleDownloadSampleCsv}
+                        className="flex min-h-[38px] items-center justify-center gap-1.5 rounded-md border border-line bg-obsidian px-3 text-xs font-medium text-aluminum hover:text-chalk"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        <span>{t.step2.downloadTemplate}</span>
+                      </button>
+                    </div>
+
+                    {datasetMode === "custom" && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDatasetMode("olist-3k-multi");
+                          setCustomCsvInfo(null);
+                          setCsvError(null);
+                        }}
+                        className="flex min-h-[34px] w-full items-center justify-center gap-1.5 rounded border border-line bg-obsidian text-xs text-aluminum hover:text-chalk"
+                      >
+                        <RotateCcw className="h-3 w-3" />
+                        <span>{t.step2.resetData}</span>
+                      </button>
+                    )}
+
+                    {csvError && (
+                      <div className="flex items-start gap-2 rounded bg-alert-soft p-2.5 text-xs text-alert">
+                        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                        <span>{csvError}</span>
+                      </div>
+                    )}
                   </div>
                 </div>
-              </div>
 
-              {/* Selectors & Feature Toggles (7 cols) */}
-              <div className="space-y-4 lg:col-span-7">
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                {/* 2. Basic Setup (Only 3 essential controls!) */}
+                <div className="space-y-4 rounded-lg border border-line bg-panel p-4">
+                  <h2 className="text-xs font-bold tracking-wide text-chalk uppercase">
+                    {t.step2.section2Title}
+                  </h2>
+
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-ink">
-                      {t.controls.carrierLabel}
+                    <div className="mb-1.5 flex items-center justify-between text-xs">
+                      <span className="text-aluminum">
+                        {t.step2.boxCountLabel}
+                      </span>
+                      <span className="font-mono font-bold text-signal-hover tabular-nums">
+                        {targetK}
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={3}
+                      max={12}
+                      step={1}
+                      value={targetK}
+                      onChange={(e) => setTargetK(Number(e.target.value))}
+                      className="cad-slider"
+                    />
+                    <p className="mt-1 text-[11px] text-steel">
+                      {t.step2.boxCountHint}
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs text-aluminum">
+                      {t.step2.carrierLabel}
                     </label>
                     <select
                       value={carrier}
                       onChange={(e) =>
                         setCarrier(e.target.value as CarrierName)
                       }
-                      className="min-h-[40px] w-full rounded-lg border border-hairline bg-canvas px-3 font-mono text-xs text-ink focus:border-emerald focus:outline-none"
+                      className="min-h-[38px] w-full rounded-md border border-line bg-obsidian px-3 font-mono text-xs text-chalk focus:border-signal focus:outline-none"
                     >
                       <option value="UPS">UPS Ground</option>
                       <option value="FedEx">FedEx Ground</option>
@@ -973,138 +897,240 @@ export default function BoxSuitePage() {
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-ink">
-                      {t.controls.boardGradeLabel}
-                    </label>
-                    <select
-                      value={boardGrade}
-                      onChange={(e) =>
-                        setBoardGrade(e.target.value as BoardGrade)
-                      }
-                      className="min-h-[40px] w-full rounded-lg border border-hairline bg-canvas px-3 font-mono text-xs text-ink focus:border-emerald focus:outline-none"
-                    >
-                      <option value="32-ECT-C">{t.controls.board32}</option>
-                      <option value="44-ECT-C">{t.controls.board44}</option>
-                      <option value="48-ECT-BC">{t.controls.board48}</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block text-xs font-medium text-ink">
-                      {t.controls.mailerLabel}
-                    </label>
-                    <select
-                      value={mailerPolicy}
-                      onChange={(e) =>
-                        setMailerPolicy(e.target.value as MailerPolicy)
-                      }
-                      className="min-h-[40px] w-full rounded-lg border border-hairline bg-canvas px-3 text-xs text-ink focus:border-emerald focus:outline-none"
-                    >
-                      <option value="curbside-paper">
-                        {t.controls.mailerPaper}
-                      </option>
-                      <option value="lightweight-poly">
-                        {t.controls.mailerPoly}
-                      </option>
-                      <option value="disabled">
-                        {t.controls.mailerDisabled}
-                      </option>
-                    </select>
+                    <div className="mb-1.5 text-xs text-aluminum">
+                      {t.step2.annualOrdersLabel}
+                    </div>
+                    <div className="grid grid-cols-3 gap-2">
+                      {[10000, 50000, 250000].map((vol) => (
+                        <button
+                          key={vol}
+                          type="button"
+                          onClick={() => setAnnualVolume(vol)}
+                          className={`min-h-[36px] rounded-md border font-mono text-xs font-medium tabular-nums ${
+                            annualVolume === vol
+                              ? "border-signal bg-signal text-white"
+                              : "border-line bg-obsidian text-aluminum hover:text-chalk"
+                          }`}
+                        >
+                          {vol.toLocaleString()}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </div>
 
-                {/* Feature Switches */}
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-                  {[
-                    {
-                      checked: enableDimSafe,
-                      toggle: () => setEnableDimSafe((v) => !v),
-                      label: t.controls.dimSafeLabel,
-                    },
-                    {
-                      checked: enableDiagonalRotation,
-                      toggle: () => setEnableDiagonalRotation((v) => !v),
-                      label: t.controls.diagonalLabel,
-                    },
-                    {
-                      checked: enableMultiDepth,
-                      toggle: () => setEnableMultiDepth((v) => !v),
-                      label: t.controls.multiDepthLabel,
-                    },
-                    {
-                      checked: enableMultiBoxSplit,
-                      toggle: () => setEnableMultiBoxSplit((v) => !v),
-                      label: t.controls.multiSplitLabel,
-                    },
-                    {
-                      checked: enableSipp,
-                      toggle: () => setEnableSipp((v) => !v),
-                      label: t.controls.sippLabel,
-                    },
-                  ].map((sw) => (
-                    <button
-                      key={sw.label}
-                      type="button"
-                      onClick={sw.toggle}
-                      aria-pressed={sw.checked}
-                      className={`flex min-h-[42px] items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-xs font-medium transition-all ${
-                        sw.checked
-                          ? "border-emerald bg-emerald-soft/60 text-emerald"
-                          : "border-hairline bg-canvas text-slate hover:text-ink"
-                      }`}
-                    >
-                      <span className="leading-snug">{sw.label}</span>
-                      <CheckCircle2
-                        className={`h-4 w-4 shrink-0 ${
-                          sw.checked ? "text-emerald" : "text-hairline"
-                        }`}
-                      />
-                    </button>
-                  ))}
+                {/* 3. Collapsible Advanced Options (Hidden by default!) */}
+                <div className="overflow-hidden rounded-lg border border-line bg-panel">
+                  <button
+                    type="button"
+                    onClick={() => setAdvancedOpen((v) => !v)}
+                    className="flex min-h-[48px] w-full items-center justify-between px-4 py-3 text-left hover:bg-graphite/60"
+                  >
+                    <div>
+                      <div className="text-xs font-semibold text-chalk">
+                        {t.step2.advancedToggle}
+                      </div>
+                      <div className="text-[11px] text-steel">
+                        {t.step2.advancedHint}
+                      </div>
+                    </div>
+                    {advancedOpen ? (
+                      <ChevronUp className="h-4 w-4 text-aluminum" />
+                    ) : (
+                      <ChevronDown className="h-4 w-4 text-aluminum" />
+                    )}
+                  </button>
+
+                  {advancedOpen && (
+                    <div className="space-y-4 border-t border-line p-4">
+                      {/* 2024 vs 2026/12/21 Tariff Toggle */}
+                      <div>
+                        <div className="mb-1.5 text-xs text-aluminum">
+                          {t.step2.tariffRuleLabel}
+                        </div>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setRegime("legacy-2024")}
+                            className={`min-h-[34px] rounded border px-2 text-xs font-medium ${
+                              regime === "legacy-2024"
+                                ? "border-chalk bg-graphite text-chalk"
+                                : "border-line bg-obsidian text-steel"
+                            }`}
+                          >
+                            {t.step2.legacy2024}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setRegime("current-2026-12-21")}
+                            className={`min-h-[34px] rounded border px-2 font-mono text-xs font-semibold ${
+                              regime === "current-2026-12-21"
+                                ? "border-alert bg-alert-soft text-alert"
+                                : "border-line bg-obsidian text-steel"
+                            }`}
+                          >
+                            {t.step2.current2026}
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Fragile Padding Slider */}
+                      <div>
+                        <div className="mb-1 flex justify-between text-xs">
+                          <span className="text-aluminum">
+                            {t.step2.paddingLabel}
+                          </span>
+                          <span className="font-mono text-chalk tabular-nums">
+                            {bufferPaddingCm.toFixed(1)} {t.step2.paddingUnit}
+                          </span>
+                        </div>
+                        <input
+                          type="range"
+                          min={0}
+                          max={2}
+                          step={0.5}
+                          value={bufferPaddingCm}
+                          onChange={(e) =>
+                            setBufferPaddingCm(Number(e.target.value))
+                          }
+                          className="cad-slider"
+                        />
+                      </div>
+
+                      {/* Board Strength & Mailer */}
+                      <div className="grid grid-cols-1 gap-3">
+                        <div>
+                          <label className="mb-1 block text-xs text-aluminum">
+                            {t.step2.boardGradeLabel}
+                          </label>
+                          <select
+                            value={boardGrade}
+                            onChange={(e) =>
+                              setBoardGrade(e.target.value as BoardGrade)
+                            }
+                            className="min-h-[36px] w-full rounded border border-line bg-obsidian px-2.5 text-xs text-chalk"
+                          >
+                            <option value="32-ECT-C">{t.step2.board32}</option>
+                            <option value="44-ECT-C">{t.step2.board44}</option>
+                            <option value="48-ECT-BC">{t.step2.board48}</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-xs text-aluminum">
+                            {t.step2.mailerLabel}
+                          </label>
+                          <select
+                            value={mailerPolicy}
+                            onChange={(e) =>
+                              setMailerPolicy(e.target.value as MailerPolicy)
+                            }
+                            className="min-h-[36px] w-full rounded border border-line bg-obsidian px-2.5 text-xs text-chalk"
+                          >
+                            <option value="curbside-paper">
+                              {t.step2.mailerPaper}
+                            </option>
+                            <option value="lightweight-poly">
+                              {t.step2.mailerPoly}
+                            </option>
+                            <option value="disabled">
+                              {t.step2.mailerDisabled}
+                            </option>
+                          </select>
+                        </div>
+                      </div>
+
+                      {/* Feature Switches */}
+                      <div className="space-y-1.5">
+                        {[
+                          {
+                            on: enableDimSafe,
+                            fn: () => setEnableDimSafe((v) => !v),
+                            label: t.step2.dimSafeLabel,
+                          },
+                          {
+                            on: enableDiagonalRotation,
+                            fn: () => setEnableDiagonalRotation((v) => !v),
+                            label: t.step2.diagonalLabel,
+                          },
+                          {
+                            on: enableMultiDepth,
+                            fn: () => setEnableMultiDepth((v) => !v),
+                            label: t.step2.multiDepthLabel,
+                          },
+                          {
+                            on: enableMultiBoxSplit,
+                            fn: () => setEnableMultiBoxSplit((v) => !v),
+                            label: t.step2.splitLabel,
+                          },
+                          {
+                            on: enableSipp,
+                            fn: () => setEnableSipp((v) => !v),
+                            label: t.step2.sippLabel,
+                          },
+                        ].map((sw) => (
+                          <button
+                            key={sw.label}
+                            type="button"
+                            onClick={sw.fn}
+                            className={`flex min-h-[38px] w-full items-center justify-between gap-2 rounded border px-3 py-1.5 text-left text-xs ${
+                              sw.on
+                                ? "border-mint/50 bg-mint-soft text-mint"
+                                : "border-line bg-obsidian text-aluminum"
+                            }`}
+                          >
+                            <span>{sw.label}</span>
+                            <CheckCircle2
+                              className={`h-3.5 w-3.5 shrink-0 ${
+                                sw.on ? "text-mint" : "text-line"
+                              }`}
+                            />
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
+              </aside>
+
+              {/* Right Main Results Stage (8 cols) */}
+              <div className="lg:col-span-8">
+                <BenchmarkDashboard
+                  output={optOutput}
+                  impact={impact}
+                  options={options}
+                  annualVolume={annualVolume}
+                  datasetLabel={datasetLabel}
+                  isLoading={isOptimizing}
+                  onGoStep3={() => setActiveTab("step3")}
+                  t={t}
+                />
               </div>
             </div>
           </div>
-        </section>
+        )}
 
-        {/* SECTION 2: 12x12x12 TRAP & 1:1 DXF GENERATOR */}
-        <TrapCalculatorCard
-          carrier={carrier}
-          regime={regime}
-          boardGrade={boardGrade}
-          t={t}
-        />
+        {/* ================= STEP 3: BOX CHECKUP & CUT FILES ================= */}
+        {activeTab === "step3" && (
+          <TrapCalculatorCard
+            carrier={carrier}
+            regime={regime}
+            boardGrade={boardGrade}
+            onExportPassport={handleExportPassportJson}
+            hasAuditData={Boolean(optOutput && impact)}
+            onBackToStep2={() => setActiveTab("step2")}
+            t={t}
+          />
+        )}
 
-        {/* SECTION 3: OLIST 10K BENCHMARK & PARETO FRONTIER */}
-        <BenchmarkDashboard
-          output={optOutput}
-          impact={impact}
-          options={options}
-          annualVolume={annualVolume}
-          datasetLabel={datasetLabel}
-          isLoading={isOptimizing}
-          t={t}
-        />
-
-        {/* SECTION 4: TRANSPARENT METHODOLOGY & PPWR TIMELINE */}
-        <MethodologyView
-          cleaningReport={cleaningReport}
-          locale={locale}
-          t={t}
-        />
+        {/* ================= TAB 4: HOW WE CALCULATE ================= */}
+        {activeTab === "method" && (
+          <MethodologyView
+            cleaningReport={cleaningReport}
+            locale={locale}
+            t={t}
+          />
+        )}
       </main>
-
-      <footer className="border-t border-hairline bg-surface py-8 no-print">
-        <div className="mx-auto flex max-w-[1440px] flex-col justify-between gap-3 px-4 text-xs text-slate sm:flex-row sm:items-center sm:px-6 lg:px-8">
-          <div>
-            <div className="font-semibold text-ink">{t.footer.tagline}</div>
-            <div className="mt-0.5">{t.footer.builtFor}</div>
-          </div>
-          <div className="font-mono text-[11px] text-graphite">
-            {t.footer.zeroBackend}
-          </div>
-        </div>
-      </footer>
     </div>
   );
 }

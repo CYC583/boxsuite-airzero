@@ -1,192 +1,165 @@
 export type Locale = "en" | "zh-TW";
+export type StudioTab = "step1" | "step2" | "step3" | "method";
 
 export interface Dictionary {
   brand: {
     name: string;
-    subtitle: string;
-    badge: string;
+    tag: string;
   };
-  nav: {
-    workbench: string;
-    trapDxf: string;
-    benchmark: string;
-    methodology: string;
+  steps: {
+    step1: string;
+    step2: string;
+    step3: string;
+    method: string;
   };
-  tariffToggle: {
-    label: string;
-    legacy2024: string;
-    current2026: string;
-    cliffNotice: string;
-  };
-  hero: {
-    eyebrow: string;
-    title: string;
-    description: string;
+  step1: {
+    headline: string;
+    subhead: string;
+    pickExample: string;
     presetHero: string;
     presetDiagonal: string;
     presetMultiDepth: string;
-    playAnimation: string;
-    replayAnimation: string;
-    toggleVoidFill: string;
-    toggleXray: string;
-    baselineLabel: string;
-    baselineSub: string;
-    optimizedLabel: string;
-    optimizedSub: string;
-    emptySpace: string;
-    billedOuter: string;
-    dimWeight: string;
-    boardArea: string;
-    shippingCost: string;
-    ppwrPass: string;
-    ppwrFail: string;
-    sippExempt: string;
-    diagonalBadge: string;
-    multiDepthBadge: string;
-    dragHint: string;
-    itemsCount: string;
+    replay: string;
+    showBubbles: string;
+    xrayBox: string;
+    beforeTitle: string;
+    beforeSub: string;
+    afterTitle: string;
+    afterSub: string;
+    emptyAir: string;
+    billedSize: string;
+    billedWeight: string;
+    estCost: string;
+    euPass: string;
+    euFail: string;
+    diagonalTag: string;
+    cutDownTag: string;
+    dragTip: string;
+    summaryStrip: string;
+    nextCta: string;
   };
-  controls: {
+  step2: {
     title: string;
     subtitle: string;
-    suiteSizeLabel: string;
-    suiteSizeHint: string;
+    section1Title: string;
+    section1Hint: string;
+    datasetMulti3k: string;
+    datasetMixed10k: string;
+    uploadCsv: string;
+    downloadTemplate: string;
+    resetData: string;
+    section2Title: string;
+    boxCountLabel: string;
+    boxCountHint: string;
     carrierLabel: string;
+    annualOrdersLabel: string;
+    advancedToggle: string;
+    advancedHint: string;
+    tariffRuleLabel: string;
+    legacy2024: string;
+    current2026: string;
+    paddingLabel: string;
+    paddingUnit: string;
     boardGradeLabel: string;
-    bufferLabel: string;
-    bufferHint: string;
-    dimSafeLabel: string;
-    dimSafeHint: string;
-    diagonalLabel: string;
-    multiDepthLabel: string;
-    multiSplitLabel: string;
-    sippLabel: string;
-    mailerLabel: string;
-    mailerDisabled: string;
-    mailerPaper: string;
-    mailerPoly: string;
-    annualVolumeLabel: string;
-    perSideUnit: string;
     board32: string;
     board44: string;
     board48: string;
-    uploadCsvTitle: string;
-    uploadCsvHint: string;
-    uploadCsvBtn: string;
-    resetOlistBtn: string;
-    datasetMixed10k: string;
-    datasetMulti3k: string;
-    customCsvActive: string;
-    optimizing: string;
-    ordersUnit: string;
-    boxesUnit: string;
-  };
-  kpis: {
-    ppwrRate: string;
-    ppwrSub: string;
-    physicalWaste: string;
-    physicalWasteSub: string;
-    ghgAvoided: string;
-    ghgAvoidedSub: string;
-    costSaved: string;
-    costSavedSub: string;
-    baselinePrefix: string;
-    conservativeBound: string;
-    boardUnitLabel: string;
-  };
-  trap: {
-    eyebrow: string;
-    title: string;
-    description: string;
-    presetUspsTrap: string;
-    presetSmbStock: string;
-    presetUlineCube: string;
-    presetUpsAhs: string;
-    roundUpTrapBadge: string;
-    boardSavedBadge: string;
-    lengthIn: string;
-    widthIn: string;
-    heightIn: string;
-    actualWeightLb: string;
-    standardBoxTitle: string;
-    dimSafeBoxTitle: string;
-    insideDims: string;
-    realOuterDims: string;
-    carrierBilledDims: string;
-    billedVolume: string;
-    billableWeight: string;
-    fefcoBlankArea: string;
-    mckeeBct: string;
-    estShipping: string;
-    uspsTrapAlert: string;
-    upsAhsAlert: string;
-    dimSafeWin: string;
-    dielineTitle: string;
-    dielineSub: string;
-    cutLayer: string;
-    creaseLayer: string;
-    downloadDxf: string;
-    downloadDxfHint: string;
-  };
-  benchmark: {
-    eyebrow: string;
-    title: string;
-    description: string;
-    paretoTitle: string;
-    paretoSub: string;
-    paretoXAxis: string;
-    paretoWasteAxis: string;
-    paretoPpwrAxis: string;
-    recommendedSuiteTitle: string;
-    recommendedSuiteSub: string;
-    colBoxId: string;
-    colInnerDims: string;
-    colOuterBilled: string;
+    dimSafeLabel: string;
+    diagonalLabel: string;
+    multiDepthLabel: string;
+    splitLabel: string;
+    sippLabel: string;
+    mailerLabel: string;
+    mailerPaper: string;
+    mailerPoly: string;
+    mailerDisabled: string;
+    kpiWaste: string;
+    kpiWasteDetail: string;
+    kpiCo2: string;
+    kpiCo2Sub: string;
+    kpiMoney: string;
+    kpiMoneyFloor: string;
+    kpiEuRule: string;
+    kpiBaseline: string;
+    boxesTableTitle: string;
+    boxesTableSub: string;
+    colSku: string;
+    colInner: string;
+    colBilled: string;
     colUsage: string;
-    colBlankArea: string;
-    colDxf: string;
-    downloadDxfShort: string;
-    ghgBreakdownTitle: string;
-    corrugatedSource: string;
-    ldpeSource: string;
-    freightScope3: string;
-    trailerCubeLabel: string;
-    splitFootnote: string;
-    exportPassportJson: string;
-    exportPackingSlip: string;
-    zeroBoxSummary: string;
-    sippOrders: string;
-    mailerOrders: string;
-    splitOrders: string;
-    diagonalOrders: string;
-    multiDepthOrders: string;
-    ahsAvoided: string;
+    colBoard: string;
+    colCutFile: string;
+    dxfBtn: string;
+    splitNote: string;
+    chartTitle: string;
+    chartSub: string;
+    chartX: string;
+    chartWaste: string;
+    chartEu: string;
+    ghgTitle: string;
+    ghgBoard: string;
+    ghgPlastic: string;
+    ghgTrucks: string;
+    ghgTruckSub: string;
+    nextCta: string;
+    boardWord: string;
   };
-  methodology: {
-    eyebrow: string;
+  step3: {
     title: string;
-    description: string;
+    subtitle: string;
+    length: string;
+    width: string;
+    height: string;
+    weight: string;
+    presetUsps: string;
+    presetSmb: string;
+    presetCube: string;
+    presetUpsCliff: string;
+    oldBoxTitle: string;
+    oldBoxBadge: string;
+    smartBoxTitle: string;
+    smartBoxBadge: string;
+    innerSize: string;
+    realOuter: string;
+    carrierBilled: string;
+    billedVol: string;
+    billedWt: string;
+    cardboardArea: string;
+    estShipping: string;
+    uspsWarning: string;
+    upsWarning: string;
+    smartWin: string;
+    blueprintTitle: string;
+    blueprintSub: string;
+    cutLine: string;
+    foldLine: string;
+    stackLimit: string;
+    downloadDxf: string;
+    exportsTitle: string;
+    exportsSub: string;
+    exportPassport: string;
+    exportGuide: string;
+    backToStep2: string;
+  };
+  method: {
+    title: string;
+    subtitle: string;
     formulasTitle: string;
-    datasetAuditTitle: string;
-    ppwrTimelineTitle: string;
-    limitationsTitle: string;
-    limitation1Title: string;
-    limitation1Body: string;
-    limitation2Title: string;
-    limitation2Body: string;
+    datasetTitle: string;
+    timelineTitle: string;
+    limitsTitle: string;
+    limit1Title: string;
+    limit1Body: string;
+    limit2Title: string;
+    limit2Body: string;
     pilotTitle: string;
     pilotBody: string;
+    sourcesTitle: string;
     rawProducts: string;
     validProducts: string;
     rawRows: string;
     validOrders: string;
-    multiItemOrders: string;
-    citationsTitle: string;
-  };
-  footer: {
-    tagline: string;
-    builtFor: string;
-    zeroBackend: string;
+    multiOrders: string;
   };
 }
 
@@ -194,395 +167,344 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
   en: {
     brand: {
       name: "BoxSuite",
-      subtitle: "AirZero 3D Packaging & EU PPWR Engine",
-      badge: "EU PPWR 2026 + UPS 12/21 READY",
+      tag: "3D Packaging Studio",
     },
-    nav: {
-      workbench: "3D X-Ray Workbench",
-      trapDxf: "12×12×12 Trap & DXF",
-      benchmark: "Olist 10K Benchmark",
-      methodology: "Methodology & PPWR",
+    steps: {
+      step1: "1. See the Waste",
+      step2: "2. Find Your Best Boxes",
+      step3: "3. Box Checkup & Cut Files",
+      method: "How We Calculate",
     },
-    tariffToggle: {
-      label: "Carrier Rule Time Machine",
-      legacy2024: "2024 Legacy",
-      current2026: "2026/12/21 Active",
-      cliffNotice: "UPS 50 lb AHS floor & USPS 139 DIM divisor active",
+    step1: {
+      headline: "You are paying to ship air.",
+      subhead:
+        "Most online stores ship small orders inside oversized boxes stuffed with plastic air pillows. Pick an example below to see the 3D difference in 3 seconds.",
+      pickExample: "Try an example order:",
+      presetHero: "3-Item Order (Big Waste Cut)",
+      presetDiagonal: "15\" Long Tripod (Angled Fit)",
+      presetMultiDepth: "Flat Books (Fold-Down Height)",
+      replay: "Replay Packing",
+      showBubbles: "Plastic Bubbles",
+      xrayBox: "See-Through Box",
+      beforeTitle: "What Stores Use Today",
+      beforeSub: "Standard stock box — mostly empty air & plastic fill",
+      afterTitle: "Right-Sized by BoxSuite",
+      afterSub: "Snug fit — less cardboard, less plastic, lower shipping bill",
+      emptyAir: "Empty Air Inside",
+      billedSize: "Carrier Billed Size",
+      billedWeight: "Billed Weight",
+      estCost: "Est. Shipping",
+      euPass: "EU 50% RULE: PASS",
+      euFail: "EU 50% RULE: FAIL (>50% AIR)",
+      diagonalTag: "30° ANGLED FIT",
+      cutDownTag: "HEIGHT FOLDED DOWN",
+      dragTip: "Drag either 3D box to rotate · Scroll to zoom",
+      summaryStrip:
+        "Ready to test this on thousands of real store orders (or your own CSV)?",
+      nextCta: "Step 2: Find Your Best Boxes",
     },
-    hero: {
-      eyebrow: "UPSTREAM SOURCE REDUCTION · ZERO-BACKEND 3D OPTIMIZER",
-      title: "Stop shipping air, paying 13×13×13\" penalties, and failing EU PPWR.",
-      description:
-        "Upload historical order CSVs or replay 10,000 real Kaggle Olist orders in your browser. BoxSuite solves the exact K-box procurement set, eliminates corrugated board & LDPE void fill, and exports factory-ready 1:1 FEFCO 0201 DXF dielines.",
-      presetHero: "3-Item Multi-SKU (FAIL -> PASS)",
-      presetDiagonal: "15\" Elongated Tripod (30° Diagonal)",
-      presetMultiDepth: "Flat Order (Multi-Depth Cut)",
-      playAnimation: "Play Packing Steps",
-      replayAnimation: "Replay Steps",
-      toggleVoidFill: "LDPE Void Fill",
-      toggleXray: "X-Ray Walls",
-      baselineLabel: "Traditional 3-Box SMB Baseline",
-      baselineSub: "Oversized stock carton + C-Flute ceiling-inch penalty",
-      optimizedLabel: "BoxSuite Optimized Carton",
-      optimizedSub: "Right-sized / DIM-Safe geometry with verified base support",
-      emptySpace: "Empty Space (PPWR)",
-      billedOuter: "Carrier Billed OD",
-      dimWeight: "DIM / Billable Wt",
-      boardArea: "FEFCO 0201 Blank",
-      shippingCost: "Est. Parcel Cost",
-      ppwrPass: "EU PPWR PASS (<=50%)",
-      ppwrFail: "EU PPWR FAIL (>50%)",
-      sippExempt: "SIPP EXEMPT (ART. 24.5)",
-      diagonalBadge: "30° DIAGONAL FIT",
-      multiDepthBadge: "MULTI-DEPTH CUT-DOWN",
-      dragHint: "Drag to orbit · Scroll to zoom · Synced viewports",
-      itemsCount: "Items",
+    step2: {
+      title: "Find the exact box sizes your warehouse should buy.",
+      subtitle:
+        "Choose a real public dataset below or upload your own order CSV. Everything calculates privately in your browser.",
+      section1Title: "1. Choose Order Data",
+      section1Hint: "Start with real Kaggle Olist orders or upload your own file",
+      datasetMulti3k: "3,000 Real Multi-Item Orders",
+      datasetMixed10k: "10,000 Real Store Orders",
+      uploadCsv: "Upload Your CSV",
+      downloadTemplate: "Sample CSV",
+      resetData: "Back to Olist",
+      section2Title: "2. Basic Setup",
+      boxCountLabel: "How many box sizes to stock?",
+      boxCountHint: "Fewer boxes save shelf space; more boxes cut wasted air",
+      carrierLabel: "Shipping Carrier",
+      annualOrdersLabel: "Yearly Order Volume",
+      advancedToggle: "Advanced Packaging Options",
+      advancedHint: "Fragile padding, 2026/12/21 UPS rules, mailers & board grade",
+      tariffRuleLabel: "Carrier Pricing Rule",
+      legacy2024: "2024 Old Rules",
+      current2026: "2026/12/21 New Rules",
+      paddingLabel: "Extra Fragile Padding",
+      paddingUnit: "cm / side",
+      boardGradeLabel: "Cardboard Strength",
+      board32: "32-ECT Standard Single-Wall",
+      board44: "44-ECT Heavy Single-Wall",
+      board48: "48-ECT Double-Wall",
+      dimSafeLabel: "Shave Box Size to Avoid Carrier Round-Up (DIM-Safe)",
+      diagonalLabel: "Angle Long Items Diagonally",
+      multiDepthLabel: "Allow Cut-Down Multi-Depth Boxes",
+      splitLabel: "Split Huge Orders into 2 Small Boxes",
+      sippLabel: "Ship Sturdy Single Items in Own Box (SIPP)",
+      mailerLabel: "Soft Clothes & Bags",
+      mailerPaper: "100% Recyclable Paper Mailer",
+      mailerPoly: "Thin Plastic Poly Mailer",
+      mailerDisabled: "Cardboard Boxes Only",
+      kpiWaste: "Trash Prevented / Year",
+      kpiWasteDetail: "Cardboard + plastic air pillows",
+      kpiCo2: "CO₂ Avoided / Year",
+      kpiCo2Sub: "US EPA WARM v16 + freight trucks",
+      kpiMoney: "Est. Savings / Year",
+      kpiMoneyFloor: "Conservative floor",
+      kpiEuRule: "EU 50% Air Rule Pass Rate",
+      kpiBaseline: "Before",
+      boxesTableTitle: "Recommended Box Sizes to Order",
+      boxesTableSub:
+        "Order these sizes from your supplier, or click .DXF to download a ready-to-cut factory pattern.",
+      colSku: "Box Size ID",
+      colInner: "Inside Size (in)",
+      colBilled: "Carrier Billed (in)",
+      colUsage: "Orders Covered",
+      colBoard: "Cardboard / Box",
+      colCutFile: "Cut File",
+      dxfBtn: "Get .DXF",
+      splitNote:
+        "* Percentages can add up to slightly over 100% when oversized orders are split into 2 smaller boxes.",
+      chartTitle: "How Many Box Sizes Should You Stock?",
+      chartSub: "Compare yearly trash saved (bars) vs. EU 50% rule pass rate (line)",
+      chartX: "Number of Box Sizes (K)",
+      chartWaste: "Waste Saved (kg/yr)",
+      chartEu: "EU Rule Pass (%)",
+      ghgTitle: "Where the CO₂ Savings Come From (MTCO₂e / yr)",
+      ghgBoard: "Less Cardboard Manufactured",
+      ghgPlastic: "Less Plastic Bubble Fill",
+      ghgTrucks: "Fewer Delivery Truck Trips",
+      ghgTruckSub: "53-ft trailer space saved",
+      nextCta: "Step 3: Box Checkup & Download Cut Files",
+      boardWord: "cardboard",
     },
-    controls: {
-      title: "Optimization & Sensitivity Deck",
-      subtitle: "All calculations run deterministically in your browser Web Worker.",
-      suiteSizeLabel: "Target Box Suite Size (K SKUs)",
-      suiteSizeHint: "Balances warehouse pallet slots against empty-space waste",
-      carrierLabel: "Carrier Tariff",
-      boardGradeLabel: "Corrugated Board Grade",
-      bufferLabel: "Fragile Buffer Padding (Sensitivity)",
-      bufferHint: "Adds per-side protective clearance around every item",
-      dimSafeLabel: "DIM-Safe Golden Inset",
-      dimSafeHint: "Deducts C-Flute wall thickness so OD never rounds up",
-      diagonalLabel: "2D Diagonal Rotation (L/W > 3)",
-      multiDepthLabel: "Multi-Depth Scored Boxes",
-      multiSplitLabel: "Cost-Aware Multi-Box Split",
-      sippLabel: "SIPP (Ships in Product Packaging)",
-      mailerLabel: "Soft-Goods Mailer Routing",
-      mailerDisabled: "Boxes Only",
-      mailerPaper: "100% Curbside Paper Mailer",
-      mailerPoly: "Lightweight LDPE Poly Mailer",
-      annualVolumeLabel: "Annualized Merchant Volume",
-      perSideUnit: "cm / side",
-      board32: "32-ECT Single-Wall (C-Flute)",
-      board44: "44-ECT Heavy Single-Wall (C-Flute)",
-      board48: "48-ECT Double-Wall (BC-Flute)",
-      uploadCsvTitle: "Upload Merchant Orders CSV",
-      uploadCsvHint: "Supports cm/g (Olist) or in/lb (Shopify) columns",
-      uploadCsvBtn: "Import CSV",
-      resetOlistBtn: "Reset to Olist",
-      datasetMixed10k: "Olist 10K Mixed",
-      datasetMulti3k: "Olist 3K Multi-Item",
-      customCsvActive: "Custom CSV Loaded",
-      optimizing: "Solving K-box Pareto frontier in Web Worker...",
-      ordersUnit: "orders/yr",
-      boxesUnit: "boxes",
+    step3: {
+      title: "Check any box for hidden carrier fees & download factory cut files.",
+      subtitle:
+        "Suppliers sell boxes by Inside Size, but UPS, FedEx, and USPS scan Outside Size and round every fraction UP. That extra 0.375\" of cardboard wall bumps a 12×12×12\" box up to 13×13×13\".",
+      length: "Box Length (in)",
+      width: "Box Width (in)",
+      height: "Box Height (in)",
+      weight: "Package Weight (lb)",
+      presetUsps: '12×12×12" (USPS Trap)',
+      presetSmb: '12×10×8" (Common Box)',
+      presetCube: '16×16×16" (Large Cube)',
+      presetUpsCliff: '21×21×23" (UPS 50lb Penalty)',
+      oldBoxTitle: "Standard Whole-Inch Box",
+      oldBoxBadge: "ROUND-UP PENALTY",
+      smartBoxTitle: "BoxSuite Shaved-Down Size",
+      smartBoxBadge: "LESS BOARD",
+      innerSize: "Inside Size",
+      realOuter: "Real Outside Size (+wall)",
+      carrierBilled: "What Carrier Bills You For",
+      billedVol: "Billed Volume",
+      billedWt: "Billed Weight",
+      cardboardArea: "Flat Cardboard Needed",
+      estShipping: "Est. Parcel Cost",
+      uspsWarning: "Crosses 1,728 in³ USPS limit — billed by size instead of weight!",
+      upsWarning: "Triggers UPS/FedEx Oversize fee + 50 lb minimum weight on Dec 21!",
+      smartWin: "Stays right under the laser limit — zero round-up penalty.",
+      blueprintTitle: "1:1 Flat Cardboard Cut Blueprint (FEFCO 0201)",
+      blueprintSub:
+        "Send this .DXF file directly to any box factory. Red solid lines = cut, green dashed lines = fold.",
+      cutLine: "Cut Line (Solid)",
+      foldLine: "Fold Line (Dashed)",
+      stackLimit: "Safe Warehouse Stack Load",
+      downloadDxf: "Download 1:1 Factory .DXF Cut File",
+      exportsTitle: "Audit & Warehouse Downloads",
+      exportsSub: "Export compliance proof for EU PPWR or print packing sheets for staff.",
+      exportPassport: "Download EU PPWR Audit Report (.JSON)",
+      exportGuide: "Print Warehouse Packing Guide (.PDF)",
+      backToStep2: "Back to Step 2",
     },
-    kpis: {
-      ppwrRate: "EU PPWR Art. 24 Compliance",
-      ppwrSub: "Orders meeting <=50% empty-space cap",
-      physicalWaste: "Annual Physical Waste Eliminated",
-      physicalWasteSub: "Corrugated board + LDPE air-pillow film",
-      ghgAvoided: "Lifecycle GHG Avoided",
-      ghgAvoidedSub: "US EPA WARM v16 + Scope 3 freight",
-      costSaved: "Annual Shipping & Packaging Savings",
-      costSavedSub: "Includes 2026/12/21 UPS/USPS DIM rules",
-      baselinePrefix: "Baseline",
-      conservativeBound: "Conservative contract floor",
-      boardUnitLabel: "board",
-    },
-    trap: {
-      eyebrow: "ZERO-UPLOAD INTERACTIVE AUDIT · 1:1 CAD DIELINE",
-      title: "Why a standard 12×12×12\" box is actually a 13×13×13\" billing & cardboard trap in 2026.",
-      description:
-        "Box catalogs list Inside Dimensions (ID), but UPS, FedEx, and USPS lasers bill rounded-up Outside Dimensions (OD). C-Flute walls add +0.375\" to L/W and +0.625\" to H — pushing every whole-inch box up a full inch on all three axes.",
-      presetUspsTrap: '12×12×12" (USPS Trap)',
-      presetSmbStock: '12×10×8" (SMB Stock)',
-      presetUlineCube: '16×16×16" (Uline Cube)',
-      presetUpsAhs: '21×21×23" (UPS AHS Cliff)',
-      roundUpTrapBadge: "ROUND-UP TRAP",
-      boardSavedBadge: "BOARD",
-      lengthIn: "Nominal Length (in)",
-      widthIn: "Nominal Width (in)",
-      heightIn: "Nominal Height (in)",
-      actualWeightLb: "Parcel Weight (lb)",
-      standardBoxTitle: "Standard Stock Box (Integer ID)",
-      dimSafeBoxTitle: "BoxSuite DIM-Safe Golden ID",
-      insideDims: "Inside Dimensions (ID)",
-      realOuterDims: "Real C-Flute Outer (OD + tol)",
-      carrierBilledDims: "Carrier Laser-Billed OD",
-      billedVolume: "Billed Cubic Volume",
-      billableWeight: "Billable Weight",
-      fefcoBlankArea: "FEFCO 0201 Blank Sheet",
-      mckeeBct: "McKee Safe Stack Load",
-      estShipping: "Est. Parcel Charge",
-      uspsTrapAlert: "Crosses 1,728 in³ USPS threshold — loses actual-weight billing!",
-      upsAhsAlert: "Triggers 10,368 in³ AHS cliff + 50 lb minimum billable weight!",
-      dimSafeWin: "Stays inside integer laser ceiling — zero rounding penalty.",
-      dielineTitle: "Live 1:1 FEFCO 0201 Structural Dieline",
-      dielineSub: "Export ASCII .dxf with separate CUT (solid) and CREASE (dashed) CAD layers for instant carton-factory tooling.",
-      cutLayer: "CUT Layer (Solid)",
-      creaseLayer: "CREASE Layer (Dashed)",
-      downloadDxf: "Download 1:1 Factory .DXF",
-      downloadDxfHint: "AutoCAD R12 (AC1009) · Exact Inches",
-    },
-    benchmark: {
-      eyebrow: "REPRODUCIBLE OPEN-DATA BENCHMARK · KAGGLE OLIST",
-      title: "Pareto Frontier & Audited Box-Suite Procurement Plan",
-      description:
-        "Deterministic replay across real e-commerce orders comparing a standard 3-box SMB baseline against BoxSuite's Simulated Annealing K-box selection.",
-      paretoTitle: "Pareto Tradeoff: Box SKU Count (K) vs. Waste Eliminated & PPWR Compliance",
-      paretoSub: "Each point represents an independently optimized K-box suite",
-      paretoXAxis: "Number of Box SKUs (K)",
-      paretoWasteAxis: "Physical Waste Saved (kg/yr)",
-      paretoPpwrAxis: "PPWR Compliance (%)",
-      recommendedSuiteTitle: "Optimized K-Box Procurement Specification",
-      recommendedSuiteSub: "Ready to order from Uline or send to custom corrugated converter via .DXF",
-      colBoxId: "Box SKU",
-      colInnerDims: "Inner ID (in)",
-      colOuterBilled: "Billed OD (in)",
-      colUsage: "Order Share",
-      colBlankArea: "Blank Area",
-      colDxf: "CAD",
-      downloadDxfShort: ".DXF",
-      ghgBreakdownTitle: "Annual GHG Reduction Breakdown (MTCO₂e / yr)",
-      corrugatedSource: "Corrugated Board Source Reduction (EPA WARM v16)",
-      ldpeSource: "LDPE Void-Fill Film Eliminated (EPA WARM v16)",
-      freightScope3: "Linehaul Trailer Trips Avoided (EPA Scope 3)",
-      trailerCubeLabel: "53-ft trailer cube volume",
-      splitFootnote:
-        "* Order shares may sum slightly above 100% when Cost-Aware Multi-Box Splitting assigns 2 cartons to an oversized order.",
-      exportPassportJson: "Export EU PPWR Compliance Passport (.JSON)",
-      exportPackingSlip: "Print Warehouse 3D Packing Guide (.PDF)",
-      zeroBoxSummary: "Engine Optimization Breakdown",
-      sippOrders: "SIPP Zero-Box",
-      mailerOrders: "Paper/Poly Mailers",
-      splitOrders: "Cost-Aware Splits",
-      diagonalOrders: "Diagonal Rotations",
-      multiDepthOrders: "Multi-Depth Cuts",
-      ahsAvoided: "AHS Cliffs Avoided",
-    },
-    methodology: {
-      eyebrow: "AUDIT TRAIL · FORMULAS & HONEST BOUNDARIES",
-      title: "Transparent Methodology, Official Factors & Model Boundaries",
-      description:
-        "Every metric in BoxSuite is computed deterministically from public physical formulas, US EPA WARM v16 factors, and Regulation (EU) 2025/40 Art. 24.",
-      formulasTitle: "Core Physical & Regulatory Formulas",
-      datasetAuditTitle: "Kaggle Olist Dataset Cleaning Audit",
-      ppwrTimelineTitle: "EU PPWR Regulation (EU) 2025/40 Milestones",
-      limitationsTitle: "Honest Boundary Disclosures & Real-World Pilot Protocol",
-      limitation1Title: "1. Unlabeled Fragility in Public Olist Data",
-      limitation1Body:
-        "The public Kaggle Olist dataset records product dimensions and mass but does not tag fragile glass/ceramic SKUs. Use the Fragile Buffer Padding slider (0–2 cm) in the Control Deck to inspect strict cushioning sensitivity bounds.",
-      limitation2Title: "2. Negotiated Carrier Contract Variance",
-      limitation2Body:
-        "Actual parcel savings depend on each merchant's UPS/FedEx/USPS contract discount tier and zone mix. BoxSuite displays both standard SMB commercial savings and a conservative 65% lower-bound floor.",
-      pilotTitle: "Real-World 30-Day Merchant Pilot Validation",
+    method: {
+      title: "How We Calculate Everything",
+      subtitle:
+        "No black-box AI guesses. Every number comes from published carrier tariffs, physical box geometry, US EPA WARM v16 factors, and real Kaggle Olist orders.",
+      formulasTitle: "Exact Engineering & Regulatory Formulas",
+      datasetTitle: "Real Olist Dataset Cleaning Audit",
+      timelineTitle: "Key 2026–2030 Deadlines",
+      limitsTitle: "Honest Limitations & Real-World Testing Plan",
+      limit1Title: "1. Public order data doesn't label fragile items",
+      limit1Body:
+        "The Kaggle Olist dataset includes real product sizes and weights, not fragility tags. Open Advanced Options in Step 2 and drag the Fragile Padding slider (0–2 cm) to see strict protective cushioning bounds.",
+      limit2Title: "2. Shipping discounts vary by store contract",
+      limit2Body:
+        "Your exact dollar savings depend on your UPS/FedEx/USPS contract rate. We always show both standard commercial savings and a conservative 65% lower-bound floor.",
+      pilotTitle: "How a Real Store Validates Savings in 30 Days",
       pilotBody:
-        "For production deployment, merchants audit 30 days pre- and post-adoption across three auditable invoices: carrier DIM-weight billing statements, corrugated carton purchase tonnage, and void-fill roll consumption per 1,000 shipped orders.",
+        "Compare 30 days before vs. 30 days after switching box sizes using three real invoices: carrier dimensional-weight bills, cardboard box purchase tonnage, and bubble-wrap roll usage per 1,000 orders.",
+      sourcesTitle: "Official Sources & Research",
       rawProducts: "Raw Olist Products",
-      validProducts: "Valid Products Retained",
-      rawRows: "Raw Order-Item Rows",
+      validProducts: "Clean Products Used",
+      rawRows: "Raw Order Rows",
       validOrders: "Valid Unique Orders",
-      multiItemOrders: "Multi-Item (2+ SKU) Orders",
-      citationsTitle: "Primary Regulatory, Academic & Industry Sources",
-    },
-    footer: {
-      tagline: "BoxSuite (AirZero) — Open-source 3D box-suite optimization for upstream waste elimination.",
-      builtFor: "Built for Arbiter Hacks V1 — Theme Track: Rethinking Waste",
-      zeroBackend: "100% Browser-Native · Zero Backend · Deterministic Web Worker Engine",
+      multiOrders: "Multi-Item Orders (2+ items)",
     },
   },
   "zh-TW": {
     brand: {
       name: "BoxSuite",
-      subtitle: "AirZero 3D 裝箱套件與歐盟 PPWR 合規引擎",
-      badge: "歐盟 PPWR 2026 ＋ UPS 12/21 新制就緒",
+      tag: "3D 減廢裝箱工作室",
     },
-    nav: {
-      workbench: "3D 剖面工作台",
-      trapDxf: "12×12×12 陷阱與刀模",
-      benchmark: "Olist 萬單基準",
-      methodology: "方法學與法規",
+    steps: {
+      step1: "1. 看懂浪費",
+      step2: "2. 算出最佳紙箱",
+      step3: "3. 紙箱體檢與刀模",
+      method: "計算依據",
     },
-    tariffToggle: {
-      label: "承運商規則時光機",
+    step1: {
+      headline: "你寄出的包裹，一大半都是空氣。",
+      subhead:
+        "多數電商用過大的公版紙箱出貨，塞滿塑膠氣泡袋還多繳材積運費。點選下方範例，3 秒看懂 3D 裝箱差別。",
+      pickExample: "選一筆範例訂單試看：",
+      presetHero: "3 件商品訂單（大幅減廢）",
+      presetDiagonal: "15 吋長條腳架（斜放省一半）",
+      presetMultiDepth: "扁平書本（折線壓低高度）",
+      replay: "重播裝箱過程",
+      showBubbles: "顯示塑膠氣泡袋",
+      xrayBox: "透明透視紙箱",
+      beforeTitle: "一般電商現在的做法",
+      beforeSub: "公版大紙箱 — 塞滿空氣與塑膠緩衝材",
+      afterTitle: "BoxSuite 算出的合身紙箱",
+      afterSub: "剛剛好裝下 — 少用紙板、少用塑膠、運費更低",
+      emptyAir: "箱內浪費空氣",
+      billedSize: "物流商計費尺寸",
+      billedWeight: "計費重量",
+      estCost: "預估運費",
+      euPass: "歐盟 50% 空箱規定：合規",
+      euFail: "歐盟 50% 空箱規定：違規（空氣過半）",
+      diagonalTag: "30° 對角斜放",
+      cutDownTag: "折線裁切壓低",
+      dragTip: "用滑鼠拖曳任一 3D 紙箱即可旋轉 · 滾輪可縮放",
+      summaryStrip: "想用數千筆真實電商訂單（或你自己的訂單 CSV）算看看嗎？",
+      nextCta: "下一步：算出你的最佳紙箱",
+    },
+    step2: {
+      title: "算出倉庫最該採購哪幾種紙箱尺寸。",
+      subtitle:
+        "先選一組公開真實訂單，或直接上傳你的訂單 CSV。所有運算都在瀏覽器完成，不會上傳到外部伺服器。",
+      section1Title: "1. 選擇訂單資料",
+      section1Hint: "可直接用真實 Kaggle Olist 訂單，或匯入自己的檔案",
+      datasetMulti3k: "3,000 筆真實多件訂單",
+      datasetMixed10k: "10,000 筆真實全站訂單",
+      uploadCsv: "上傳我的 CSV",
+      downloadTemplate: "下載範例 CSV",
+      resetData: "切回 Olist 訂單",
+      section2Title: "2. 基本設定",
+      boxCountLabel: "倉庫想準備幾種紙箱尺寸？",
+      boxCountHint: "箱種越少越省倉儲空間；箱種越多越省紙板與空氣",
+      carrierLabel: "合作物流商",
+      annualOrdersLabel: "每年出貨量",
+      advancedToggle: "進階包裝設定（選填）",
+      advancedHint: "易碎品緩衝、2026/12/21 新費率、郵寄袋與紙板強度",
+      tariffRuleLabel: "物流計費規則",
       legacy2024: "2024 舊制",
-      current2026: "2026/12/21 現行新制",
-      cliffNotice: "已啟用 UPS 50 磅 AHS 保底重與 USPS 139 除數",
+      current2026: "2026/12/21 新制",
+      paddingLabel: "易碎品安全緩衝厚度",
+      paddingUnit: "cm／每側",
+      boardGradeLabel: "瓦楞紙板強度",
+      board32: "32-ECT 標準單瓦楞",
+      board44: "44-ECT 加厚單瓦楞",
+      board48: "48-ECT 雙層重載瓦楞",
+      dimSafeLabel: "微縮內徑避開物流無條件進位（DIM-Safe）",
+      diagonalLabel: "長條商品自動斜角擺放",
+      multiDepthLabel: "使用可折疊壓低的多深度紙箱",
+      splitLabel: "超大訂單自動拆成 2 個小箱",
+      sippLabel: "堅固單品直接原箱寄出（不加外箱）",
+      mailerLabel: "服飾與柔軟商品",
+      mailerPaper: "改用 100% 可回收無塑紙袋",
+      mailerPoly: "改用輕量塑膠破壞袋",
+      mailerDisabled: "全部使用瓦楞紙箱",
+      kpiWaste: "每年減少包裝垃圾",
+      kpiWasteDetail: "瓦楞紙板 ＋ 塑膠氣泡袋",
+      kpiCo2: "每年減少碳排",
+      kpiCo2Sub: "依美國 EPA WARM v16 與貨運係數",
+      kpiMoney: "每年預估省下金額",
+      kpiMoneyFloor: "保守合約下限",
+      kpiEuRule: "歐盟 50% 空箱法規合規率",
+      kpiBaseline: "原本基準",
+      boxesTableTitle: "建議採購的最佳紙箱清單",
+      boxesTableSub:
+        "照這份尺寸向紙箱商叫貨，或點右側「下載 .DXF」直接寄給紙箱廠打樣。",
+      colSku: "箱型編號",
+      colInner: "紙箱內徑（吋）",
+      colBilled: "物流計費外徑（吋）",
+      colUsage: "涵蓋訂單比例",
+      colBoard: "單箱紙板用量",
+      colCutFile: "刀模檔",
+      dxfBtn: "下載 .DXF",
+      splitNote:
+        "＊當超大訂單拆成 2 個小箱寄送時，各箱型涵蓋比例加總可能會略高於 100%。",
+      chartTitle: "倉庫該備幾種紙箱最划算？",
+      chartSub: "對照每年減少的垃圾重量（長條）與歐盟合規率（折線）",
+      chartX: "紙箱種類數（K）",
+      chartWaste: "每年減廢（kg）",
+      chartEu: "歐盟合規率（%）",
+      ghgTitle: "減碳成效來源拆解（公噸 CO₂e／年）",
+      ghgBoard: "少製造瓦楞紙板",
+      ghgPlastic: "少用塑膠氣泡袋",
+      ghgTrucks: "減少貨運卡車趟次",
+      ghgTruckSub: "省下的 53 尺貨櫃體積",
+      nextCta: "下一步：紙箱陷阱體檢與下載刀模",
+      boardWord: "瓦楞紙板",
     },
-    hero: {
-      eyebrow: "上游源頭減廢 · 零後端純瀏覽器 3D 最佳化引擎",
-      title: "終結寄送空氣、13×13×13\" 隱形運費陷阱，以及歐盟 PPWR 違規。",
-      description:
-        "上傳歷史訂單 CSV，或於瀏覽器一鍵重現 10,000 筆真實 Kaggle Olist 電商訂單。BoxSuite 自動反推最該採購的 K 種紙箱組合，源頭砍掉瓦楞紙板與 LDPE 氣泡袋，並輸出紙箱廠 1:1 FEFCO 0201 .DXF 刀模檔。",
-      presetHero: "3 件多品項訂單（違規 → 合規）",
-      presetDiagonal: "15\" 長條腳架（30° 對角斜放）",
-      presetMultiDepth: "扁平訂單（多深度裁切壓低）",
-      playAnimation: "播放逐件裝箱",
-      replayAnimation: "重播裝箱動畫",
-      toggleVoidFill: "LDPE 氣泡袋顯影",
-      toggleXray: "外箱 X 光透視",
-      baselineLabel: "傳統中小電商 3 箱基準組",
-      baselineSub: "過大標準庫存箱 ＋ C 浪紙牆無條件進位懲罰",
-      optimizedLabel: "BoxSuite 最佳化合規紙箱",
-      optimizedSub: "貼合內徑／DIM-Safe 黃金尺寸，100% 通過底面支撐驗證",
-      emptySpace: "空箱率（PPWR）",
-      billedOuter: "承運商進位外徑",
-      dimWeight: "材積重／計費重",
-      boardArea: "FEFCO 0201 展開面積",
-      shippingCost: "預估單箱運費",
-      ppwrPass: "歐盟 PPWR 合規（≤50%）",
-      ppwrFail: "歐盟 PPWR 違規（>50%）",
-      sippExempt: "SIPP 原箱豁免（第 24.5 條）",
-      diagonalBadge: "30° 對角線貼合",
-      multiDepthBadge: "多深度折線裁切",
-      dragHint: "拖曳旋轉視角 · 滾輪縮放 · 左右雙視窗同步聯動",
-      itemsCount: "件商品",
-    },
-    controls: {
-      title: "最佳化參數與敏感度控制台",
-      subtitle: "所有運算皆於瀏覽器端 Web Worker 確定性執行，零後端延遲。",
-      suiteSizeLabel: "目標箱型採購數（K 種 SKU）",
-      suiteSizeHint: "權衡倉庫棧板儲位數量與空箱減廢幅度",
-      carrierLabel: "承運商費率規則",
-      boardGradeLabel: "瓦楞紙板規格等級",
-      bufferLabel: "易碎品緩衝間距（敏感度測試）",
-      bufferHint: "於每件商品四周增加安全防撞緩衝餘裕",
-      dimSafeLabel: "DIM-Safe 防進位內縮",
-      dimSafeHint: "預扣 C 浪紙牆與公差，確保雷射量測不跳級",
-      diagonalLabel: "長條物 2D 對角線旋轉（長寬比 > 3）",
-      multiDepthLabel: "多深度預壓折線箱（Multi-Depth）",
-      multiSplitLabel: "成本感知多箱拆單",
-      sippLabel: "SIPP 原箱直寄（免外箱）",
-      mailerLabel: "輕量柔軟品袋裝路由",
-      mailerDisabled: "僅使用瓦楞紙箱",
-      mailerPaper: "100% 家庭可回收無塑紙袋",
-      mailerPoly: "輕量化 LDPE 塑膠郵寄袋",
-      annualVolumeLabel: "商家年度出貨規模推估",
-      perSideUnit: "cm／每側",
-      board32: "32-ECT 單瓦楞（C 浪）",
-      board44: "44-ECT 重載單瓦楞（C 浪）",
-      board48: "48-ECT 雙瓦楞（BC 浪）",
-      uploadCsvTitle: "上傳自訂訂單 CSV",
-      uploadCsvHint: "自動辨識公制（cm/g）或英制（in/lb）欄位",
-      uploadCsvBtn: "匯入 CSV",
-      resetOlistBtn: "切回 Olist 資料",
-      datasetMixed10k: "Olist 10K 混合集",
-      datasetMulti3k: "Olist 3K 多品項集",
-      customCsvActive: "已載入自訂 CSV",
-      optimizing: "Web Worker 正在求解 K 箱帕累托最佳組合…",
-      ordersUnit: "單／年",
-      boxesUnit: "種箱型",
-    },
-    kpis: {
-      ppwrRate: "歐盟 PPWR 第 24 條合規率",
-      ppwrSub: "符合 ≤50% 空箱率上限之訂單佔比",
-      physicalWaste: "年度消除實體包裝廢棄物",
-      physicalWasteSub: "瓦楞紙板減量 ＋ LDPE 氣泡緩衝膜減量",
-      ghgAvoided: "年度避免溫室氣體排放",
-      ghgAvoidedSub: "依 US EPA WARM v16 與 Scope 3 貨運核算",
-      costSaved: "年度節省運費與包材成本",
-      costSavedSub: "含 2026/12/21 UPS／USPS 材積新規",
-      baselinePrefix: "傳統基準",
-      conservativeBound: "保守合約折數下限",
-      boardUnitLabel: "瓦楞紙板",
-    },
-    trap: {
-      eyebrow: "免上傳互動體檢 · 1:1 工業級 CAD 刀模",
-      title: "為什麼標準 12×12×12\" 紙箱在 2026 年其實是 13×13×13\" 的運費與廢紙陷阱？",
-      description:
-        "紙箱目錄標示的都是「內徑（ID）」，但 UPS、FedEx 與 USPS 輸送帶雷射掃描計費的是「無條件進位後的外徑（OD）」。單瓦楞 C 浪紙牆會讓長寬各增 +0.375\"、高度增 +0.625\"，導致所有整數吋紙箱三邊全面跳升 1 吋。",
-      presetUspsTrap: '12×12×12"（USPS 陷阱）',
-      presetSmbStock: '12×10×8"（常見中箱）',
-      presetUlineCube: '16×16×16"（大型方箱）',
-      presetUpsAhs: '21×21×23"（UPS AHS 懸崖）',
-      roundUpTrapBadge: "進位加價陷阱",
-      boardSavedBadge: "省紙板",
-      lengthIn: "標稱長度（吋）",
-      widthIn: "標稱寬度（吋）",
-      heightIn: "標稱高度（吋）",
-      actualWeightLb: "包裹實重（磅）",
-      standardBoxTitle: "市售標準整數箱（ID）",
-      dimSafeBoxTitle: "BoxSuite DIM-Safe 黃金內徑",
-      insideDims: "紙箱內徑（ID）",
-      realOuterDims: "真實 C 浪外徑（含公差）",
-      carrierBilledDims: "承運商雷射進位計費外徑",
-      billedVolume: "計費立方體積",
-      billableWeight: "最終計費重量",
-      fefcoBlankArea: "FEFCO 0201 紙板展開面積",
-      mckeeBct: "McKee 安全堆疊承重",
+    step3: {
+      title: "檢查紙箱有沒有多繳冤枉錢，直接下載 1:1 工廠刀模。",
+      subtitle:
+        "紙箱目錄寫的是「內徑」，但 UPS、FedEx、USPS 掃描的是「外徑」且有小數就無條件進位。紙牆多出 0.375 吋，就讓 12×12×12 吋箱被當成 13×13×13 吋收費。",
+      length: "紙箱長度（吋）",
+      width: "紙箱寬度（吋）",
+      height: "紙箱高度（吋）",
+      weight: "包裹重量（磅）",
+      presetUsps: '12×12×12"（USPS 陷阱）',
+      presetSmb: '12×10×8"（常見中箱）',
+      presetCube: '16×16×16"（大型方箱）',
+      presetUpsCliff: '21×21×23"（UPS 50 磅重罰）',
+      oldBoxTitle: "市售整數公版箱",
+      oldBoxBadge: "無條件進位加價",
+      smartBoxTitle: "BoxSuite 微縮黃金尺寸",
+      smartBoxBadge: "省紙板",
+      innerSize: "紙箱內徑",
+      realOuter: "加上紙牆後的真實外徑",
+      carrierBilled: "物流商實際計費尺寸",
+      billedVol: "計費體積",
+      billedWt: "最終計費重量",
+      cardboardArea: "需要裁切的紙板面積",
       estShipping: "預估單箱運費",
-      uspsTrapAlert: "突破 USPS 1,728 in³ 門檻，喪失實重計費資格！",
-      upsAhsAlert: "觸發 10,368 in³ AHS 懸崖 ＋ 50 磅最低計費重懲罰！",
-      dimSafeWin: "精準卡死整數雷射上限，徹底消除無條件進位空氣稅。",
-      dielineTitle: "即時 1:1 FEFCO 0201 結構刀模展開圖",
-      dielineSub: "純瀏覽器輸出含獨立 CUT（實線切割）與 CREASE（虛線壓痕）圖層之 ASCII .dxf，明天即可寄給紙箱廠打樣。",
-      cutLayer: "CUT 切割層（實線）",
-      creaseLayer: "CREASE 壓痕層（虛線）",
-      downloadDxf: "下載 1:1 工廠 .DXF 刀模檔",
-      downloadDxfHint: "AutoCAD R12（AC1009）· 精確英吋座標",
+      uspsWarning: "超過 USPS 1,728 in³ 門檻，從實重計費跳成昂貴材積重！",
+      upsWarning: "觸發大型件附加費 ＋ 12/21 UPS 50 磅最低計費重！",
+      smartWin: "剛好壓在雷射進位線以下，一毛冤枉錢都不用多繳。",
+      blueprintTitle: "1:1 紙箱平面展開刀模圖（FEFCO 0201）",
+      blueprintSub:
+        "下載 .DXF 後可直接寄給紙箱廠開模。紅實線＝裁切線，綠虛線＝壓痕折線。",
+      cutLine: "裁切線（實線）",
+      foldLine: "壓痕折線（虛線）",
+      stackLimit: "倉庫安全堆疊承重",
+      downloadDxf: "下載 1:1 工廠用 .DXF 刀模檔",
+      exportsTitle: "合規報告與倉庫打包指引",
+      exportsSub: "可匯出歐盟 PPWR 稽核檔，或列印給倉庫打包人員參考。",
+      exportPassport: "下載歐盟 PPWR 合規報告（.JSON）",
+      exportGuide: "列印倉庫打包指引卡（.PDF）",
+      backToStep2: "回到第 2 步",
     },
-    benchmark: {
-      eyebrow: "公開真實大數據可重現基準 · KAGGLE OLIST",
-      title: "帕累托最佳化曲線與可稽核紙箱採購清單",
-      description:
-        "以真實電商訂單進行確定性回放，客觀對照傳統 3 箱中小賣家基準組與 BoxSuite 模擬退火最佳 K 箱套件。",
-      paretoTitle: "帕累托權衡曲線：箱型數量（K）vs. 年度減廢量與 PPWR 合規率",
-      paretoSub: "每個節點皆為獨立求解之最佳 K 箱組合",
-      paretoXAxis: "紙箱 SKU 數量（K）",
-      paretoWasteAxis: "年度減少實體廢棄物（kg）",
-      paretoPpwrAxis: "PPWR 合規率（%）",
-      recommendedSuiteTitle: "最佳化 K 箱採購規格表",
-      recommendedSuiteSub: "可直接向包材商採購或下載 .DXF 送紙箱廠客製打樣",
-      colBoxId: "箱型代號",
-      colInnerDims: "內徑 ID（吋）",
-      colOuterBilled: "進位計費 OD（吋）",
-      colUsage: "訂單覆蓋率",
-      colBlankArea: "紙板展開面積",
-      colDxf: "刀模",
-      downloadDxfShort: "下載 .DXF",
-      ghgBreakdownTitle: "年度溫室氣體減排來源拆解（MTCO₂e／年）",
-      corrugatedSource: "瓦楞紙板源頭減量（US EPA WARM v16）",
-      ldpeSource: "LDPE 氣泡緩衝膜減量（US EPA WARM v16）",
-      freightScope3: "減少貨運拖車趟次（EPA Scope 3）",
-      trailerCubeLabel: "53 尺貨運拖車裝載體積",
-      splitFootnote:
-        "＊當「成本感知多箱拆單」將超大訂單拆為 2 只小箱時，各箱型訂單覆蓋率加總可能略高於 100%。",
-      exportPassportJson: "匯出歐盟 PPWR 合規護照（.JSON）",
-      exportPackingSlip: "列印倉庫 3D 打包指引卡（.PDF）",
-      zeroBoxSummary: "引擎最佳化分流統計",
-      sippOrders: "SIPP 原箱直寄",
-      mailerOrders: "無塑／輕量郵寄袋",
-      splitOrders: "成本感知拆單",
-      diagonalOrders: "對角線旋轉貼合",
-      multiDepthOrders: "多深度裁切壓低",
-      ahsAvoided: "閃避 AHS 重罰單數",
-    },
-    methodology: {
-      eyebrow: "可稽核計算軌跡 · 公開公式與邊界揭露",
-      title: "透明方法學、官方環境係數與模型邊界聲明",
-      description:
-        "BoxSuite 所有指標皆由公開物理公式、美國 EPA WARM v16 環境因子與歐盟 Regulation (EU) 2025/40 第 24 條確定性計算產出。",
-      formulasTitle: "核心物理與法規計算公式",
-      datasetAuditTitle: "Kaggle Olist 資料集清洗稽核紀錄",
-      ppwrTimelineTitle: "歐盟 PPWR（Regulation (EU) 2025/40）強制時程",
-      limitationsTitle: "誠實邊界限制揭露與真實商家驗證協議",
-      limitation1Title: "1. 公開 Olist 資料集未標註易碎品屬性",
-      limitation1Body:
-        "Kaggle Olist 公開資料包含商品真實長寬高與克重，但未標記玻璃或陶瓷等易碎品需求。評審可於上方控制台拖動「易碎品緩衝間距（0–2 cm）」滑桿，即時檢視嚴格防撞條件下的敏感度區間。",
-      limitation2Title: "2. 承運商合約折數與費率區間差異",
-      limitation2Body:
-        "真實運費節省會依各商家與 UPS／FedEx／USPS 簽訂的合約折數與配送區域而異。系統同時揭露標準商業費率與保守 65% 下限區間，避免高估現金效益。",
-      pilotTitle: "30 天真實商家落地前後對照驗證（Pilot Protocol）",
+    method: {
+      title: "所有數字是怎麼算出來的？",
+      subtitle:
+        "絕不使用 AI 亂猜。每一項數據皆來自公開物流計費規則、紙箱物理幾何公式、美國 EPA WARM v16 係數，以及真實 Kaggle Olist 訂單。",
+      formulasTitle: "核心物理與法規公式",
+      datasetTitle: "Kaggle Olist 真實訂單清洗紀錄",
+      timelineTitle: "2026–2030 關鍵法規與漲價時間表",
+      limitsTitle: "誠實揭露模型限制與落地驗證方式",
+      limit1Title: "1. 公開訂單資料沒有標記易碎品",
+      limit1Body:
+        "Kaggle Olist 資料包含真實商品尺寸與重量，但沒有易碎標籤。你可以在第 2 步展開「進階包裝設定」，拉動「易碎品安全緩衝厚度（0–2 cm）」檢查防撞區間。",
+      limit2Title: "2. 實際運費折扣會因店家合約不同",
+      limit2Body:
+        "各家店與物流商簽的折扣不同，因此系統會同時顯示標準商業試算與保守 65% 折扣下限，避免過度樂觀。",
+      pilotTitle: "真實店家 30 天實測驗證方式",
       pilotBody:
-        "導入實務上，商家可針對採用前後各 30 天之三份客觀帳單進行核對：承運商材積重運單帳單、每千單瓦楞紙箱採購噸數、以及每千單氣泡緩衝捲材消耗量。",
-      rawProducts: "原始 Olist 商品數",
+        "實際導入時，只需比對換箱前後各 30 天的三張帳單：物流材積重運費帳單、每千單紙箱進貨噸數、以及每千單氣泡袋捲數消耗量。",
+      sourcesTitle: "官方資料來源與學術引用",
+      rawProducts: "原始商品總數",
       validProducts: "清洗後有效商品數",
-      rawRows: "原始訂單明細列數",
+      rawRows: "原始訂單明細筆數",
       validOrders: "有效獨立訂單總數",
-      multiItemOrders: "多品項（2+ 件）訂單數",
-      citationsTitle: "一級法規、學術論文與產業標竿來源",
-    },
-    footer: {
-      tagline: "BoxSuite（AirZero）— 面向中小電商的開源 3D 裝箱套件與源頭減廢引擎。",
-      builtFor: "專為 Arbiter Hacks V1 — Theme Track（Rethinking Waste）打造",
-      zeroBackend: "100% 純瀏覽器運算 · 零後端依賴 · Web Worker 確定性求解",
+      multiOrders: "多件商品訂單數（2 件以上）",
     },
   },
 };

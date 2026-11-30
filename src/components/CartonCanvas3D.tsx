@@ -2,7 +2,7 @@
 
 import React, { useMemo, useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { OrbitControls, Edges } from "@react-three/drei";
+import { OrbitControls, Edges, Grid } from "@react-three/drei";
 import * as THREE from "three";
 import { PackedCarton, PlacedItem } from "@/engine/types";
 
@@ -15,12 +15,12 @@ interface CartonCanvas3DProps {
 }
 
 const ITEM_PALETTE = [
-  "#0F766E", // Compliance Emerald
-  "#2563EB", // Technical Blueprint Blue
-  "#D97706", // Industrial Amber
-  "#475569", // Slate Steel
-  "#0D9488", // Teal
-  "#64748B", // Cool Graphite
+  "#F97316", // Safety Orange
+  "#38BDF8", // Blueprint Cyan
+  "#A3E635", // Industrial Lime
+  "#EAB308", // Caution Amber
+  "#FB7185", // Coral
+  "#94A3B8", // Brushed Steel
 ];
 
 function AnimatedItemMesh({
@@ -47,7 +47,6 @@ function AnimatedItemMesh({
     startTimeRef.current = null;
   }
 
-  // Box coordinate mapping: engine (x=L, y=W, z=H up) -> Three.js (x=L, y=H up, z=W)
   const targetX = item.x + item.dx / 2 - boxL / 2;
   const targetY = item.z + item.dz / 2;
   const targetZ = item.y + item.dy / 2 - boxW / 2;
@@ -64,16 +63,15 @@ function AnimatedItemMesh({
       startTimeRef.current = clock.getElapsedTime();
     }
     const elapsed = clock.getElapsedTime() - startTimeRef.current;
-    const delay = index * 0.22;
-    const duration = 0.55;
+    const delay = index * 0.2;
+    const duration = 0.5;
     const rawT = Math.max(0, Math.min(1, (elapsed - delay) / duration));
-    // Smooth ease-out cubic
     const ease = 1 - Math.pow(1 - rawT, 3);
     const dropOffset = (1 - ease) * (boxH * 0.9 + 3);
 
     groupRef.current.position.set(targetX, targetY + dropOffset, targetZ);
     groupRef.current.rotation.set(0, rotY * ease, 0);
-    groupRef.current.scale.setScalar(0.85 + 0.15 * ease);
+    groupRef.current.scale.setScalar(0.86 + 0.14 * ease);
   });
 
   const color = ITEM_PALETTE[index % ITEM_PALETTE.length];
@@ -90,10 +88,10 @@ function AnimatedItemMesh({
         />
         <meshStandardMaterial
           color={color}
-          roughness={0.42}
-          metalness={0.08}
+          roughness={0.35}
+          metalness={0.12}
         />
-        <Edges color="#18181B" threshold={15} />
+        <Edges color="#0E1013" threshold={15} />
       </mesh>
     </group>
   );
@@ -114,9 +112,12 @@ function VoidFillPillows({
 }) {
   const pillows = useMemo(() => {
     if (emptyRatio < 0.15) return [];
-    const list: Array<{ pos: [number, number, number]; scale: [number, number, number] }> = [];
+    const list: Array<{
+      pos: [number, number, number];
+      scale: [number, number, number];
+    }> = [];
     const headspace = Math.max(0, boxH - maxItemZ);
-    if (headspace > 0.8) {
+    if (headspace > 0.7) {
       const cols = Math.min(3, Math.max(1, Math.floor(boxL / 4)));
       const rows = Math.min(2, Math.max(1, Math.floor(boxW / 4.5)));
       const cellL = (boxL - 0.8) / cols;
@@ -143,11 +144,11 @@ function VoidFillPillows({
         <mesh key={idx} position={p.pos} scale={p.scale}>
           <sphereGeometry args={[1, 16, 12]} />
           <meshPhysicalMaterial
-            color="#93C5FD"
+            color="#60A5FA"
             transparent
-            opacity={0.38}
-            roughness={0.18}
-            transmission={0.2}
+            opacity={0.34}
+            roughness={0.12}
+            metalness={0.05}
           />
         </mesh>
       ))}
@@ -164,99 +165,104 @@ function CartonScene({
 }: CartonCanvas3DProps) {
   const { l, w, h } = carton.effectiveInnerDims;
   const origH = carton.boxSpec.innerDims.h;
-  const scale = 10 / Math.max(l, w, origH, 12);
+  const scale = 9.5 / Math.max(l, w, origH, 12);
 
-  const accentHex = variant === "baseline" ? "#B91C1C" : "#0F766E";
+  const edgeHex = variant === "baseline" ? "#EF4444" : "#10B981";
   const maxItemZ = carton.placements.reduce(
     (m, p) => Math.max(m, p.z + p.dz),
     0
   );
 
   return (
-    <group scale={[scale, scale, scale]} position={[0, -(h * scale) / 2, 0]}>
-      {/* Floor Grid Plane */}
-      <mesh
-        rotation={[-Math.PI / 2, 0, 0]}
-        position={[0, -0.04, 0]}
-        receiveShadow
-      >
-        <planeGeometry args={[l + 8, w + 8]} />
-        <meshStandardMaterial color="#EFEFE9" roughness={0.95} />
-      </mesh>
+    <group position={[0, -(h * scale) / 2, 0]}>
+      <Grid
+        position={[0, -0.05, 0]}
+        args={[26, 26]}
+        cellSize={1.2}
+        cellThickness={0.5}
+        cellColor="#232833"
+        sectionSize={4.8}
+        sectionThickness={0.9}
+        sectionColor="#333A48"
+        fadeDistance={24}
+        fadeStrength={1.2}
+      />
 
-      {/* Corrugated Outer Carton Shell */}
-      <mesh position={[0, h / 2, 0]}>
-        <boxGeometry args={[l, h, w]} />
-        <meshStandardMaterial
-          color="#C29B6F"
-          transparent
-          opacity={xrayMode ? 0.16 : 0.42}
-          roughness={0.85}
-          depthWrite={false}
-          side={THREE.DoubleSide}
-        />
-        <Edges color={accentHex} threshold={15} />
-      </mesh>
-
-      {/* Carton Floor Base */}
-      <mesh position={[0, 0.02, 0]}>
-        <boxGeometry args={[l, 0.06, w]} />
-        <meshStandardMaterial color="#B58D60" roughness={0.9} />
-      </mesh>
-
-      {/* Multi-Depth Cut-Down Ghost Height Outline */}
-      {carton.wasCutDown && origH > h + 0.1 && (
-        <mesh position={[0, h + (origH - h) / 2, 0]}>
-          <boxGeometry args={[l, origH - h, w]} />
+      <group scale={[scale, scale, scale]}>
+        {/* Corrugated Carton Shell */}
+        <mesh position={[0, h / 2, 0]}>
+          <boxGeometry args={[l, h, w]} />
           <meshStandardMaterial
-            color="#0F766E"
+            color="#D4A373"
             transparent
-            opacity={0.05}
+            opacity={xrayMode ? 0.16 : 0.45}
+            roughness={0.82}
             depthWrite={false}
+            side={THREE.DoubleSide}
           />
-          <Edges color="#71717A" threshold={15} />
+          <Edges color={edgeHex} threshold={15} />
         </mesh>
-      )}
 
-      {/* Packed Items */}
-      {carton.placements.map((item, idx) => (
-        <AnimatedItemMesh
-          key={`${item.sku}-${idx}`}
-          item={item}
-          index={idx}
-          boxL={l}
-          boxW={w}
-          boxH={h}
-          animSeed={animSeed}
-        />
-      ))}
+        {/* Carton Floor */}
+        <mesh position={[0, 0.02, 0]}>
+          <boxGeometry args={[l, 0.08, w]} />
+          <meshStandardMaterial color="#B5835A" roughness={0.88} />
+        </mesh>
 
-      {/* Translucent LDPE Air-Pillow Void Fill Layer */}
-      {showVoidFill && (
-        <VoidFillPillows
-          boxL={l}
-          boxW={w}
-          boxH={h}
-          maxItemZ={maxItemZ}
-          emptyRatio={carton.voidFill.emptySpaceRatio}
-        />
-      )}
+        {/* Multi-Depth Cut-Down Ghost Top */}
+        {carton.wasCutDown && origH > h + 0.1 && (
+          <mesh position={[0, h + (origH - h) / 2, 0]}>
+            <boxGeometry args={[l, origH - h, w]} />
+            <meshStandardMaterial
+              color="#10B981"
+              transparent
+              opacity={0.05}
+              depthWrite={false}
+            />
+            <Edges color="#6B7280" threshold={15} />
+          </mesh>
+        )}
+
+        {/* Packed Products */}
+        {carton.placements.map((item, idx) => (
+          <AnimatedItemMesh
+            key={`${item.sku}-${idx}`}
+            item={item}
+            index={idx}
+            boxL={l}
+            boxW={w}
+            boxH={h}
+            animSeed={animSeed}
+          />
+        ))}
+
+        {/* LDPE Air-Pillow Void Fill */}
+        {showVoidFill && (
+          <VoidFillPillows
+            boxL={l}
+            boxW={w}
+            boxH={h}
+            maxItemZ={maxItemZ}
+            emptyRatio={carton.voidFill.emptySpaceRatio}
+          />
+        )}
+      </group>
     </group>
   );
 }
 
 export function CartonCanvas3D(props: CartonCanvas3DProps) {
   return (
-    <div className="h-[300px] w-full bg-blueprint sm:h-[340px]">
+    <div className="h-[310px] w-full bg-obsidian sm:h-[360px]">
       <Canvas
-        camera={{ position: [12.5, 9.5, 13.5], fov: 36 }}
+        camera={{ position: [12, 9, 13], fov: 36 }}
         dpr={[1, 2]}
         gl={{ antialias: true, alpha: false }}
       >
-        <color attach="background" args={["#EFEFE9"]} />
-        <ambientLight intensity={0.78} />
-        <directionalLight position={[12, 18, 10]} intensity={0.85} />
-        <directionalLight position={[-10, 8, -10]} intensity={0.35} />
+        <color attach="background" args={["#0E1013"]} />
+        <ambientLight intensity={0.65} />
+        <directionalLight position={[12, 18, 10]} intensity={1.1} />
+        <directionalLight position={[-10, 8, -10]} intensity={0.45} color="#93C5FD" />
         <CartonScene {...props} />
         <OrbitControls
           enablePan={false}
