@@ -484,73 +484,120 @@ function CogStressOverlay({
   cog,
   l,
   w,
+  h,
+  dropSim,
+  dropElapsedRef,
+  dropActiveRef,
   isZh,
 }: {
   cog: CenterOfGravityReport;
   l: number;
   w: number;
+  h: number;
+  dropSim: DropTestResult;
+  dropElapsedRef: React.MutableRefObject<number>;
+  dropActiveRef: React.MutableRefObject<boolean>;
   isZh: boolean;
 }) {
   const accent = cog.tippingRisk ? "#E11D48" : "#059669";
   const ringR = Math.min(l, w) * 0.24;
 
+  const sphereRef = useRef<THREE.Mesh>(null);
+  const plumbRef = useRef<THREE.Mesh>(null);
+  const floorDotRef = useRef<THREE.Mesh>(null);
+
+  useFrame(() => {
+    let cx = cog.cogOffsetXIn;
+    let cy = cog.cogOffsetYIn;
+    let cz = cog.cogHeightZIn;
+
+    if (dropActiveRef.current && dropSim.frames.length > 0) {
+      const fIdx = Math.min(
+        dropSim.frames.length - 1,
+        Math.floor(dropElapsedRef.current / 0.02)
+      );
+      const fr = dropSim.frames[fIdx];
+      if (fr) {
+        cx = fr.cogX;
+        cy = fr.cogY;
+        cz = fr.cogZ;
+      }
+    }
+
+    if (sphereRef.current) {
+      sphereRef.current.position.set(cx, cz, cy);
+    }
+    if (plumbRef.current) {
+      const len = Math.max(0.1, cz - 0.14);
+      plumbRef.current.position.set(cx, 0.14 + len / 2, cy);
+      plumbRef.current.scale.set(1, len, 1);
+    }
+    if (floorDotRef.current) {
+      floorDotRef.current.position.set(cx, 0.17, cy);
+    }
+  });
+
   return (
     <group>
-      {/* Glowing 3D Center-of-Gravity Sphere */}
-      <mesh position={[cog.cogOffsetXIn, cog.cogHeightZIn, cog.cogOffsetYIn]} renderOrder={12}>
-        <sphereGeometry args={[0.55, 20, 20]} />
+      {/* Glowing Live 3D Center-of-Gravity Sphere (moves dynamically during Drop Test!) */}
+      <mesh
+        ref={sphereRef}
+        position={[cog.cogOffsetXIn, cog.cogHeightZIn, cog.cogOffsetYIn]}
+        renderOrder={12}
+      >
+        <sphereGeometry args={[0.62, 20, 20]} />
         <meshStandardMaterial
           color={accent}
           emissive={accent}
-          emissiveIntensity={0.65}
+          emissiveIntensity={0.7}
           roughness={0.2}
         />
       </mesh>
 
-      {/* Plumb-Line from CoG straight down to carton floor */}
-      <Line
-        points={[
-          [cog.cogOffsetXIn, cog.cogHeightZIn, cog.cogOffsetYIn],
-          [cog.cogOffsetXIn, 0.14, cog.cogOffsetYIn],
-        ]}
-        color={accent}
-        lineWidth={2}
-        dashed
-        dashSize={0.35}
-        gapSize={0.2}
-      />
-
-      {/* Radial offset vector from geometric center to CoG footprint */}
-      <Line
-        points={[
-          [0, 0.16, 0],
-          [cog.cogOffsetXIn, 0.16, cog.cogOffsetYIn],
-        ]}
-        color={accent}
-        lineWidth={2}
-      />
-
-      {/* Floor Balance Target Ring centered at (0,0) */}
-      <mesh position={[0, 0.15, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={11}>
-        <ringGeometry args={[ringR * 0.85, ringR, 36]} />
-        <meshBasicMaterial color={accent} transparent opacity={0.55} side={THREE.DoubleSide} />
+      {/* Live Vertical Plumb-Line Cylinder from CoG straight down to carton floor */}
+      <mesh
+        ref={plumbRef}
+        position={[cog.cogOffsetXIn, cog.cogHeightZIn / 2, cog.cogOffsetYIn]}
+        renderOrder={11}
+      >
+        <cylinderGeometry args={[0.07, 0.07, 1, 8]} />
+        <meshBasicMaterial color={accent} transparent opacity={0.85} />
       </mesh>
 
-      {/* Compact CoG + BCT Telemetry Tag */}
+      {/* Live Floor Projection Dot */}
+      <mesh
+        ref={floorDotRef}
+        position={[cog.cogOffsetXIn, 0.17, cog.cogOffsetYIn]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        renderOrder={12}
+      >
+        <circleGeometry args={[0.38, 20]} />
+        <meshBasicMaterial color={accent} side={THREE.DoubleSide} />
+      </mesh>
+
+      {/* Floor Balance Target Ring centered at geometric center (0,0) */}
+      <mesh position={[0, 0.15, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={11}>
+        <ringGeometry args={[ringR * 0.82, ringR, 36]} />
+        <meshBasicMaterial color={accent} transparent opacity={0.6} side={THREE.DoubleSide} />
+      </mesh>
+
+      {/* Unmistakable CoG + BCT Telemetry Pill cleanly above carton top */}
       <Html
-        position={[cog.cogOffsetXIn, cog.cogHeightZIn + 1.15, cog.cogOffsetYIn]}
+        position={[0, h + 1.35, 0]}
         center
         zIndexRange={[10, 0]}
         style={{ pointerEvents: "none" }}
       >
         <div
-          className={`whitespace-nowrap rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-bold shadow-xs ${
+          className={`whitespace-nowrap rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold shadow-sm ${
             cog.tippingRisk
               ? "border-coral-border bg-coral-soft/95 text-coral"
               : "border-sage-border bg-sage-soft/95 text-sage"
           }`}
         >
-          {isZh ? "重心偏心" : "CoG Δ"} {cog.eccentricityPct.toFixed(0)}% · BCT {cog.bctSafetyRatio}×
+          {isZh
+            ? `${cog.tippingRisk ? "重心偏移" : "重心穩定"} ${cog.eccentricityPct.toFixed(0)}% · 抗壓 ${cog.bctSafetyRatio}×`
+            : `CoG ${cog.tippingRisk ? "OFF-CENTER" : "BALANCED"} ${cog.eccentricityPct.toFixed(0)}% · BCT ${cog.bctSafetyRatio}×`}
         </div>
       </Html>
     </group>
@@ -757,7 +804,18 @@ function SingleCartonAssembly({
         )}
 
         {/* 3D Center-of-Gravity & McKee Crush Stress Overlay */}
-        {showCogStress && <CogStressOverlay cog={cog} l={l} w={w} isZh={isZh} />}
+        {showCogStress && (
+          <CogStressOverlay
+            cog={cog}
+            l={l}
+            w={w}
+            h={h}
+            dropSim={dropSim}
+            dropElapsedRef={dropElapsedRef}
+            dropActiveRef={dropActiveRef}
+            isZh={isZh}
+          />
+        )}
 
         {/* Floating Floor Callout Pill */}
         <Html

@@ -1081,20 +1081,39 @@ export default function BoxSuiteStudioPage() {
                     </div>
 
                     <div>
-                      <label className="mb-1.5 block text-xs font-medium text-slate">
+                      <div className="mb-1.5 text-xs font-medium text-slate">
                         {t.step2.carrierLabel}
-                      </label>
-                      <select
-                        value={carrier}
-                        onChange={(e) =>
-                          setCarrier(e.target.value as CarrierName)
-                        }
-                        className="min-h-[40px] w-full rounded-xl border border-hairline bg-stone px-3 font-mono text-xs text-ink focus:border-cobalt focus:outline-none"
-                      >
-                        <option value="UPS">UPS Ground</option>
-                        <option value="FedEx">FedEx Ground</option>
-                        <option value="USPS">USPS Ground Advantage</option>
-                      </select>
+                      </div>
+                      <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-hairline bg-stone p-1">
+                        {(
+                          [
+                            { id: "UPS", label: "UPS", sub: "Ground" },
+                            { id: "FedEx", label: "FedEx", sub: "Ground" },
+                            { id: "USPS", label: "USPS", sub: "Adv." },
+                          ] as const
+                        ).map((c) => {
+                          const active = carrier === c.id;
+                          return (
+                            <button
+                              key={c.id}
+                              type="button"
+                              onClick={() => setCarrier(c.id)}
+                              className={`flex min-h-[38px] flex-col items-center justify-center rounded-lg px-2 py-1 text-center transition-all ${
+                                active
+                                  ? "bg-sheet font-semibold text-cobalt shadow-xs ring-1 ring-cobalt-border"
+                                  : "text-slate hover:text-ink"
+                              }`}
+                            >
+                              <span className="font-mono text-xs leading-tight">
+                                {c.label}
+                              </span>
+                              <span className="text-[10px] leading-tight text-steel">
+                                {c.sub}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
 
                     <div>
@@ -1198,48 +1217,63 @@ export default function BoxSuiteStudioPage() {
 
                         <div className="grid grid-cols-1 gap-3">
                           <div>
-                            <label className="mb-1 block text-xs font-medium text-slate">
+                            <div className="mb-1.5 text-xs font-medium text-slate">
                               {t.step2.boardGradeLabel}
-                            </label>
-                            <select
-                              value={boardGrade}
-                              onChange={(e) =>
-                                setBoardGrade(e.target.value as BoardGrade)
-                              }
-                              className="min-h-[38px] w-full rounded-xl border border-hairline bg-stone px-3 text-xs text-ink"
-                            >
-                              <option value="32-ECT-C">
-                                {t.step2.board32}
-                              </option>
-                              <option value="44-ECT-C">
-                                {t.step2.board44}
-                              </option>
-                              <option value="48-ECT-BC">
-                                {t.step2.board48}
-                              </option>
-                            </select>
+                            </div>
+                            <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-hairline bg-stone p-1">
+                              {(
+                                [
+                                  { id: "32-ECT-C", label: "32-ECT", sub: isZh ? "標準" : "Std" },
+                                  { id: "44-ECT-C", label: "44-ECT", sub: isZh ? "加厚" : "Heavy" },
+                                  { id: "48-ECT-BC", label: "48-BC", sub: isZh ? "雙瓦楞" : "Double" },
+                                ] as const
+                              ).map((g) => (
+                                <button
+                                  key={g.id}
+                                  type="button"
+                                  onClick={() => setBoardGrade(g.id)}
+                                  className={`flex min-h-[36px] flex-col items-center justify-center rounded-lg px-1.5 py-1 transition-all ${
+                                    boardGrade === g.id
+                                      ? "bg-sheet font-semibold text-cobalt shadow-xs ring-1 ring-cobalt-border"
+                                      : "text-slate hover:text-ink"
+                                  }`}
+                                >
+                                  <span className="font-mono text-[11px] leading-tight">
+                                    {g.label}
+                                  </span>
+                                  <span className="text-[9px] leading-tight text-steel">
+                                    {g.sub}
+                                  </span>
+                                </button>
+                              ))}
+                            </div>
                           </div>
                           <div>
-                            <label className="mb-1 block text-xs font-medium text-slate">
+                            <div className="mb-1.5 text-xs font-medium text-slate">
                               {t.step2.mailerLabel}
-                            </label>
-                            <select
-                              value={mailerPolicy}
-                              onChange={(e) =>
-                                setMailerPolicy(e.target.value as MailerPolicy)
-                              }
-                              className="min-h-[38px] w-full rounded-xl border border-hairline bg-stone px-3 text-xs text-ink"
-                            >
-                              <option value="curbside-paper">
-                                {t.step2.mailerPaper}
-                              </option>
-                              <option value="lightweight-poly">
-                                {t.step2.mailerPoly}
-                              </option>
-                              <option value="disabled">
-                                {t.step2.mailerDisabled}
-                              </option>
-                            </select>
+                            </div>
+                            <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-hairline bg-stone p-1">
+                              {(
+                                [
+                                  { id: "curbside-paper", label: isZh ? "無塑紙袋" : "Paper" },
+                                  { id: "lightweight-poly", label: isZh ? "輕量塑袋" : "Poly" },
+                                  { id: "disabled", label: isZh ? "全用紙箱" : "Box Only" },
+                                ] as const
+                              ).map((m) => (
+                                <button
+                                  key={m.id}
+                                  type="button"
+                                  onClick={() => setMailerPolicy(m.id)}
+                                  className={`flex min-h-[34px] items-center justify-center rounded-lg px-2 text-[11px] font-medium transition-all ${
+                                    mailerPolicy === m.id
+                                      ? "bg-sheet font-semibold text-cobalt shadow-xs ring-1 ring-cobalt-border"
+                                      : "text-slate hover:text-ink"
+                                  }`}
+                                >
+                                  {m.label}
+                                </button>
+                              ))}
+                            </div>
                           </div>
                         </div>
 

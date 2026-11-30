@@ -77,6 +77,12 @@ export function SolverArenaCard({
 
   const displayedTrace = arena.convergenceTrace.slice(0, visibleIter);
   const latestPoint = displayedTrace[displayedTrace.length - 1];
+  const greedyComp = arena.competitors[0];
+  const saComp = arena.competitors[2];
+  const savePer1kOrders = Math.max(
+    0,
+    Math.round((greedyComp.avgCostUsd - saComp.avgCostUsd) * 1000)
+  );
 
   return (
     <div className="studio-card overflow-hidden">
@@ -89,24 +95,24 @@ export function SolverArenaCard({
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-sm font-semibold text-ink">
                 {isZh
-                  ? "多演算法即時競速場（NP-Hard 收斂實況）"
-                  : "Live Multi-Algorithm Solver Arena (NP-Hard Convergence)"}
+                  ? "為什麼 BoxSuite 算得更省？（三大演算法實測證明）"
+                  : "Live Multi-Algorithm Solver Arena (Proof Our Engine Wins)"}
               </h3>
               <span className="rounded-full border border-sage-border bg-sage-soft px-2 py-0.5 font-mono text-[10px] font-semibold text-sage">
                 {isZh
-                  ? `擊敗 Greedy -${Math.max(0, arena.saVsGreedySavingsPct)}%`
-                  : `Beats Greedy -${Math.max(0, arena.saVsGreedySavingsPct)}%`}
+                  ? `每千單多省 $${savePer1kOrders.toLocaleString()} (-${Math.max(0, arena.saVsGreedySavingsPct)}%)`
+                  : `Saves $${savePer1kOrders.toLocaleString()}/1k orders (-${Math.max(0, arena.saVsGreedySavingsPct)}%)`}
               </span>
               <span className="rounded-full border border-hairline bg-stone px-2 py-0.5 font-mono text-[10px] text-slate">
                 {isZh
-                  ? `${arena.ordersEvaluated} 單即時競速子集`
-                  : `${arena.ordersEvaluated}-order live race slice`}
+                  ? `${arena.ordersEvaluated} 單即時對照（含大型超重附加費）`
+                  : `${arena.ordersEvaluated}-order live race slice (incl. AHS surcharges)`}
               </span>
             </div>
             <p className="mt-0.5 text-xs text-slate">
               {isZh
-                ? `以相同 ${arena.ordersEvaluated} 筆真實 Kaggle Olist 訂單與固定種子 #${arena.seed}，同場比較傳統啟發式、學術 K-Medoids 基線與 BoxSuite 多目標退火引擎。`
-                : `Head-to-head race on ${arena.ordersEvaluated} real Kaggle Olist orders (seed #${arena.seed}): Volume-Quantile Greedy vs. K-Medoids (Singh & Ardjmand 2020) vs. BoxSuite Multi-Objective SA.`}
+                ? `用同一批 ${arena.ordersEvaluated} 筆真實訂單與固定種子 #${arena.seed}，直接實測「傳統經驗選箱」、「2020 學術論文 K-Medoids」與「BoxSuite AI 退火引擎」，證明我們的演算法真的能砍掉更多運費與紙板浪費。`
+                : `Same ${arena.ordersEvaluated} real Kaggle Olist orders (seed #${arena.seed}): Volume-Quantile Greedy vs. K-Medoids (Singh & Ardjmand 2020) vs. BoxSuite Multi-Objective SA — proving real cost & waste gains.`}
             </p>
           </div>
         </div>

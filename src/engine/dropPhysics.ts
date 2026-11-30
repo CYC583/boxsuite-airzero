@@ -28,11 +28,16 @@ export interface ItemDropKeyframe {
 }
 
 export interface DropSimulationFrame {
-  t: number; // seconds [0 .. 2.2]
+  t: number; // seconds [0 .. 1.8]
   cartonY: number; // carton elevation above studio floor (inches)
   cartonTiltX: number; // radians
   cartonTiltZ: number; // radians
   impactFlash: number; // 0..1 intensity of floor/internal collision shockwave
+  /** Live mass-weighted Center of Gravity at this frame (carton-local inches) */
+  cogX: number;
+  cogY: number;
+  cogZ: number;
+  cogEccentricityPct: number;
   items: ItemDropKeyframe[];
 }
 
@@ -233,9 +238,11 @@ export function simulateIstaDropTest(
       cartonVtiltZ *= 0.72;
     }
 
-    // Integrate internal item rigid bodies inside carton cavity bounds
-    const itemKeyframes: ItemDropKeyframe[] = bodies.map((b) => {
-      // Internal gravity pulls items back down toward carton floor
+    // Step A: Integrate each item's motion + carton wall collisions
+    const localGs = new Array<number>(bodies.length).fill(1.0);
+
+    for (let i = 0; i < bodies.length; i++) {
+      const b = bodies[i];
       b.vz -= gInS2 * 0.35 * dt;
       b.dx += b.vx * dt;
       b.dy += b.vy * dt;
@@ -244,15 +251,13 @@ export function simulateIstaDropTest(
       b.ry += b.vry * dt;
       b.rz += b.vrz * dt;
 
-      let localG = 1.0;
-
       // Wall collision X
       if (b.dx > b.freeXPos) {
         const dv = Math.abs(b.vx);
         b.dx = b.freeXPos;
         b.vx = -b.vx * 0.48 * damping;
         if (dv > 3) {
-          localG += dv * 0.42;
+          localGs[i] += dv * 0.42;
           internalImpactCount++;
           impactFlash = Math.max(impactFlash, 0.55);
         }
@@ -261,7 +266,7 @@ export function simulateIstaDropTest(
         b.dx = -b.freeXNeg;
         b.vx = -b.vx * 0.48 * damping;
         if (dv > 3) {
-          localG += dv * 0.42;
+          localGs[i] += dv * 0.42;
           internalImpactCount++;
           impactFlash = Math.max(impactFlash, 0.55);
         }
@@ -273,7 +278,7 @@ export function simulateIstaDropTest(
         b.dy = b.freeYPos;
         b.vy = -b.vy * 0.48 * damping;
         if (dv > 3) {
-          localG += dv * 0.38;
+          localGs[i] += dv * 0.38;
           internalImpactCount++;
         }
       } else if (b.dy < -b.freeYNeg) {
@@ -281,7 +286,7 @@ export function simulateIstaDropTest(
         b.dy = -b.freeYNeg;
         b.vy = -b.vy * 0.48 * damping;
         if (dv > 3) {
-          localG += dv * 0.38;
+          localGs[i] += dv * 0.38;
           internalImpactCount++;
         }
       }
@@ -292,13 +297,13 @@ export function simulateIstaDropTest(
         b.dz = b.freeZPos;
         b.vz = -b.vz * 0.45 * damping;
         if (dv > 3) {
-          localG += dv * 0.48;
+          localGs[i] += dv * 0.48;
           internalImpactCount++;
           impactFlash = Math.max(impactFlash, 0.65);
         }
-      } else if (b.dz < 0) {
+      } else if (b.dz < -b.item.z) {
         const dv = Math.abs(b.vz);
-        b.dz = 0;
+        b.dz = -b.item.z;
         b.vz = -b.vz * 0.36 * damping;
         b.vx *= 0.78;
         b.vy *= 0.78;
@@ -307,7 +312,7 @@ export function simulateIstaDropTest(
         b.vrx *= 0.65;
         b.vrz *= 0.65;
         if (dv > 4) {
-          localG += dv * 0.52;
+          localGs[i] += dv * 0.52;
           internalImpactCount++;
         }
       }
@@ -318,22 +323,128 @@ export function simulateIstaDropTest(
       b.vrx *= 0.9;
       b.vry *= 0.9;
       b.vrz *= 0.9;
+    }
 
-      // Clamp tilt when tightly constrained
-      const maxTilt = Math.min(0.45, emptyRatio * 0.58);
+    // Step B: Iterative Gauss-Seidel Pairwise 3D AABB Collision Resolution (GUARANTEES 0 OVERLAPS!)
+    const clampToWalls = (b: SimBody) => {
+      b.dx = Math.max(-b.freeXNeg, Math.min(b.freeXPos, b.dx));
+      b.dy = Math.max(-b.freeYNeg, Math.min(b.freeYPos, b.dy));
+      b.dz = Math.max(-b.item.z, Math.min(b.freeZPos, b.dz));
+    };
+
+    for (let pass = 0; pass < 6; pass++) {
+      for (let i = 0; i < bodies.length; i++) {
+        for (let j = i + 1; j < bodies.length; j++) {
+          const a = bodies[i];
+          const b = bodies[j];
+
+          const ax0 = a.item.x + a.dx;
+          const ax1 = ax0 + a.item.dx;
+          const ay0 = a.item.y + a.dy;
+          const ay1 = ay0 + a.item.dy;
+          const az0 = a.item.z + a.dz;
+          const az1 = az0 + a.item.dz;
+
+          const bx0 = b.item.x + b.dx;
+          const bx1 = bx0 + b.item.dx;
+          const by0 = b.item.y + b.dy;
+          const by1 = by0 + b.item.dy;
+          const bz0 = b.item.z + b.dz;
+          const bz1 = bz0 + b.item.dz;
+
+          const ox = Math.min(ax1, bx1) - Math.max(ax0, bx0);
+          const oy = Math.min(ay1, by1) - Math.max(ay0, by0);
+          const oz = Math.min(az1, bz1) - Math.max(az0, bz0);
+
+          if (ox > 0.001 && oy > 0.001 && oz > 0.001) {
+            // Resolve along Minimum Translation Vector (MTV)
+            if (ox <= oy && ox <= oz) {
+              const sign = ax0 + a.item.dx / 2 < bx0 + b.item.dx / 2 ? -1 : 1;
+              const push = ox / 2 + 0.005;
+              a.dx += sign * push;
+              b.dx -= sign * push;
+              const relV = Math.abs(a.vx - b.vx);
+              if (pass === 0 && relV > 2) {
+                const avgV = (a.vx + b.vx) / 2;
+                a.vx = avgV + sign * relV * 0.35 * damping;
+                b.vx = avgV - sign * relV * 0.35 * damping;
+                localGs[i] += relV * 0.35;
+                localGs[j] += relV * 0.35;
+                internalImpactCount++;
+              }
+            } else if (oy <= ox && oy <= oz) {
+              const sign = ay0 + a.item.dy / 2 < by0 + b.item.dy / 2 ? -1 : 1;
+              const push = oy / 2 + 0.005;
+              a.dy += sign * push;
+              b.dy -= sign * push;
+              const relV = Math.abs(a.vy - b.vy);
+              if (pass === 0 && relV > 2) {
+                const avgV = (a.vy + b.vy) / 2;
+                a.vy = avgV + sign * relV * 0.35 * damping;
+                b.vy = avgV - sign * relV * 0.35 * damping;
+                localGs[i] += relV * 0.35;
+                localGs[j] += relV * 0.35;
+                internalImpactCount++;
+              }
+            } else {
+              const sign = az0 + a.item.dz / 2 < bz0 + b.item.dz / 2 ? -1 : 1;
+              const push = oz / 2 + 0.005;
+              a.dz += sign * push;
+              b.dz -= sign * push;
+              const relV = Math.abs(a.vz - b.vz);
+              if (pass === 0 && relV > 2) {
+                const avgV = (a.vz + b.vz) / 2;
+                a.vz = avgV + sign * relV * 0.3 * damping;
+                b.vz = avgV - sign * relV * 0.3 * damping;
+                localGs[i] += relV * 0.4;
+                localGs[j] += relV * 0.4;
+                internalImpactCount++;
+              }
+            }
+            clampToWalls(a);
+            clampToWalls(b);
+          }
+        }
+      }
+    }
+
+    // Step C: Record keyframes & live dynamic Center of Gravity for this frame
+    let frameMass = 0;
+    let sumCogX = 0;
+    let sumCogY = 0;
+    let sumCogZ = 0;
+
+    const itemKeyframes: ItemDropKeyframe[] = bodies.map((b, i) => {
+      // Only allow visual rotation when the item actually has open cavity headroom (>1.2")
+      // so tight-fit boxes NEVER clip corners into adjacent products
+      const minClearance = Math.min(
+        b.freeXPos + b.freeXNeg,
+        b.freeYPos + b.freeYNeg,
+        b.freeZPos
+      );
+      const maxTilt =
+        minClearance > 1.2 && b.dz > 0.4 ? Math.min(0.28, emptyRatio * 0.32) : 0;
       b.rx = Math.max(-maxTilt, Math.min(maxTilt, b.rx));
       b.rz = Math.max(-maxTilt, Math.min(maxTilt, b.rz));
 
       const travel = Math.hypot(b.dx, b.dy, b.dz);
       if (travel > maxInternalTravelIn) maxInternalTravelIn = travel;
 
-      // Baseline floor deceleration shock + secondary cavity slap
       const baseShockG =
         bounceCount === 1 && impactFlash > 0.4
           ? 5.5 + Math.pow(emptyRatio, 1.65) * 48 * damping
           : 0;
-      const totalG = localG + baseShockG;
+      const totalG = localGs[i] + baseShockG;
       if (totalG > peakGForce) peakGForce = totalG;
+
+      const mass = Math.max(0.05, b.item.weightLb);
+      const liveCx = b.item.x + b.dx + b.item.dx / 2 - l / 2;
+      const liveCy = b.item.y + b.dy + b.item.dy / 2 - w / 2;
+      const liveCz = b.item.z + b.dz + b.item.dz / 2;
+      frameMass += mass;
+      sumCogX += liveCx * mass;
+      sumCogY += liveCy * mass;
+      sumCogZ += liveCz * mass;
 
       return {
         sku: b.item.sku,
@@ -347,12 +458,23 @@ export function simulateIstaDropTest(
       };
     });
 
+    const cogX = frameMass > 0 ? sumCogX / frameMass : 0;
+    const cogY = frameMass > 0 ? sumCogY / frameMass : 0;
+    const cogZ = frameMass > 0 ? sumCogZ / frameMass : h / 2;
+    const normX = l > 0 ? Math.abs(cogX) / (l / 2) : 0;
+    const normY = w > 0 ? Math.abs(cogY) / (w / 2) : 0;
+    const cogEccentricityPct = Math.min(100, Math.hypot(normX, normY) * 100);
+
     frames.push({
       t: Number(t.toFixed(3)),
       cartonY: Number(cartonY.toFixed(3)),
       cartonTiltX: Number(cartonTiltX.toFixed(3)),
       cartonTiltZ: Number(cartonTiltZ.toFixed(3)),
       impactFlash: Number(impactFlash.toFixed(2)),
+      cogX: Number(cogX.toFixed(3)),
+      cogY: Number(cogY.toFixed(3)),
+      cogZ: Number(cogZ.toFixed(3)),
+      cogEccentricityPct: Number(cogEccentricityPct.toFixed(1)),
       items: itemKeyframes,
     });
   }

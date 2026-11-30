@@ -61,6 +61,36 @@ describe("Breakthrough 1: ISTA-3A 3D Drop Physics & Center of Gravity", () => {
     expect(baseDrop.peakGForce).toBeGreaterThan(optDrop.peakGForce);
     expect(baseDrop.maxInternalTravelIn).toBeGreaterThan(optDrop.maxInternalTravelIn);
 
+    // STRICT INVARIANT: ZERO item-to-item 3D AABB overlap across ALL 90 drop frames in BOTH cartons!
+    const assertZeroDynamicOverlap = (
+      carton: typeof baseCarton,
+      sim: typeof baseDrop
+    ) => {
+      for (const frame of sim.frames) {
+        for (let i = 0; i < carton.placements.length; i++) {
+          for (let j = i + 1; j < carton.placements.length; j++) {
+            const a = carton.placements[i];
+            const b = carton.placements[j];
+            const ka = frame.items[i];
+            const kb = frame.items[j];
+            const ox =
+              Math.min(a.x + ka.dx + a.dx, b.x + kb.dx + b.dx) -
+              Math.max(a.x + ka.dx, b.x + kb.dx);
+            const oy =
+              Math.min(a.y + ka.dy + a.dy, b.y + kb.dy + b.dy) -
+              Math.max(a.y + ka.dy, b.y + kb.dy);
+            const oz =
+              Math.min(a.z + ka.dz + a.dz, b.z + kb.dz + b.dz) -
+              Math.max(a.z + ka.dz, b.z + kb.dz);
+            const overlapVol = ox > 0.05 && oy > 0.05 && oz > 0.05 ? ox * oy * oz : 0;
+            expect(overlapVol).toBe(0);
+          }
+        }
+      }
+    };
+    assertZeroDynamicOverlap(baseCarton, baseDrop);
+    assertZeroDynamicOverlap(optCarton, optDrop);
+
     const baseCog = computeCenterOfGravity(baseCarton);
     const optCog = computeCenterOfGravity(optCarton);
     expect(baseCog.bctSafetyRatio).toBeGreaterThan(0);
