@@ -1,0 +1,202 @@
+import {
+  ImpactDelta,
+  IN3_PER_FT3,
+  OrderPackingResult,
+  SHORT_TON_PER_KG,
+  SuiteMetrics,
+} from "./types";
+
+/**
+ * Official US EPA WARM Version 16 (Dec 2023) & EPA GHG Emission Factors Hub (2025/2026)
+ *
+ * - Corrugated Containers: Recycling (-3.14) vs Landfill (+0.18) -> conservative avoided
+ *   factor 3.32 MTCO2e / short ton (source reduction saves even more via virgin fiber & forest carbon).
+ * - LDPE Void Fill Film: Source reduction (-1.80) vs Landfill (+0.02) -> 1.82 MTCO2e / short ton
+ *   (WARM v16 marks LDPE film recycling as NA / not viable).
+ * - Medium/Heavy-Duty Freight Truck: 1.309 kg CO2e / vehicle-mile; 53-ft trailer usable volume
+ *   3,000 ft^3; conservative average parcel linehaul distance 750 miles.
+ */
+export const EPA_FACTORS = {
+  corrugatedAvoidedMTPerShortTon: 3.32,
+  ldpeAvoidedMTPerShortTon: 1.82,
+  truckKgCo2ePerVehicleMile: 1.309,
+  trailerUsableVolumeFt3: 3000,
+  avgLinehaulMiles: 750,
+} as const;
+
+export function aggregateSuiteMetrics(
+  results: OrderPackingResult[]
+): SuiteMetrics {
+  const orderCount = results.length;
+  let packedCount = 0;
+  let ppwrCompliantCount = 0;
+  let sumEmptySpace = 0;
+  let totalBoardSqFt = 0;
+  let totalBoardKg = 0;
+  let totalLdpeLiters = 0;
+  let totalLdpeKg = 0;
+  let totalOuterVolumeIn3 = 0;
+  let totalShippingUsd = 0;
+  let totalPackagingUsd = 0;
+  let ahsTriggeredCount = 0;
+  let zeroBoxSippCount = 0;
+  let zeroBoxMailerCount = 0;
+  let splitShipmentCount = 0;
+  let diagonalRotatedCount = 0;
+  let multiDepthCutCount = 0;
+  const boxUsage: Record<string, number> = {};
+
+  for (const r of results) {
+    if (!r.success) continue;
+    packedCount++;
+    if (r.ppwrCompliant) ppwrCompliantCount++;
+    sumEmptySpace += r.maxEmptySpaceRatio;
+    totalBoardKg += r.totalBoardKg;
+    totalLdpeKg += r.totalLdpeKg;
+    totalShippingUsd += r.totalShippingUsd;
+    totalPackagingUsd += r.totalPackagingUsd;
+    if (r.ahsTriggered) ahsTriggeredCount++;
+    if (r.zeroBoxMode === "sipp") zeroBoxSippCount++;
+    if (
+      r.zeroBoxMode === "paper-mailer" ||
+      r.zeroBoxMode === "poly-mailer"
+    ) {
+      zeroBoxMailerCount++;
+    }
+    if (r.isSplitShipment) splitShipmentCount++;
+    if (r.usedDiagonalRotation) diagonalRotatedCount++;
+    if (r.usedMultiDepthCut) multiDepthCutCount++;
+
+    for (const c of r.cartons) {
+      totalBoardSqFt += c.board.blankAreaSqFt;
+      totalLdpeLiters += c.voidFill.voidVolumeLiters;
+      totalOuterVolumeIn3 += c.carrier.rawOuterVolumeIn3;
+      boxUsage[c.boxSpec.id] = (boxUsage[c.boxSpec.id] ?? 0) + 1;
+    }
+  }
+
+  return {
+    orderCount,
+    packedCount,
+    ppwrCompliantCount,
+    ppwrComplianceRate: packedCount > 0 ? round4(ppwrCompliantCount / packedCount) : 0,
+    avgEmptySpaceRatio: packedCount > 0 ? round4(sumEmptySpace / packedCount) : 0,
+    totalBoardSqFt: round2(totalBoardSqFt),
+    totalBoardKg: round2(totalBoardKg),
+    totalLdpeLiters: round2(totalLdpeLiters),
+    totalLdpeKg: round2(totalLdpeKg),
+    totalOuterVolumeFt3: round2(totalOuterVolumeIn3 / IN3_PER_FT3),
+    totalShippingUsd: round2(totalShippingUsd),
+    totalPackagingUsd: round2(totalPackagingUsd),
+    totalCostUsd: round2(totalShippingUsd + totalPackagingUsd),
+    ahsTriggeredCount,
+    zeroBoxSippCount,
+    zeroBoxMailerCount,
+    splitShipmentCount,
+    diagonalRotatedCount,
+    multiDepthCutCount,
+    boxUsage,
+  };
+}
+
+/**
+ * Compute auditable physical waste, EPA WARM v16 GHG, and shipping/packaging cost
+ * savings between a Baseline suite and an Optimized suite, scaled to an annualized
+ * merchant order volume (e.g., 10,000 / 50,000 / 250,000 orders/yr).
+ */
+export function computeImpactDelta(
+  baseline: SuiteMetrics,
+  optimized: SuiteMetrics,
+  annualizedOrders?: number
+): ImpactDelta {
+  const baseN = Math.max(1, baseline.packedCount);
+  const optN = Math.max(1, optimized.packedCount);
+  const targetOrders = annualizedOrders ?? baseN;
+  const scale = targetOrders / baseN;
+
+  // Normalize per-packed-order so suites that pack more orders are compared apples-to-apples
+  const baseBoardPerOrder = baseline.totalBoardKg / baseN;
+  const optBoardPerOrder = optimized.totalBoardKg / optN;
+  const boardSavedKg = Math.max(
+    0,
+    (baseBoardPerOrder - optBoardPerOrder) * targetOrders
+  );
+
+  const baseLdpePerOrder = baseline.totalLdpeKg / baseN;
+  const optLdpePerOrder = optimized.totalLdpeKg / optN;
+  const ldpeSavedKg = Math.max(
+    0,
+    (baseLdpePerOrder - optLdpePerOrder) * targetOrders
+  );
+  const totalPhysicalWasteSavedKg = boardSavedKg + ldpeSavedKg;
+
+  const corrugatedCo2eSavedMT =
+    boardSavedKg * SHORT_TON_PER_KG * EPA_FACTORS.corrugatedAvoidedMTPerShortTon;
+  const ldpeCo2eSavedMT =
+    ldpeSavedKg * SHORT_TON_PER_KG * EPA_FACTORS.ldpeAvoidedMTPerShortTon;
+
+  // Scope 3 Freight trailer trips avoided from cube volume reduction
+  const baseFt3PerOrder = baseline.totalOuterVolumeFt3 / baseN;
+  const optFt3PerOrder = optimized.totalOuterVolumeFt3 / optN;
+  const savedFt3 = Math.max(
+    0,
+    (baseFt3PerOrder - optFt3PerOrder) * targetOrders
+  );
+  const trailersAvoided = savedFt3 / EPA_FACTORS.trailerUsableVolumeFt3;
+  const freightScope3Co2eSavedMT =
+    (trailersAvoided *
+      EPA_FACTORS.avgLinehaulMiles *
+      EPA_FACTORS.truckKgCo2ePerVehicleMile) /
+    1000;
+
+  const totalCo2eSavedMT =
+    corrugatedCo2eSavedMT + ldpeCo2eSavedMT + freightScope3Co2eSavedMT;
+
+  const shippingSavedUsd =
+    (baseline.totalShippingUsd / baseN - optimized.totalShippingUsd / optN) *
+    targetOrders;
+  const packagingSavedUsd =
+    (baseline.totalPackagingUsd / baseN - optimized.totalPackagingUsd / optN) *
+    targetOrders;
+  const totalSavedUsd = shippingSavedUsd + packagingSavedUsd;
+  // Conservative lower bound (e.g., 65% of list/SMB savings for deep enterprise negotiated tariffs)
+  const conservativeSavedUsd = totalSavedUsd * 0.65;
+
+  return {
+    annualizedOrders: targetOrders,
+    scaleFactor: round4(scale),
+    ppwrComplianceGainPp: round2(
+      (optimized.ppwrComplianceRate - baseline.ppwrComplianceRate) * 100
+    ),
+    avgEmptySpaceReductionPp: round2(
+      (baseline.avgEmptySpaceRatio - optimized.avgEmptySpaceRatio) * 100
+    ),
+    boardSavedKg: round2(boardSavedKg),
+    ldpeSavedKg: round2(ldpeSavedKg),
+    totalPhysicalWasteSavedKg: round2(totalPhysicalWasteSavedKg),
+    corrugatedCo2eSavedMT: round4(corrugatedCo2eSavedMT),
+    ldpeCo2eSavedMT: round4(ldpeCo2eSavedMT),
+    freightScope3Co2eSavedMT: round4(freightScope3Co2eSavedMT),
+    totalCo2eSavedMT: round4(totalCo2eSavedMT),
+    shippingSavedUsd: round2(shippingSavedUsd),
+    packagingSavedUsd: round2(packagingSavedUsd),
+    totalSavedUsd: round2(totalSavedUsd),
+    conservativeSavedUsd: round2(conservativeSavedUsd),
+    ahsAvoidedCount: Math.round(
+      Math.max(
+        0,
+        (baseline.ahsTriggeredCount / baseN -
+          optimized.ahsTriggeredCount / optN) *
+          targetOrders
+      )
+    ),
+  };
+}
+
+function round2(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
+function round4(n: number): number {
+  return Math.round(n * 10000) / 10000;
+}

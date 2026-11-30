@@ -1,0 +1,59 @@
+{
+  "source": "Olist Brazilian E-Commerce Public Dataset (github.com/olist/work-at-olist-data)",
+  "generatedAt": "2026-11-30T06:25:10.369Z",
+  "seedMixed10k": 20261221,
+  "seedMulti3k": 20260812,
+  "rawProducts": 32951,
+  "droppedProductsMissingOrZero": 6,
+  "droppedProductsOutlierOver30InOr65Lb": 1218,
+  "validProducts": 31727,
+  "rawOrderItemRows": 112650,
+  "droppedOrderItemRows": 3332,
+  "totalValidUniqueOrders": 95762,
+  "totalValidMultiItemOrders": 9518,
+  "multiItemSharePct": 9.94,
+  "exportedMixed10kOrders": 10000,
+  "exportedMulti3kOrders": 3000,
+  "topCategoriesInMixed10k": [
+    {
+      "category": "bed_bath_table",
+      "count": 1117
+    },
+    {
+      "category": "health_beauty",
+      "count": 1001
+    },
+    {
+      "category": "sports_leisure",
+      "count": 880
+    },
+    {
+      "category": "furniture_decor",
+      "count": 868
+    },
+    {
+      "category": "computers_accessories",
+      "count": 800
+    },
+    {
+      "category": "housewares",
+      "count": 661
+    },
+    {
+      "category": "watches_gifts",
+      "count": 644
+    },
+    {
+      "category": "telephony",
+      "count": 489
+    },
+    {
+      "category": "garden_tools",
+      "count": 437
+    },
+    {
+      "category": "toys",
+      "count": 434
+    }
+  ]
+}

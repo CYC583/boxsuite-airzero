@@ -1,0 +1,406 @@
+import {
+  BoxSpec,
+  Order,
+  OrderItem,
+  OrderPackingResult,
+  PackingOptions,
+  ParetoPoint,
+  SuiteMetrics,
+  cmToIn,
+  KG_PER_LB,
+} from "./types";
+import { getCandidateCatalog, getSmbBaselineSuite } from "./boxCatalog";
+import { packOrderWithSuite } from "./packer3d";
+import { aggregateSuiteMetrics, computeImpactDelta } from "./impactCalculator";
+
+/**
+ * Deterministic Mulberry32 PRNG so Simulated Annealing & subsampling are
+ * 100% reproducible across every browser and CI test run.
+ */
+export function createSeededRng(seed: number): () => number {
+  let s = seed >>> 0;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export interface SuiteOptimizationOutput {
+  baselineSuite: BoxSpec[];
+  baselineMetrics: SuiteMetrics;
+  optimizedSuite: BoxSpec[];
+  optimizedMetrics: SuiteMetrics;
+  paretoFrontier: ParetoPoint[];
+  sampleResultsBaseline: OrderPackingResult[];
+  sampleResultsOptimized: OrderPackingResult[];
+}
+
+/**
+ * Evaluate a full order dataset against a given BoxSuite.
+ */
+export function evaluateSuiteOnOrders(
+  orders: Order[],
+  suite: BoxSpec[],
+  options: PackingOptions
+): { results: OrderPackingResult[]; metrics: SuiteMetrics } {
+  const results = orders.map((o) => packOrderWithSuite(o, suite, options));
+  const metrics = aggregateSuiteMetrics(results);
+  return { results, metrics };
+}
+
+/**
+ * Outer-layer Box-Suite Optimizer:
+ * 1. Always anchors the largest fallback box so 100% of packable orders succeed.
+ * 2. Uses fast deterministic Greedy Forward Selection + Simulated Annealing swap
+ *    refinement on a stratified subsample to find the Pareto-optimal K-box suite
+ *    for every K in [3..maxK] minimizing composite cost (shipping + board + void + PPWR).
+ * 3. Replays the FULL order dataset on the selected suite for exact, auditable metrics.
+ */
+export function optimizeBoxSuite(params: {
+  orders: Order[];
+  targetK: number;
+  options: PackingOptions;
+  annualizedOrders?: number;
+  computeFullPareto?: boolean;
+  seed?: number;
+}): SuiteOptimizationOutput {
+  const { orders, options } = params;
+  const targetK = Math.max(3, Math.min(12, params.targetK));
+  const rng = createSeededRng(params.seed ?? 20261221);
+
+  const baselineSuite = getSmbBaselineSuite(options.boardGrade);
+  const catalog = getCandidateCatalog({
+    grade: options.boardGrade,
+    dimSafe: options.enableDimSafe,
+    multiDepth: options.enableMultiDepth,
+  });
+
+  // Always reserve the largest catalog box as safety fallback
+  const fallbackBox = catalog[catalog.length - 1];
+  const pool = catalog.slice(0, catalog.length - 1);
+
+  // Stratified subsample (up to 350 orders) for fast inner SA evaluation
+  const searchSample =
+    orders.length <= 350 ? orders : sampleDeterministic(orders, 350, rng);
+
+  // Precompute single-box objective cost matrix: costMatrix[orderIdx][boxIdx]
+  // Using fast single-box pass makes SA 50x faster while remaining exact for single cartons
+  const singleOpts: PackingOptions = {
+    ...options,
+    enableMultiBoxSplit: false,
+  };
+  const allBoxes = [...pool, fallbackBox];
+  const fallbackIdx = allBoxes.length - 1;
+  const INF_COST = 1e6;
+
+  const costMatrix: Float64Array[] = searchSample.map((order) => {
+    const row = new Float64Array(allBoxes.length);
+    for (let b = 0; b < allBoxes.length; b++) {
+      const res = packOrderWithSuite(order, [allBoxes[b]], singleOpts);
+      if (!res.success) {
+        row[b] = INF_COST;
+      } else {
+        const ppwrPen = res.ppwrCompliant ? 0 : 2.5;
+        // Material shadow pricing so SA actively minimizes corrugated board & LDPE mass,
+        // preferring true right-sized smaller boxes over oversized Multi-Depth boxes
+        const materialPen = res.totalBoardKg * 5.0 + res.totalLdpeKg * 8.0;
+        row[b] = res.totalCostUsd + ppwrPen + materialPen;
+      }
+    }
+    return row;
+  });
+
+  const evalIndexSet = (indices: number[]): number => {
+    let total = 0;
+    for (let i = 0; i < costMatrix.length; i++) {
+      const row = costMatrix[i];
+      let best = row[fallbackIdx];
+      for (let j = 0; j < indices.length; j++) {
+        const c = row[indices[j]];
+        if (c < best) best = c;
+      }
+      total += best;
+    }
+    return total;
+  };
+
+  // Greedy forward selection + Simulated Annealing swap refinement for a given K
+  const solveForK = (k: number): BoxSpec[] => {
+    const numToPick = Math.max(1, k - 1); // +1 is fallbackBox
+    const selected: number[] = [];
+    const used = new Set<number>();
+
+    // Greedy warm start
+    for (let step = 0; step < numToPick; step++) {
+      let bestIdx = -1;
+      let bestCost = Infinity;
+      for (let b = 0; b < pool.length; b++) {
+        if (used.has(b)) continue;
+        const candidate = [...selected, b];
+        const cost = evalIndexSet(candidate);
+        if (cost < bestCost) {
+          bestCost = cost;
+          bestIdx = b;
+        }
+      }
+      if (bestIdx >= 0) {
+        selected.push(bestIdx);
+        used.add(bestIdx);
+      }
+    }
+
+    // Simulated Annealing swap refinement (80 iterations)
+    let current = [...selected];
+    let currentCost = evalIndexSet(current);
+    let best = [...current];
+    let bestCost = currentCost;
+    let temp = 15.0;
+
+    for (let iter = 0; iter < 80; iter++) {
+      const swapPos = Math.floor(rng() * current.length);
+      const newBox = Math.floor(rng() * pool.length);
+      if (current.includes(newBox)) {
+        temp *= 0.96;
+        continue;
+      }
+      const next = [...current];
+      next[swapPos] = newBox;
+      const nextCost = evalIndexSet(next);
+      const delta = nextCost - currentCost;
+
+      if (delta < 0 || rng() < Math.exp(-delta / Math.max(0.05, temp))) {
+        current = next;
+        currentCost = nextCost;
+        if (currentCost < bestCost) {
+          best = [...current];
+          bestCost = currentCost;
+        }
+      }
+      temp *= 0.96;
+    }
+
+    const suite = [...best.map((idx) => pool[idx]), fallbackBox];
+    return suite.sort(
+      (a, b) =>
+        a.innerDims.l * a.innerDims.w * a.innerDims.h -
+        b.innerDims.l * b.innerDims.w * b.innerDims.h
+    );
+  };
+
+  // Full evaluation on Baseline (symmetric multi-box split so both suites fulfill the exact same orders)
+  const baselineEval = evaluateSuiteOnOrders(orders, baselineSuite, {
+    ...options,
+    enableSipp: false,
+    mailerPolicy: "disabled",
+    enableDiagonalRotation: false,
+    enableMultiDepth: false,
+    enableMultiBoxSplit: options.enableMultiBoxSplit,
+  });
+
+  // Pareto sweep across K = 3, 4, 5, 6, 8, 10, 12 (plus targetK if not in list)
+  const kValues = params.computeFullPareto
+    ? Array.from(new Set([3, 4, 5, 6, 8, 10, 12, targetK])).sort((a, b) => a - b)
+    : [targetK];
+
+  const paretoFrontier: ParetoPoint[] = [];
+  let chosenSuite: BoxSpec[] = [];
+  let chosenEval: { results: OrderPackingResult[]; metrics: SuiteMetrics } | null =
+    null;
+
+  for (const k of kValues) {
+    const suiteK = solveForK(k);
+    // For non-target Pareto points on huge datasets (>2000), evaluate on 1000-order subsample for snappy speed;
+    // ALWAYS evaluate the chosen targetK on 100% of orders!
+    const evalOrders =
+      k === targetK || orders.length <= 1500
+        ? orders
+        : sampleDeterministic(orders, 1000, createSeededRng(1000 + k));
+
+    const resK = evaluateSuiteOnOrders(evalOrders, suiteK, options);
+    const baseForK =
+      evalOrders.length === orders.length
+        ? baselineEval.metrics
+        : evaluateSuiteOnOrders(evalOrders, baselineSuite, {
+            ...options,
+            enableSipp: false,
+            mailerPolicy: "disabled",
+            enableDiagonalRotation: false,
+            enableMultiDepth: false,
+            enableMultiBoxSplit: options.enableMultiBoxSplit,
+          }).metrics;
+
+    const impactK = computeImpactDelta(
+      baseForK,
+      resK.metrics,
+      params.annualizedOrders ?? orders.length
+    );
+
+    paretoFrontier.push({
+      k,
+      suite: suiteK,
+      metrics: resK.metrics,
+      impactVsBaseline: impactK,
+    });
+
+    if (k === targetK) {
+      chosenSuite = suiteK;
+      chosenEval = resK;
+    }
+  }
+
+  return {
+    baselineSuite,
+    baselineMetrics: baselineEval.metrics,
+    optimizedSuite: chosenSuite,
+    optimizedMetrics: chosenEval!.metrics,
+    paretoFrontier,
+    sampleResultsBaseline: baselineEval.results.slice(0, 25),
+    sampleResultsOptimized: chosenEval!.results.slice(0, 25),
+  };
+}
+
+function sampleDeterministic<T>(arr: T[], count: number, rng: () => number): T[] {
+  if (arr.length <= count) return arr;
+  const step = arr.length / count;
+  const out: T[] = [];
+  for (let i = 0; i < count; i++) {
+    const idx = Math.min(arr.length - 1, Math.floor(i * step + rng() * step));
+    out.push(arr[idx]);
+  }
+  return out;
+}
+
+/**
+ * Parse merchant CSV (supports both cm/g Olist format and in/lb Shopify format).
+ * Required columns (case-insensitive):
+ * order_id, sku (optional), category (optional),
+ * length_cm / length_in, width_cm / width_in, height_cm / height_in, weight_g / weight_lb
+ */
+export function parseOrdersCsv(csvText: string): {
+  orders: Order[];
+  droppedRows: number;
+  error?: string;
+} {
+  const lines = csvText
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0);
+
+  if (lines.length < 2) {
+    return {
+      orders: [],
+      droppedRows: 0,
+      error: "CSV must include a header row and at least one order row.",
+    };
+  }
+
+  const headers = lines[0]
+    .split(",")
+    .map((h) => h.trim().toLowerCase().replace(/^"|"$/g, ""));
+
+  const findCol = (names: string[]) =>
+    headers.findIndex((h) => names.includes(h));
+
+  const orderCol = findCol(["order_id", "orderid", "order", "id"]);
+  const skuCol = findCol(["sku", "product_id", "item_id", "item"]);
+  const catCol = findCol(["category", "product_category", "type"]);
+
+  const lCmCol = findCol(["length_cm", "product_length_cm", "l_cm"]);
+  const wCmCol = findCol(["width_cm", "product_width_cm", "w_cm"]);
+  const hCmCol = findCol(["height_cm", "product_height_cm", "h_cm"]);
+  const wtGCol = findCol(["weight_g", "product_weight_g", "grams"]);
+
+  const lInCol = findCol(["length_in", "length", "l_in", "l"]);
+  const wInCol = findCol(["width_in", "width", "w_in", "w"]);
+  const hInCol = findCol(["height_in", "height", "h_in", "h"]);
+  const wtLbCol = findCol(["weight_lb", "weight", "lb"]);
+
+  const useMetric = lCmCol >= 0 && wCmCol >= 0 && hCmCol >= 0;
+  const useImperial = lInCol >= 0 && wInCol >= 0 && hInCol >= 0;
+
+  if (orderCol < 0 || (!useMetric && !useImperial)) {
+    return {
+      orders: [],
+      droppedRows: 0,
+      error:
+        "Missing required columns. Expected: order_id, length_cm/width_cm/height_cm (or length_in/width_in/height_in), weight_g (or weight_lb).",
+    };
+  }
+
+  const orderMap = new Map<string, OrderItem[]>();
+  let droppedRows = 0;
+
+  for (let i = 1; i < lines.length; i++) {
+    const cols = lines[i].split(",").map((c) => c.trim().replace(/^"|"$/g, ""));
+    const orderId = cols[orderCol];
+    if (!orderId) {
+      droppedRows++;
+      continue;
+    }
+
+    const rawL = parseFloat(cols[useMetric ? lCmCol : lInCol]);
+    const rawW = parseFloat(cols[useMetric ? wCmCol : wInCol]);
+    const rawH = parseFloat(cols[useMetric ? hCmCol : hInCol]);
+    const rawWt =
+      wtGCol >= 0
+        ? parseFloat(cols[wtGCol])
+        : wtLbCol >= 0
+          ? parseFloat(cols[wtLbCol])
+          : 450;
+
+    if (
+      !Number.isFinite(rawL) ||
+      !Number.isFinite(rawW) ||
+      !Number.isFinite(rawH) ||
+      rawL <= 0 ||
+      rawW <= 0 ||
+      rawH <= 0
+    ) {
+      droppedRows++;
+      continue;
+    }
+
+    const lIn = useMetric ? cmToIn(rawL) : rawL;
+    const wIn = useMetric ? cmToIn(rawW) : rawW;
+    const hIn = useMetric ? cmToIn(rawH) : rawH;
+    const weightLb =
+      wtGCol >= 0
+        ? Math.max(0.1, (Number.isFinite(rawWt) && rawWt > 0 ? rawWt : 450) / 1000 / KG_PER_LB)
+        : Math.max(0.1, Number.isFinite(rawWt) && rawWt > 0 ? rawWt : 1.0);
+
+    // Reject physically implausible outliers (> 48" single dimension)
+    if (lIn > 48 || wIn > 48 || hIn > 48) {
+      droppedRows++;
+      continue;
+    }
+
+    const item: OrderItem = {
+      sku: skuCol >= 0 && cols[skuCol] ? cols[skuCol] : `SKU-${i}`,
+      category: catCol >= 0 && cols[catCol] ? cols[catCol] : "general",
+      lIn: Math.round(lIn * 100) / 100,
+      wIn: Math.round(wIn * 100) / 100,
+      hIn: Math.round(hIn * 100) / 100,
+      weightLb: Math.round(weightLb * 100) / 100,
+    };
+
+    const list = orderMap.get(orderId) ?? [];
+    list.push(item);
+    orderMap.set(orderId, list);
+  }
+
+  const orders: Order[] = Array.from(orderMap.entries()).map(
+    ([orderId, items]) => ({ orderId, items })
+  );
+
+  if (orders.length === 0) {
+    return {
+      orders: [],
+      droppedRows,
+      error: "No valid order rows remained after dimension validation.",
+    };
+  }
+
+  return { orders, droppedRows };
+}
