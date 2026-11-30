@@ -118,11 +118,13 @@ export function SolverArenaCard({
         <div className="lg:col-span-7">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-slate">
             <span>
-              {isZh ? "目標函數收斂曲線（越低越優）" : "Composite Objective Convergence (Lower = Better)"}
+              {isZh
+                ? "複合目標函數 J(B) 收斂曲線（含運費＋PPWR＋包材懲罰，越低越優）"
+                : "Composite Objective J(B) Convergence (Cost + PPWR + Board Penalty)"}
             </span>
             {latestPoint && (
               <span className="rounded-md bg-stone px-2 py-0.5 text-ink tabular-nums">
-                Iter {latestPoint.iter}/64 · T={latestPoint.temperature.toFixed(2)} · Best $
+                Iter {latestPoint.iter}/64 · T={latestPoint.temperature.toFixed(2)} · Best J=
                 {latestPoint.saBestAvgCost.toFixed(2)}
               </span>
             )}

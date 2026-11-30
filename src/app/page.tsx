@@ -826,6 +826,7 @@ export default function BoxSuiteStudioPage() {
 
                 <button
                   type="button"
+                  aria-label={isZh ? "重心熱圖 (CoG)" : "Center of Gravity (CoG)"}
                   onClick={() => setShowCogStress((v) => !v)}
                   className={`flex min-h-[36px] items-center gap-1.5 rounded-xl px-2.5 text-xs font-medium transition-colors ${
                     showCogStress
@@ -841,6 +842,7 @@ export default function BoxSuiteStudioPage() {
 
                 <button
                   type="button"
+                  aria-label={isZh ? "視覺掃描 A4" : "Scan A4 Vision"}
                   onClick={() => setVisionModalOpen(true)}
                   className="flex min-h-[36px] items-center gap-1.5 rounded-xl border border-cobalt-border bg-cobalt-soft/70 px-2.5 text-xs font-semibold text-cobalt transition-colors hover:bg-cobalt-soft"
                 >

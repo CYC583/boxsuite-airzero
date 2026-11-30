@@ -330,7 +330,7 @@ export function simulateIstaDropTest(
       // Baseline floor deceleration shock + secondary cavity slap
       const baseShockG =
         bounceCount === 1 && impactFlash > 0.4
-          ? 6.5 + Math.pow(emptyRatio, 1.45) * 44 * damping
+          ? 5.5 + Math.pow(emptyRatio, 1.65) * 48 * damping
           : 0;
       const totalG = localG + baseShockG;
       if (totalG > peakGForce) peakGForce = totalG;
@@ -357,15 +357,15 @@ export function simulateIstaDropTest(
     });
   }
 
-  // Empirical breakage risk curve (typical consumer electronics / fragile goods threshold ~25–35G)
+  // Empirical breakage risk curve (ISTA-3A typical consumer goods fragility threshold ~20G warn / 28G+ crush)
   const breakageRiskPct = Math.min(
     96,
-    Math.max(2, Math.round((peakGForce - 6) * 2.1 + maxInternalTravelIn * 4.5))
+    Math.max(2, Math.round((peakGForce - 8) * 2.1 + maxInternalTravelIn * 4.0))
   );
   const verdict: DropTestResult["verdict"] =
-    peakGForce >= 26 || breakageRiskPct >= 45
+    peakGForce >= 28 || breakageRiskPct >= 50
       ? "CRUSH_RISK"
-      : peakGForce >= 16 || breakageRiskPct >= 22
+      : peakGForce >= 20 || breakageRiskPct >= 30
         ? "CAUTION"
         : "SAFE";
 

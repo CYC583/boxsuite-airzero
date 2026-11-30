@@ -14,7 +14,7 @@ interface FoldingBox3DProps {
 function FoldingCartonAssembly({ dims, foldProgress }: FoldingBox3DProps) {
   const { l, w, h } = dims;
   const maxD = Math.max(l, w, h, 10);
-  const scale = 5.2 / maxD;
+  const scale = 3.6 / maxD;
   const t = 0.14;
 
   // Phase 1 (0 -> 0.58): 4 vertical side walls fold up 90 degrees
@@ -114,7 +114,7 @@ export function FoldingBox3D({ dims, foldProgress }: FoldingBox3DProps) {
     <div className="h-[200px] w-full overflow-hidden rounded-xl border border-hairline bg-stage">
       <Canvas
         shadows
-        camera={{ position: [11.5, 11.2, 13.8], fov: 34 }}
+        camera={{ position: [12.5, 11.5, 14.5], fov: 32 }}
         dpr={[1, 2]}
       >
         <color attach="background" args={["#EEF1F5"]} />
