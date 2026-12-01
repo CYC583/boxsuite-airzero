@@ -10,44 +10,8 @@
 import { DimModel, predictDims } from "./dimensionPredictor";
 import { Order, OrderItem } from "./types";
 
-/** RFC 4180 CSV parser: quoted fields, escaped quotes ("") and commas/newlines inside quotes */
-export function parseCsvRows(text: string): string[][] {
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let field = "";
-  let inQuotes = false;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (inQuotes) {
-      if (ch === '"') {
-        if (text[i + 1] === '"') {
-          field += '"';
-          i++;
-        } else {
-          inQuotes = false;
-        }
-      } else {
-        field += ch;
-      }
-    } else if (ch === '"') {
-      inQuotes = true;
-    } else if (ch === ",") {
-      row.push(field);
-      field = "";
-    } else if (ch === "\n" || ch === "\r") {
-      if (ch === "\r" && text[i + 1] === "\n") i++;
-      row.push(field);
-      if (row.some((c) => c.trim() !== "")) rows.push(row);
-      row = [];
-      field = "";
-    } else {
-      field += ch;
-    }
-  }
-  row.push(field);
-  if (row.some((c) => c.trim() !== "")) rows.push(row);
-  return rows;
-}
+export { parseCsvRows } from "./csv";
+import { parseCsvRows } from "./csv";
 
 const norm = (h: string) => h.trim().toLowerCase();
 
@@ -68,6 +32,10 @@ export function isShopifyProductsExport(headers: string[]): boolean {
  * phrases ("phone case", "pencil case", "bookcase") come before generic words.
  */
 const CATEGORY_KEYWORDS: Array<[string[], string]> = [
+  // Specific phrases first, so a generic word inside them doesn't win
+  [["sheet mask", "face mask"], "health_beauty"],
+  [["ring light"], "electronics"],
+  [["shoe rack", "coat rack"], "furniture_decor"],
   [["phone case", "phone cases", "phone", "smartphone"], "telephony"],
   [["pencil case", "pencil cases"], "stationery"],
   [["car", "auto", "automotive"], "auto"],
@@ -99,6 +67,17 @@ const CATEGORY_MATCHERS: Array<[RegExp, string]> = CATEGORY_KEYWORDS.map(([words
 ]);
 
 export function mapShopifyType(productType: string): string {
+  // Shopify's standard taxonomy is a path ("Apparel & Accessories > Clothing > Shirts"):
+  // match the most specific level first, then fall back to the broader ones.
+  const levels = productType
+    .split(">")
+    .map((x) => x.trim())
+    .filter(Boolean)
+    .reverse();
+  for (const level of levels.length > 1 ? levels : []) {
+    const cat = mapShopifyType(level);
+    if (cat !== "other") return cat;
+  }
   const t = productType.trim().toLowerCase();
   for (const [re, cat] of CATEGORY_MATCHERS) if (re.test(t)) return cat;
   return "other";
@@ -117,6 +96,10 @@ export interface ShopifyImportResult {
    * (type not recognised, or too few same-category neighbours), then by units shipped.
    */
   measureFirst: Array<{ sku: string; units: number; reason: "unknown-type" | "few-neighbours" | "volume" }>;
+  /** Line items whose quantity exceeded MAX_UNITS_PER_LINE and was capped */
+  cappedLineItems: number;
+  /** SKUs heavier than 70 lb: the size estimate extrapolates far beyond the training data */
+  heavySkus: string[];
   error?: string;
 }
 
@@ -134,6 +117,8 @@ export function importShopifyExports(
     skippedLineItems: 0,
     typeMapping: [],
     measureFirst: [],
+    cappedLineItems: 0,
+    heavySkus: [],
     error,
   });
   const oRows = parseCsvRows(ordersCsv);
@@ -154,35 +139,66 @@ export function importShopifyExports(
   const pGrams = ph.indexOf("variant grams");
   const pType = ph.includes("type") ? ph.indexOf("type") : ph.indexOf("product category");
 
-  // Shopify lists extra variants as extra rows; Type is only on the product's first row
+  // Shopify lists extra variants as extra rows of the same Handle; Type and Title are only
+  // on the product's first row, so remember them per Handle (never across products).
+  const pHandle = ph.indexOf("handle");
+  const pTitle = ph.indexOf("title");
   const products = new Map<string, { grams: number; category: string }>();
+  /** Fallback for line items without a SKU: product title → first variant with a weight */
+  const byTitle = new Map<string, { key: string; grams: number; category: string }>();
   const typeMapping = new Map<string, string>();
-  let lastType = "";
-  for (const r of pRows.slice(1)) {
-    if (pType >= 0 && r[pType]?.trim()) lastType = r[pType];
-    const sku = r[pSku]?.trim();
+  const typeByHandle = new Map<string, string>();
+  const titleByHandle = new Map<string, string>();
+  let prevHandle = "";
+  for (const [rowIdx, r] of pRows.slice(1).entries()) {
+    const handle = (pHandle >= 0 ? r[pHandle]?.trim() : "") || prevHandle || `row-${rowIdx}`;
+    prevHandle = handle;
+    const ownType = pType >= 0 ? r[pType]?.trim() : "";
+    if (ownType && !typeByHandle.has(handle)) typeByHandle.set(handle, ownType);
+    const ownTitle = pTitle >= 0 ? r[pTitle]?.trim() : "";
+    if (ownTitle && !titleByHandle.has(handle)) titleByHandle.set(handle, ownTitle);
+    const type = typeByHandle.get(handle) ?? "";
     const grams = parseFloat(r[pGrams]);
-    if (!sku || !Number.isFinite(grams) || grams <= 0) continue;
-    const category = mapShopifyType(lastType);
-    if (lastType.trim()) typeMapping.set(lastType.trim(), category);
-    products.set(sku, { grams, category });
+    if (!Number.isFinite(grams) || grams <= 0) continue;
+    const category = mapShopifyType(type);
+    if (type) typeMapping.set(type, category);
+    const sku = r[pSku]?.trim();
+    if (sku) products.set(sku, { grams, category });
+    const title = titleByHandle.get(handle)?.toLowerCase();
+    if (title && !byTitle.has(title)) byTitle.set(title, { key: sku || handle, grams, category });
   }
+  const oItemName = oh.indexOf("lineitem name");
 
   const byOrder = new Map<string, OrderItem[]>();
   const estimated = new Set<string>();
   const units = new Map<string, { units: number; fallback: boolean; category: string }>();
   let skipped = 0;
+  let capped = 0;
+  const heavy = new Set<string>();
   for (const r of oRows.slice(1)) {
     const orderId = r[oName]?.trim();
-    const sku = r[oSku]?.trim();
-    const qty = Math.min(MAX_UNITS_PER_LINE, Math.max(0, Math.floor(parseFloat(r[oQty]))));
-    if (!orderId || !sku || !qty) continue;
-    const p = products.get(sku);
-    if (!p) {
+    const rawQty = Math.max(0, Math.floor(parseFloat(r[oQty])));
+    if (!orderId || !rawQty) continue;
+    if (rawQty > MAX_UNITS_PER_LINE) capped++;
+    const qty = Math.min(MAX_UNITS_PER_LINE, rawQty);
+    let sku = r[oSku]?.trim() ?? "";
+    let p = sku ? products.get(sku) : undefined;
+    if (!sku) {
+      // Many small shops never set SKUs: match the line item name to a product title
+      // ("Title - Variant" → "Title").
+      const name = (oItemName >= 0 ? r[oItemName] : "")?.trim().toLowerCase() ?? "";
+      const hit = byTitle.get(name) ?? byTitle.get(name.split(" - ")[0].trim());
+      if (hit) {
+        sku = hit.key;
+        p = hit;
+      }
+    }
+    if (!p || !sku) {
       skipped++;
       continue;
     }
     const weightLb = p.grams / 453.59237;
+    if (weightLb > 70) heavy.add(sku);
     const pred = predictDims(model, p.category, weightLb, "median");
     const d = pred.dims;
     estimated.add(sku);
@@ -221,5 +237,7 @@ export function importShopifyExports(
     skippedLineItems: skipped,
     typeMapping: [...typeMapping.entries()].map(([type, category]) => ({ type, category })),
     measureFirst,
+    cappedLineItems: capped,
+    heavySkus: [...heavy],
   };
 }

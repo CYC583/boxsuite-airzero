@@ -95,8 +95,8 @@ export function SolverArenaCard({
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-sm font-semibold text-ink">
                 {isZh
-                  ? "為什麼 BoxSuite 算得更省？（三大演算法實測證明）"
-                  : "Live Multi-Algorithm Solver Arena (Proof Our Engine Wins)"}
+                  ? "演算法比較：三種裝箱方法跑同一批訂單"
+                  : "Solver Comparison: three packing methods on the same orders"}
               </h3>
               <span className="rounded-full border border-sage-border bg-sage-soft px-2 py-0.5 font-mono text-[10px] font-semibold text-sage">
                 {isZh

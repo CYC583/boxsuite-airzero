@@ -5,7 +5,7 @@
  * can be reproduced with one command.
  */
 import { getSmbBaselineSuite } from "./boxCatalog";
-import { verifyCartonGeometry } from "./geometryVerifier";
+import { verifyCartonGeometry, verifyOrderPacking } from "./geometryVerifier";
 import {
   computeImpactDelta,
   PerThousandWaste,
@@ -55,10 +55,26 @@ export interface HeadlineResult {
   costPerOrderUsd: { baseline: number; optimized: number };
   /** Per-order saving distribution on matched orders (mean is skewed by large parcels) */
   savingPerOrderUsd: { p25: number; median: number; p75: number; shareMoreExpensive: number };
+  /**
+   * Cost model transparency: median cost per order on each side and the share of
+   * matched orders that hit the carrier's Additional Handling Surcharge (large boxes).
+   */
+  costDetail: {
+    medianBaselineUsd: number;
+    medianOptimizedUsd: number;
+    baselineAhsShare: number;
+    optimizedAhsShare: number;
+  };
   /** Orders still above the 50% cap after optimization, 0..1 */
   stillOverCapRate: number;
   annual: ImpactDelta;
-  geometry: { cartonsChecked: number; cartonsInvalid: number };
+  geometry: {
+    cartonsChecked: number;
+    cartonsInvalid: number;
+    /** Orders whose packing loses/duplicates a unit or changes an item's size */
+    ordersChecked: number;
+    ordersInvalid: number;
+  };
   suite: string[];
 }
 
@@ -99,21 +115,43 @@ export function computeHeadline(
   const matched = matchedComparison(base.results, full.results);
   const perThousand = wastePerThousandOrders(matched.baseline, matched.optimized);
   const savings: number[] = [];
+  const baseCosts: number[] = [];
+  const optCosts: number[] = [];
+  let baseAhs = 0;
+  let optAhs = 0;
   base.results.forEach((b, i) => {
     const o = full.results[i];
-    if (b.success && o.success) savings.push(b.totalCostUsd - o.totalCostUsd);
+    if (b.success && o.success) {
+      savings.push(b.totalCostUsd - o.totalCostUsd);
+      baseCosts.push(b.totalCostUsd);
+      optCosts.push(o.totalCostUsd);
+      if (b.ahsTriggered) baseAhs++;
+      if (o.ahsTriggered) optAhs++;
+    }
   });
+  const med = (xs: number[]) => {
+    if (!xs.length) return 0;
+    const v = [...xs].sort((x, y) => x - y);
+    return Math.round(v[Math.floor((v.length - 1) / 2)] * 100) / 100;
+  };
   savings.sort((x, y) => x - y);
   const q = (p: number) =>
     savings.length ? Math.round(savings[Math.floor((savings.length - 1) * p)] * 100) / 100 : 0;
   let cartonsChecked = 0;
   let cartonsInvalid = 0;
-  for (const r of full.results) {
+  let ordersChecked = 0;
+  let ordersInvalid = 0;
+  const padIn = Math.max(0, options.bufferPaddingCm) / 2.54;
+  full.results.forEach((r, i) => {
     for (const c of r.cartons) {
       cartonsChecked++;
       if (!verifyCartonGeometry(c).valid) cartonsInvalid++;
     }
-  }
+    if (r.success) {
+      ordersChecked++;
+      if (!verifyOrderPacking(orders[i], r, padIn).valid) ordersInvalid++;
+    }
+  });
 
   return {
     ordersInput: orders.length,
@@ -131,6 +169,12 @@ export function computeHeadline(
       baseline: perOrderCost(matched.baseline),
       optimized: perOrderCost(matched.optimized),
     },
+    costDetail: {
+      medianBaselineUsd: med(baseCosts),
+      medianOptimizedUsd: med(optCosts),
+      baselineAhsShare: Math.round((baseAhs / Math.max(1, baseCosts.length)) * 1000) / 1000,
+      optimizedAhsShare: Math.round((optAhs / Math.max(1, optCosts.length)) * 1000) / 1000,
+    },
     savingPerOrderUsd: {
       p25: q(0.25),
       median: q(0.5),
@@ -140,7 +184,7 @@ export function computeHeadline(
     },
     stillOverCapRate: Math.round((1 - matched.optimized.ppwrComplianceRate) * 10000) / 10000,
     annual: computeImpactDelta(matched.baseline, matched.optimized, annualOrders),
-    geometry: { cartonsChecked, cartonsInvalid },
+    geometry: { cartonsChecked, cartonsInvalid, ordersChecked, ordersInvalid },
     suite: out.optimizedSuite.map((b) => b.id),
   };
 }

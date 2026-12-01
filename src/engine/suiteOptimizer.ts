@@ -11,6 +11,7 @@ import {
 } from "./types";
 import { getCandidateCatalog, getSmbBaselineSuite } from "./boxCatalog";
 import { packOrderWithSuite } from "./packer3d";
+import { parseCsvRows } from "./csv";
 import { aggregateSuiteMetrics, computeImpactDelta } from "./impactCalculator";
 
 /**
@@ -431,29 +432,32 @@ function sampleDeterministic<T>(arr: T[], count: number, rng: () => number): T[]
  * Parse merchant CSV (supports both cm/g Olist format and in/lb Shopify format).
  * Required columns (case-insensitive):
  * order_id, sku (optional), category (optional),
- * length_cm / length_in, width_cm / width_in, height_cm / height_in, weight_g / weight_lb
+ * length_cm / length_in, width_cm / width_in, height_cm / height_in,
+ * weight_g / weight_lb (optional: 1 lb assumed and reported), quantity (optional).
+ * Quoted fields (e.g. "Home, Garden") are parsed per RFC 4180.
  */
 export function parseOrdersCsv(csvText: string): {
   orders: Order[];
   droppedRows: number;
+  /** Rows dropped because a single side exceeds 48 in (not a parcel) */
+  oversizeRows: number;
+  /** Item rows with no usable weight; 1 lb was assumed */
+  defaultWeightRows: number;
   error?: string;
 } {
-  const lines = csvText
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter((l) => l.length > 0);
+  const lines = parseCsvRows(csvText);
 
   if (lines.length < 2) {
     return {
       orders: [],
       droppedRows: 0,
+      oversizeRows: 0,
+      defaultWeightRows: 0,
       error: "CSV must include a header row and at least one order row.",
     };
   }
 
-  const headers = lines[0]
-    .split(",")
-    .map((h) => h.trim().toLowerCase().replace(/^"|"$/g, ""));
+  const headers = lines[0].map((h) => h.trim().toLowerCase());
 
   const findCol = (names: string[]) =>
     headers.findIndex((h) => names.includes(h));
@@ -471,6 +475,7 @@ export function parseOrdersCsv(csvText: string): {
   const wInCol = findCol(["width_in", "width", "w_in", "w"]);
   const hInCol = findCol(["height_in", "height", "h_in", "h"]);
   const wtLbCol = findCol(["weight_lb", "weight", "lb"]);
+  const qtyCol = findCol(["quantity", "qty", "units"]);
 
   const useMetric = lCmCol >= 0 && wCmCol >= 0 && hCmCol >= 0;
   const useImperial = lInCol >= 0 && wInCol >= 0 && hInCol >= 0;
@@ -479,6 +484,8 @@ export function parseOrdersCsv(csvText: string): {
     return {
       orders: [],
       droppedRows: 0,
+      oversizeRows: 0,
+      defaultWeightRows: 0,
       error:
         "Missing required columns. Expected: order_id, length_cm/width_cm/height_cm (or length_in/width_in/height_in), weight_g (or weight_lb).",
     };
@@ -486,9 +493,11 @@ export function parseOrdersCsv(csvText: string): {
 
   const orderMap = new Map<string, OrderItem[]>();
   let droppedRows = 0;
+  let oversizeRows = 0;
+  let defaultWeightRows = 0;
 
   for (let i = 1; i < lines.length; i++) {
-    const cols = lines[i].split(",").map((c) => c.trim().replace(/^"|"$/g, ""));
+    const cols = lines[i].map((c) => c.trim());
     const orderId = cols[orderCol];
     if (!orderId) {
       droppedRows++;
@@ -499,11 +508,7 @@ export function parseOrdersCsv(csvText: string): {
     const rawW = parseFloat(cols[useMetric ? wCmCol : wInCol]);
     const rawH = parseFloat(cols[useMetric ? hCmCol : hInCol]);
     const rawWt =
-      wtGCol >= 0
-        ? parseFloat(cols[wtGCol])
-        : wtLbCol >= 0
-          ? parseFloat(cols[wtLbCol])
-          : 450;
+      wtGCol >= 0 ? parseFloat(cols[wtGCol]) : wtLbCol >= 0 ? parseFloat(cols[wtLbCol]) : NaN;
 
     if (
       !Number.isFinite(rawL) ||
@@ -520,16 +525,22 @@ export function parseOrdersCsv(csvText: string): {
     const lIn = useMetric ? cmToIn(rawL) : rawL;
     const wIn = useMetric ? cmToIn(rawW) : rawW;
     const hIn = useMetric ? cmToIn(rawH) : rawH;
-    const weightLb =
-      wtGCol >= 0
-        ? Math.max(0.1, (Number.isFinite(rawWt) && rawWt > 0 ? rawWt : 450) / 1000 / KG_PER_LB)
-        : Math.max(0.1, Number.isFinite(rawWt) && rawWt > 0 ? rawWt : 1.0);
+    const hasWeight = Number.isFinite(rawWt) && rawWt > 0;
+    const weightLb = !hasWeight
+      ? 1.0
+      : wtGCol >= 0
+        ? Math.max(0.1, rawWt / 1000 / KG_PER_LB)
+        : Math.max(0.1, rawWt);
 
     // Reject physically implausible outliers (> 48" single dimension)
     if (lIn > 48 || wIn > 48 || hIn > 48) {
       droppedRows++;
+      oversizeRows++;
       continue;
     }
+    if (!hasWeight) defaultWeightRows++;
+    const rawQty = qtyCol >= 0 ? Math.floor(parseFloat(cols[qtyCol])) : 1;
+    const qty = Number.isFinite(rawQty) && rawQty > 0 ? Math.min(rawQty, 50) : 1;
 
     const item: OrderItem = {
       sku: skuCol >= 0 && cols[skuCol] ? cols[skuCol] : `SKU-${i}`,
@@ -541,7 +552,7 @@ export function parseOrdersCsv(csvText: string): {
     };
 
     const list = orderMap.get(orderId) ?? [];
-    list.push(item);
+    for (let u = 0; u < qty; u++) list.push({ ...item });
     orderMap.set(orderId, list);
   }
 
@@ -553,9 +564,11 @@ export function parseOrdersCsv(csvText: string): {
     return {
       orders: [],
       droppedRows,
+      oversizeRows,
+      defaultWeightRows,
       error: "No valid order rows remained after dimension validation.",
     };
   }
 
-  return { orders, droppedRows };
+  return { orders, droppedRows, oversizeRows, defaultWeightRows };
 }

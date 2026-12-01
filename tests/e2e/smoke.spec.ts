@@ -60,7 +60,7 @@ test.describe("BoxSuite V4 Full Button, Workflow & Responsive Audit", () => {
       page.getByText(/Fragile-Padding Sensitivity Stress Test/i)
     ).toBeVisible();
     await expect(
-      page.getByText(/Live Multi-Algorithm Solver Arena/i)
+      page.getByText(/Solver Comparison: three packing methods/i)
     ).toBeVisible();
     await page.getByRole("button", { name: /Replay Live Race/i }).click();
 
@@ -122,6 +122,7 @@ test.describe("BoxSuite V4 Full Button, Workflow & Responsive Audit", () => {
     const notes = page.getByTestId("shopify-import-notes");
     await expect(notes).toContainText("Kitchen → housewares");
     await expect(notes).toContainText(/Measure these first/);
+    await expect(page.getByTestId("small-sample-warning")).toBeVisible();
 
     expect(errors).toEqual([]);
   });

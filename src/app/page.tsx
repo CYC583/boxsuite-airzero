@@ -210,7 +210,7 @@ export default function BoxSuiteStudioPage() {
   const [customCsvInfo, setCustomCsvInfo] = useState<string | null>(null);
   const [shopifyNotes, setShopifyNotes] = useState<Pick<
     ShopifyImportResult,
-    "typeMapping" | "measureFirst"
+    "typeMapping" | "measureFirst" | "cappedLineItems" | "heavySkus"
   > | null>(null);
   const [csvError, setCsvError] = useState<string | null>(null);
   const [cleaningReport, setCleaningReport] = useState<CleaningReport | null>(
@@ -459,7 +459,12 @@ export default function BoxSuiteStudioPage() {
             ? `Shopify · ${res.orders.length.toLocaleString()} 筆訂單 · ${res.skusEstimated} 個 SKU 尺寸為 ML 預估${res.skippedLineItems ? ` · 略過 ${res.skippedLineItems} 筆找不到商品的明細` : ""}`
             : `Shopify · ${res.orders.length.toLocaleString()} orders · ${res.skusEstimated} SKU sizes estimated by ML${res.skippedLineItems ? ` · ${res.skippedLineItems} line item${res.skippedLineItems === 1 ? "" : "s"} skipped (no product match)` : ""}`
         );
-        setShopifyNotes({ typeMapping: res.typeMapping, measureFirst: res.measureFirst });
+        setShopifyNotes({
+          typeMapping: res.typeMapping,
+          measureFirst: res.measureFirst,
+          cappedLineItems: res.cappedLineItems,
+          heavySkus: res.heavySkus,
+        });
         return;
       }
 
@@ -468,9 +473,22 @@ export default function BoxSuiteStudioPage() {
         setCsvError(parsed.error);
         return;
       }
+      const notes: string[] = [];
+      if (parsed.droppedRows)
+        notes.push(
+          isZh
+            ? `略過 ${parsed.droppedRows} 列（缺尺寸或單邊 >48 in：${parsed.oversizeRows}）`
+            : `${parsed.droppedRows} row${parsed.droppedRows === 1 ? "" : "s"} skipped (missing size, or a side >48 in: ${parsed.oversizeRows})`
+        );
+      if (parsed.defaultWeightRows)
+        notes.push(
+          isZh
+            ? `${parsed.defaultWeightRows} 列無重量，暫以 1 lb 計`
+            : `${parsed.defaultWeightRows} row${parsed.defaultWeightRows === 1 ? "" : "s"} had no weight; 1 lb assumed`
+        );
       applyImportedOrders(
         parsed.orders,
-        `${files[0].name} (${parsed.orders.length.toLocaleString()})`
+        `${files[0].name} (${parsed.orders.length.toLocaleString()})${notes.length ? " · " + notes.join(" · ") : ""}`
       );
     } catch (err) {
       console.error("Order import failed:", err);
@@ -1250,6 +1268,18 @@ export default function BoxSuiteStudioPage() {
                               )
                               .join(" · ")}
                           </p>
+                          {(shopifyNotes.cappedLineItems > 0 || shopifyNotes.heavySkus.length > 0) && (
+                            <p className="text-coral">
+                              {shopifyNotes.cappedLineItems > 0 &&
+                                (isZh
+                                  ? `${shopifyNotes.cappedLineItems} 筆明細數量超過 20，已以 20 計。`
+                                  : `${shopifyNotes.cappedLineItems} line item(s) had quantity >20 and were capped at 20. `)}
+                              {shopifyNotes.heavySkus.length > 0 &&
+                                (isZh
+                                  ? `超過 70 lb 的商品（${shopifyNotes.heavySkus.join("、")}）尺寸是外推值，請務必實測。`
+                                  : `Items over 70 lb (${shopifyNotes.heavySkus.join(", ")}) are far outside the training data; measure them.`)}
+                            </p>
+                          )}
                         </div>
                       )}
 

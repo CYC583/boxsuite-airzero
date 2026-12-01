@@ -2,8 +2,9 @@ import { BoardGrade, BoxSpec, DimensionsIn } from "./types";
 import { computeDimSafeInnerDims } from "./corrugatedPhysics";
 
 /**
- * Typical SMB 3-box Uline baseline (the exact "shipping air" status quo):
- * Small (12x10x8"), Medium (16x12x10"), Large (22x18x14"), plus fallback Oversize (28x22x18").
+ * Assumed small-shop status quo: 4 stock sizes (no published source; see the 6- and 10-size
+ * baseline sensitivity in `npm run benchmark`): Small 12×10×8", Medium 16×12×10",
+ * Large 22×18×14" and an XL fallback 30×24×18".
  */
 export function getSmbBaselineSuite(grade: BoardGrade = "32-ECT-C"): BoxSpec[] {
   return [

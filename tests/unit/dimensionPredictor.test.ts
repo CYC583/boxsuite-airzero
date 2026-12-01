@@ -96,8 +96,9 @@ describe("SKU Dimension Predictor (category + weight -> L×W×H)", () => {
     expect(predictDims(served, "unknown_category_xyz", 1).usedFallback).toBe(true);
     // Invalid weight is rejected loudly, not silently
     expect(() => predictDims(served, "health_beauty", 0)).toThrow();
-    // Freshly fitted model agrees with the served one (only rounding differs)
-    const fresh = predictDims(fitDimModel(all.map((r) => r.row), served.k), "health_beauty", 0.6);
-    expect(Math.abs(fresh.dims.l - a.dims.l)).toBeLessThan(0.3);
+    // The served model is exactly the fitted one (no extra rounding), so every prediction
+    // in the browser comes from the model whose metrics are published.
+    const fresh = fitDimModel(all.map((r) => r.row), served.k, served.weightScaling);
+    expect(served.byCategory).toEqual(fresh.byCategory);
   });
 });

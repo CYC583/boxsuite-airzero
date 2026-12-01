@@ -50,9 +50,11 @@ describe("Published headline (10,000 real mixed Olist orders, app defaults)", ()
     expect(p.optimizedPpwrRate).toBeCloseTo(0.254, 2);
   });
 
-  it("passes the independent geometry verifier on every carton", () => {
+  it("passes the geometry verifier on every carton and conserves every ordered unit", () => {
     expect(h.geometry.cartonsChecked).toBeGreaterThan(9900);
     expect(h.geometry.cartonsInvalid).toBe(0);
+    expect(h.geometry.ordersChecked).toBeGreaterThan(9800);
+    expect(h.geometry.ordersInvalid).toBe(0);
   });
 
   it("keeps most of the saving like-for-like and out of sample", () => {

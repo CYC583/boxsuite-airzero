@@ -1,4 +1,4 @@
-import { PackedCarton } from "./types";
+import { Order, OrderPackingResult, PackedCarton } from "./types";
 
 const EPS = 1e-3;
 const MIN_SUPPORT_RATIO = 0.6;
@@ -13,9 +13,10 @@ export interface GeometryVerificationResult {
 }
 
 /**
- * Independent mathematical geometry verifier inspired by binpacking-visualizer.
- * Guarantees 100% zero out-of-bounds, zero 3D overlap, and full base support
- * for every placed item inside a packed carton.
+ * Geometry verifier, written separately from the packer's placement search: re-checks every
+ * placed item for out-of-bounds, pairwise 3D overlap, and ≥60% base support (rigid boxes).
+ * It shares the packer's axis-aligned box model, so it cannot catch errors in that model
+ * itself; `verifyOrderPacking` adds item conservation and size checks against the order.
  */
 export function verifyCartonGeometry(
   carton: PackedCarton
@@ -101,5 +102,71 @@ export function verifyCartonGeometry(
     outOfBoundsErrors,
     overlapErrors,
     supportErrors,
+  };
+}
+
+export interface OrderPackingVerification {
+  valid: boolean;
+  /** SKUs in the order that were not placed, or placed more often than ordered */
+  conservationErrors: string[];
+  /** Placements whose size does not match the ordered item (+ padding) */
+  sizeErrors: string[];
+}
+
+const sorted3 = (a: number, b: number, c: number) => [a, b, c].sort((x, y) => y - x);
+
+/**
+ * Checks a packing result against the order it came from: every ordered unit is placed
+ * exactly once, and each rigid orthogonal placement has the item's own dimensions plus
+ * `padIn` per side. (Mailer contents drape and diagonal placements report a bounding box,
+ * so only their original dimensions are checked.)
+ */
+export function verifyOrderPacking(
+  order: Order,
+  result: OrderPackingResult,
+  padIn: number
+): OrderPackingVerification {
+  const conservationErrors: string[] = [];
+  const sizeErrors: string[] = [];
+  if (!result.success) return { valid: true, conservationErrors, sizeErrors };
+
+  const want = new Map<string, number>();
+  for (const it of order.items) want.set(it.sku, (want.get(it.sku) ?? 0) + 1);
+  const got = new Map<string, number>();
+  const tol = 0.02;
+  for (const c of result.cartons) {
+    const flexible = c.boxSpec.id.endsWith("-MAILER");
+    for (const pl of c.placements) {
+      got.set(pl.sku, (got.get(pl.sku) ?? 0) + 1);
+      const item = order.items.find((i) => i.sku === pl.sku);
+      if (!item) continue;
+      // Rigid placements record the padded size; mailer/SIPP placements the bare item.
+      const orig = sorted3(pl.origLIn, pl.origWIn, pl.origHIn);
+      const real = sorted3(item.lIn, item.wIn, item.hIn);
+      const padded = sorted3(item.lIn + 2 * padIn, item.wIn + 2 * padIn, item.hIn + 2 * padIn);
+      const same = (x: number[], y: number[]) => x.every((v, i) => Math.abs(v - y[i]) <= tol);
+      if (!same(orig, real) && !same(orig, padded)) {
+        sizeErrors.push(`${pl.sku}: recorded ${orig.join("×")} vs ordered ${real.join("×")}`);
+        continue;
+      }
+      if (!flexible && pl.rotationDeg === 0) {
+        const ext = sorted3(pl.dx, pl.dy, pl.dz);
+        if (!same(ext, padded)) {
+          sizeErrors.push(`${pl.sku}: placed ${ext.join("×")} vs item+padding ${padded.map((v) => v.toFixed(2)).join("×")}`);
+        }
+      }
+    }
+  }
+  for (const [sku, n] of want) {
+    const g = got.get(sku) ?? 0;
+    if (g !== n) conservationErrors.push(`${sku}: ordered ${n}, placed ${g}`);
+  }
+  for (const [sku, g] of got) {
+    if (!want.has(sku)) conservationErrors.push(`${sku}: placed ${g}, never ordered`);
+  }
+  return {
+    valid: conservationErrors.length === 0 && sizeErrors.length === 0,
+    conservationErrors,
+    sizeErrors,
   };
 }

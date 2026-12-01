@@ -39,6 +39,10 @@ describe("Shopify CSV import (orders + products exports, sizes from the ML model
     expect(mapShopifyType("Phone Cases")).toBe("telephony");
     expect(mapShopifyType("Dog Toys")).toBe("toys");
     expect(mapShopifyType("Car Accessories")).toBe("auto");
+    expect(mapShopifyType("Sheet Mask")).toBe("health_beauty");
+    expect(mapShopifyType("Ring Light")).toBe("electronics");
+    expect(mapShopifyType("Shoe Rack")).toBe("furniture_decor");
+    expect(mapShopifyType("Apparel & Accessories > Clothing > Shirts")).toBe("fashion_male_clothing");
   });
 
   it("joins the sample exports, expands quantities and reports skipped SKUs", () => {
@@ -72,6 +76,33 @@ describe("Shopify CSV import (orders + products exports, sizes from the ML model
       computeFullPareto: false,
     });
     expect(out.coverage.packedByBoth).toBeGreaterThan(0);
+  });
+
+  it("keeps Type per product, matches SKU-less lines by title, and flags caps and heavy items", () => {
+    const products = [
+      "Handle,Title,Type,Variant SKU,Variant Grams",
+      "mug,Ceramic Mug,Kitchen,MUG-1,400",
+      "sofa,Big Sofa,,SOFA-1,40000", // blank Type must NOT inherit "Kitchen"
+      "tee,Logo Tee,Apparel & Accessories > Clothing > Shirts,,180", // no SKU
+    ].join("\n");
+    const orders = [
+      "Name,Lineitem quantity,Lineitem name,Lineitem sku",
+      "#1,1,Big Sofa,SOFA-1",
+      "#2,2,Logo Tee - M,", // matched by title
+      "#3,25,Ceramic Mug,MUG-1", // capped at 20
+      "#4,1,Mystery Item,", // no SKU, no title match → skipped
+    ].join("\n");
+    const res = importShopifyExports(orders, products, model);
+    expect(res.error).toBeUndefined();
+    const sofa = res.orders.find((o) => o.orderId === "#1")!.items[0];
+    expect(sofa.category).toBe("other");
+    expect(res.orders.find((o) => o.orderId === "#2")!.items).toHaveLength(2);
+    expect(res.orders.find((o) => o.orderId === "#2")!.items[0].category).toBe("fashion_male_clothing");
+    expect(res.orders.find((o) => o.orderId === "#3")!.items).toHaveLength(20);
+    expect(res.cappedLineItems).toBe(1);
+    expect(res.skippedLineItems).toBe(1);
+    expect(res.heavySkus).toEqual(["SOFA-1"]);
+    expect(res.measureFirst[0]).toMatchObject({ sku: "SOFA-1", reason: "unknown-type" });
   });
 
   it("rejects files that are not Shopify exports instead of guessing", () => {

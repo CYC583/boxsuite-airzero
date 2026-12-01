@@ -48,16 +48,12 @@ function main() {
   );
 
   // 3. Served model: all SKUs, selected k, conformal scale from the validation split.
-  //    1-decimal points (~0.05" rounding) keep the lazily loaded payload small; the
-  //    global pool is rebuilt in the browser from byCategory (see globalPool).
+  //    Points are served exactly as fitted (2 decimals), so the browser runs the same model
+  //    that was evaluated; the global pool is rebuilt in the browser from byCategory.
   const fitted = fitDimModel(all.map((r) => r.row), skuLevel.selectedK, skuLevel.selectedWeightScaling);
-  const r1 = (pts: DimModel["global"]) =>
-    pts.map((p) => p.map((x) => Math.round(x * 10) / 10) as [number, number, number, number]);
   const finalModel: DimModel = {
     ...fitted,
-    byCategory: Object.fromEntries(
-      Object.entries(fitted.byCategory).map(([c, pts]) => [c, r1(pts)])
-    ),
+    byCategory: fitted.byCategory,
     global: [],
     weightScaling: skuLevel.selectedWeightScaling,
     conformalScale: skuLevel.conformal.scale,

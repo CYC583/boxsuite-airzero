@@ -9,14 +9,19 @@ import {
 /**
  * Official US EPA WARM Version 16 (Dec 2023) & EPA GHG Emission Factors Hub (2025/2026)
  *
- * - Corrugated Containers: Recycling (-3.14) vs Landfill (+0.18) -> conservative avoided
- *   factor 3.32 MTCO2e / short ton (source reduction saves even more via virgin fiber & forest carbon).
+ * - Corrugated Containers: 3.32 MTCO2e / short ton = WARM's recycling (−3.14) vs landfill
+ *   (+0.18) difference. This is NOT WARM's source-reduction factor (5.58 for the current
+ *   input mix); we use the smaller number as a lower bound and report 5.58 as the upper end.
  * - LDPE Void Fill Film: Source reduction (-1.80) vs Landfill (+0.02) -> 1.82 MTCO2e / short ton
  *   (WARM v16 marks LDPE film recycling as NA / not viable).
  * - Medium/Heavy-Duty Freight Truck: 1.309 kg CO2e / vehicle-mile; 53-ft trailer usable volume
- *   3,000 ft^3; conservative average parcel linehaul distance 750 miles.
+ *   3,000 ft^3; average parcel linehaul distance 750 miles. Upper bound only: parcel networks
+ *   do not remove trailer trips one-for-one, so this is kept out of the headline.
  */
-/** Conservative lower bound: deeper negotiated carrier contracts shrink the saving */
+/**
+ * Saving haircut for the "conservative" money figure (keeps 65% of the computed saving).
+ * Separate from the 0.75 rate factor applied to the Zone-5 list-rate approximation.
+ */
 export const CONSERVATIVE_SAVINGS_FACTOR = 0.65;
 
 export const EPA_FACTORS = {

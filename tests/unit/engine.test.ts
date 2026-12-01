@@ -24,6 +24,8 @@ import {
   DIAGONAL_SHOWCASE_ORDER,
 } from "@/engine/boxCatalog";
 import { optimizeBoxSuite, parseOrdersCsv } from "@/engine/suiteOptimizer";
+import { verifyOrderPacking } from "@/engine/geometryVerifier";
+import { APP_DEFAULT_OPTIONS } from "@/engine/benchmarkHeadline";
 import { computeImpactDelta } from "@/engine/impactCalculator";
 import { BoxSpec, DEFAULT_LDPE_GRAMS_PER_LITER, Order, PackingOptions } from "@/engine/types";
 
@@ -335,6 +337,56 @@ describe("Box-Suite Optimizer, EPA Impact & CSV Parser", () => {
     expect(parsed.orders.length).toBe(1);
     expect(parsed.orders[0].items.length).toBe(2);
     expect(parsed.droppedRows).toBe(1);
+  });
+
+  it("order-level verifier catches a dropped unit and a resized item", () => {
+    const order = {
+      orderId: "V-1",
+      items: [
+        { sku: "A", category: "housewares", lIn: 6, wIn: 4, hIn: 3, weightLb: 1 },
+        { sku: "B", category: "housewares", lIn: 5, wIn: 5, hIn: 2, weightLb: 1 },
+      ],
+    };
+    const res = packOrderWithSuite(order, getSmbBaselineSuite("32-ECT-C"), {
+      ...APP_DEFAULT_OPTIONS,
+      mailerPolicy: "disabled",
+      enableDiagonalRotation: false,
+    });
+    const padIn = APP_DEFAULT_OPTIONS.bufferPaddingCm / 2.54;
+    expect(res.success).toBe(true);
+    expect(verifyOrderPacking(order, res, padIn).valid).toBe(true);
+    // Drop a unit → conservation error
+    const dropped = structuredClone(res);
+    dropped.cartons[0].placements.pop();
+    expect(verifyOrderPacking(order, dropped, padIn).conservationErrors.length).toBe(1);
+    // Shrink an item → size error
+    const shrunk = structuredClone(res);
+    shrunk.cartons[0].placements[0].dx -= 1;
+    expect(verifyOrderPacking(order, shrunk, padIn).sizeErrors.length).toBe(1);
+  });
+
+  it("handles quoted commas, missing weights and quantities in merchant CSVs", () => {
+    const csv = [
+      "order_id,sku,category,length_cm,width_cm,height_cm,quantity",
+      'O-1,POT,"Home, Garden",20,15,10,2',
+      "O-2,MUG,housewares,12,9,9,",
+      "O-3,RUG,decor,200,30,30,1",
+    ].join("\n");
+    const parsed = parseOrdersCsv(csv);
+    expect(parsed.error).toBeUndefined();
+    expect(parsed.orders.map((o) => o.orderId)).toEqual(["O-1", "O-2"]);
+    expect(parsed.orders[0].items).toHaveLength(2); // quantity expanded
+    expect(parsed.orders[0].items[0].category).toBe("Home, Garden");
+    expect(parsed.orders[0].items[0].weightLb).toBe(1); // no weight column → 1 lb, reported
+    expect(parsed.defaultWeightRows).toBe(2);
+    expect(parsed.oversizeRows).toBe(1);
+    const out = optimizeBoxSuite({
+      orders: parsed.orders,
+      targetK: 2,
+      options: APP_DEFAULT_OPTIONS,
+      computeFullPareto: false,
+    });
+    expect(out.coverage.packedByBoth).toBe(2); // previously 450 lb per item → unpackable
   });
 
   it("generates full 32-SKU catalog with DIM-Safe and Multi-Depth flags", () => {

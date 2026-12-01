@@ -59,7 +59,19 @@ function report(label: string, orders: Order[], k = 6) {
     `Saving per order: median ${usd(sv.median)} (IQR ${usd(sv.p25)}-${usd(sv.p75)}), ` +
       `${pct(sv.shareMoreExpensive)} of orders cost more`
   );
-  console.log(`Geometry audit: ${h.geometry.cartonsChecked} cartons, ${h.geometry.cartonsInvalid} invalid · suite: ${h.suite.join(", ")}`);
+  const cd = h.costDetail;
+  console.log(
+    `Cost model detail (Zone-5 approximation): median cost/order ${usd(cd.medianBaselineUsd)} -> ${usd(cd.medianOptimizedUsd)} · ` +
+      `orders hitting the Additional Handling Surcharge ${pct(cd.baselineAhsShare)} -> ${pct(cd.optimizedAhsShare)}`
+  );
+  // CO2e range: WARM v16 corrugated recycling-vs-landfill difference (3.32, used) as the
+  // lower bound; WARM v16 corrugated source-reduction factor (5.58, current mix) as upper.
+  const boardUpper = a.corrugatedCo2eSavedMT * (5.58 / 3.32);
+  console.log(
+    `Materials CO2e range: ${materialCo2.toFixed(1)} t (WARM recycling-vs-landfill, used) to ` +
+      `${(boardUpper + a.ldpeCo2eSavedMT).toFixed(1)} t (WARM source-reduction factor for board)`
+  );
+  console.log(`Geometry audit: ${h.geometry.cartonsChecked} cartons, ${h.geometry.cartonsInvalid} invalid · ${h.geometry.ordersChecked} orders checked for item conservation + size, ${h.geometry.ordersInvalid} invalid · suite: ${h.suite.join(", ")}`);
   return h;
 }
 
@@ -118,6 +130,28 @@ const stock6 = [
   ...getSmbBaselineSuite("32-ECT-C"),
 ];
 line("K = 6 vs 6 stock", computeHeadline(mixed, APP_DEFAULT_OPTIONS, 6, 50000, "status-quo", stock6));
+
+// A stronger stock baseline: 10 common catalog sizes, small to XL
+console.log("\n## Stronger baseline (10 common stock sizes)");
+const s10dims: Array<[number, number, number, number]> = [
+  [6, 4, 3, 20], [8, 6, 4, 30], [9, 6, 4, 30], [10, 8, 6, 40], [12, 9, 6, 40],
+  [12, 10, 8, 45], [14, 10, 8, 50], [16, 12, 10, 55], [22, 18, 14, 65], [30, 24, 18, 85],
+];
+const stock10 = s10dims.map(([l, w, hh, maxWeightLb]) => ({
+  id: `BASE-${l}x${w}x${hh}`,
+  name: `${l}×${w}×${hh}`,
+  innerDims: { l, w, h: hh },
+  boardGrade: (l >= 30 ? "44-ECT-C" : "32-ECT-C") as "32-ECT-C" | "44-ECT-C",
+  maxWeightLb,
+}));
+line("K = 6 vs 10 stock", computeHeadline(mixed, APP_DEFAULT_OPTIONS, 6, 50000, "status-quo", stock10));
+line("K = 10 vs 10 stock", computeHeadline(mixed, APP_DEFAULT_OPTIONS, 10, 50000, "status-quo", stock10));
+
+// Cushioning sensitivity: thicker padding for fragile goods
+console.log("\n## Padding sensitivity (10,000 mixed orders, K = 6)");
+for (const cm of [1, 2]) {
+  line(`${cm} cm padding per side`, computeHeadline(mixed, { ...APP_DEFAULT_OPTIONS, bufferPaddingCm: cm }));
+}
 
 // Standard stock sizes only (no DIM-safe custom insets): what a shop can buy off the shelf
 console.log("\n## Standard stock sizes only (DIM-safe custom sizes off)");

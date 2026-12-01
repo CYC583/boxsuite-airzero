@@ -201,7 +201,7 @@ export function BenchmarkDashboard({
                 unit: "kg",
               },
               {
-                label: isZh ? "塑膠氣泡袋 (LDPE)" : "Plastic air pillows (LDPE)",
+                label: isZh ? "塑膠氣泡袋 (LDPE，若以氣泡袋填滿)" : "Plastic air pillows (LDPE, if void is filled with pillows)",
                 before: perThousand.baselineLdpeKg,
                 after: perThousand.optimizedLdpeKg,
                 unit: "kg",
@@ -233,6 +233,17 @@ export function BenchmarkDashboard({
               ? `對比 ${output!.baselineSuite.length} 款常見庫存箱，包材總重減少 ${(perThousand.totalReductionPct * 100).toFixed(1)}%；仍有 ${(100 - perThousand.optimizedPpwrRate * 100).toFixed(1)}% 訂單超過 2030 上限（增加箱型、讓堅固單品原包裝出貨可再改善）。只比較兩邊都裝得下的訂單；年度數字依年出貨量 ${annualVolume.toLocaleString()} 單推算。`
               : `vs. ${output!.baselineSuite.length} common stock boxes: ${(perThousand.totalReductionPct * 100).toFixed(1)}% less packaging by mass, yet ${(100 - perThousand.optimizedPpwrRate * 100).toFixed(1)}% of orders are still over the 2030 cap (more box sizes and shipping sturdy single items in their own packaging close more of the gap). Only orders both sets can pack are compared; yearly figures are projected to ${annualVolume.toLocaleString()} orders/yr.`}
           </div>
+          {perThousand.measuredOrders < 200 && (
+            <div
+              role="note"
+              data-testid="small-sample-warning"
+              className="mt-2 rounded-lg border border-coral-border bg-coral-soft px-3 py-1.5 text-[11px] text-coral"
+            >
+              {isZh
+                ? `只有 ${perThousand.measuredOrders} 筆訂單：樣本太小，以下年度推算僅供示意，請匯入至少數百筆訂單。`
+                : `Only ${perThousand.measuredOrders} orders: too few for reliable figures. The yearly projections below are illustrative; import at least a few hundred orders.`}
+            </div>
+          )}
         </div>
       )}
 
@@ -597,10 +608,11 @@ export function BenchmarkDashboard({
                     bar: "bg-sage",
                   },
                 ].map((r) => {
+                  // Bars are relative to the materials total (the headline); the freight row
+                  // is an upper-bound estimate shown on the same scale but not added to it.
+                  const materialsTotal = impact.corrugatedCo2eSavedMT + impact.ldpeCo2eSavedMT;
                   const pct =
-                    impact.totalCo2eSavedMT > 0
-                      ? Math.min(100, (r.val / impact.totalCo2eSavedMT) * 100)
-                      : 0;
+                    materialsTotal > 0 ? Math.min(100, (r.val / materialsTotal) * 100) : 0;
                   return (
                     <div key={r.label}>
                       <div className="mb-1.5 flex justify-between text-xs">

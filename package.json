@@ -2,7 +2,7 @@
   "name": "boxsuite-airzero",
   "version": "1.0.0",
   "private": true,
-  "description": "BoxSuite (AirZero) — Browser-native 3D Box-Suite Optimizer, EU PPWR Art. 24 Compliance Engine & 1:1 FEFCO 0201 DXF Generator",
+  "description": "BoxSuite — pick right-sized box sets from real orders to cut cardboard and plastic void fill; measured against the EU PPWR 50% empty-space cap; FEFCO 0201 DXF export",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

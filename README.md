@@ -19,9 +19,11 @@ Shops that stock a few standard boxes ship mostly air and fill it with plastic a
 | **Total packaging** | **727.3 kg** | **617.4 kg** | **−15.1%** |
 | Orders within the EU 2030 50% empty-space cap | 5.3% | 25.4% | ×4.8 |
 
+Same number of sizes on both sides: 6 vs. 6 stock sizes −9.6%; vs. 10 common stock sizes −8.0% (10 tailored sizes: −13.1%).
+
 - Right-sized boxes alone give −13.1%; multi-depth (pre-scored, cut-down) boxes halve the remaining plastic and double cap compliance.
 - Out of sample (design on half the orders, score on the other half): −15.2%. Same features on both sides: −13.5%. A 6-size stock baseline: −9.6%.
-- Using only standard stock sizes (no custom DIM-safe insets): −13.9%, within cap 22.4%.
+- Plain standard stock sizes only (no custom insets, no multi-depth): −13.0%, within cap 11.5%.
 - 74.6% of orders are still over the cap; 12 sizes reach 36.1%, plus shipping sturdy single items in their own packaging 63.9% (upper bound).
 
 Full results, the attribution table, assumptions and sources: [`docs/DEVPOST_SUBMISSION.md`](docs/DEVPOST_SUBMISSION.md). The 50% cap is Regulation (EU) 2025/40 (PPWR) Art. 24: all void fill counts as empty space; it applies from 1 January 2030 (or 36 months after the Commission's calculation-method act, if later).
@@ -41,7 +43,7 @@ procurement CSV · FEFCO 0201 .DXF (CUT / CREASE / multi-depth SCORE) · packing
 ```
 
 - **3D packer** (`src/engine/packer3d.ts`): extreme-point placement, 6 rotations, ≥60% base support, diagonal fit for long items, multi-depth scored boxes, 2-box splits, paper mailers for soft goods.
-- **Geometry verifier** (`geometryVerifier.ts`): no overlaps, in bounds, supported — checked on every carton of all 10,000 orders (0 invalid).
+- **Geometry verifier** (`geometryVerifier.ts`): no overlaps, in bounds, ≥60% base support on every carton, plus every ordered unit placed once at its own size — checked on all 10,000 orders (0 invalid).
 - **Box-set optimizer** (`suiteOptimizer.ts`): seeded greedy + simulated annealing; baseline and BoxSuite are compared only on orders both can pack.
 - **ML size estimator** (`dimensionPredictor.ts`, `dimModelEval.ts`): k and weight scaling chosen on a validation split; on held-out SKUs the median volume error is ×1.56 (vs. ×1.92 category median); a box set designed from estimated sizes keeps 81.9% of the waste saving (95% CI 75.0–88.8%, 7 folds).
 - **Shopify import** (`shopifyImport.ts`): joins the orders export with the products export (weights, types), sizes every SKU with the ML model, and shows the type mapping plus which SKUs to measure first. Try it with `public/data/sample-shopify-*.csv`.
@@ -60,7 +62,7 @@ npm install
 npm run dev            # http://localhost:3000
 npm run lint           # ESLint
 npm run typecheck      # strict TypeScript
-npm test               # 30 Vitest tests, incl. headline snapshot, ML metrics, Shopify import
+npm test               # 33 Vitest tests, incl. headline snapshot, ML metrics, Shopify import
 npm run benchmark      # reprints every published number from the raw order data
 npm run train:dims     # retrains the size estimator and rewrites public/data/dim-model.json
 npm run test:e2e       # Playwright end-to-end tests

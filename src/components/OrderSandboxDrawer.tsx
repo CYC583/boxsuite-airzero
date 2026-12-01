@@ -193,8 +193,8 @@ export function OrderSandboxDrawer({
               <CheckCircle2 className="h-3.5 w-3.5" />
               {geoCheck.valid
                 ? isZh
-                  ? "幾何驗證：0 穿模 · 0 越界 · 100% 支撐"
-                  : "Verified: 0 overlaps · 0 OOB · 100% supported"
+                  ? "幾何驗證：0 穿模 · 0 越界 · 底面支撐皆 ≥60%"
+                  : "Verified: 0 overlaps · 0 out of bounds · all items ≥60% supported"
                 : "Geometry check warning"}
             </span>
           )}
