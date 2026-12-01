@@ -261,6 +261,55 @@ export function evaluateFold(
  * (each removes only its own orders' SKUs), so the folds are not fully independent and the
  * t-intervals should be read as somewhat optimistic.
  */
+/** The disjoint evaluation folds used by decisionLevelEval (exposed so tests can run them in chunks) */
+export function decisionLevelFolds(
+  mixed: CompactOrder[],
+  multi: CompactOrder[],
+  ordersPerFold = 400,
+  folds = 25,
+  seed = 20261201,
+  poolSource: "all" | "multi" = "all"
+): { all: CompactOrder[]; evalSets: CompactOrder[][] } {
+  const byId = new Map<string, CompactOrder>();
+  for (const o of [...mixed, ...multi]) if (!byId.has(o.id)) byId.set(o.id, o);
+  const all = [...byId.values()];
+  const pool = shuffled(poolSource === "multi" ? multi : all, seed);
+  const n = Math.min(folds, Math.floor(pool.length / ordersPerFold));
+  const evalSets: CompactOrder[][] = [];
+  for (let f = 0; f < n; f++) evalSets.push(pool.slice(f * ordersPerFold, (f + 1) * ordersPerFold));
+  return { all, evalSets };
+}
+
+/** Mean, 95% t-intervals and paired differences over a set of fold results */
+export function summarizeFolds(foldResults: FoldResult[], ordersPerFold: number): DecisionLevelMetrics {
+  const waste = (pick: (r: FoldResult) => { wasteSavingRecovered: number }) =>
+    foldResults.map((r) => pick(r).wasteSavingRecovered);
+  const diff = (a: number[], b: number[]) => a.map((x, i) => x - b[i]);
+  const servedW = waste((r) => r.knnPredictedDims);
+  const weightW = waste((r) => r.weightOnlyKnnDims);
+  const catW = waste((r) => r.categoryMedianDims);
+  return {
+    folds: foldResults.length,
+    ordersPerFold,
+    knnWasteSavingRecovered: interval(servedW),
+    weightOnlyWasteSavingRecovered: interval(weightW),
+    categoryMedianWasteSavingRecovered: interval(catW),
+    knnMinusCategoryMedian: interval(diff(servedW, catW)),
+    knnMinusWeightOnly: interval(diff(servedW, weightW)),
+    knnCostSavingRecovered: interval(foldResults.map((r) => r.knnPredictedDims.costSavingRecovered)),
+    foldResults,
+  };
+}
+
+/**
+ * Decision-level evaluation over many disjoint, randomly sampled folds of held-out orders
+ * (all 13,000 benchmark orders, deduplicated), reported as mean with a 95% t-interval and
+ * paired per-fold comparisons against weight-only k-NN and the category-median baseline.
+ *
+ * The folds' *evaluation* orders are disjoint, but their training sets overlap heavily
+ * (each removes only its own orders' SKUs), so the folds are not fully independent and the
+ * t-intervals should be read as somewhat optimistic.
+ */
 export function decisionLevelEval(
   mixed: CompactOrder[],
   multi: CompactOrder[],
@@ -273,38 +322,9 @@ export function decisionLevelEval(
   /** "all": folds drawn from every order; "multi": only multi-item orders (the harder case) */
   poolSource: "all" | "multi" = "all"
 ): DecisionLevelMetrics {
-  const byId = new Map<string, CompactOrder>();
-  for (const o of [...mixed, ...multi]) if (!byId.has(o.id)) byId.set(o.id, o);
-  const all = [...byId.values()];
-  const pool = shuffled(poolSource === "multi" ? multi : all, seed);
-  const n = Math.min(folds, Math.floor(pool.length / ordersPerFold));
-  const foldResults: FoldResult[] = [];
-  for (let f = 0; f < n; f++) {
-    foldResults.push(
-      evaluateFold(
-        all,
-        pool.slice(f * ordersPerFold, (f + 1) * ordersPerFold),
-        served,
-        weightOnly,
-        featuresBySku
-      )
-    );
-  }
-  const waste = (pick: (r: FoldResult) => { wasteSavingRecovered: number }) =>
-    foldResults.map((r) => pick(r).wasteSavingRecovered);
-  const diff = (a: number[], b: number[]) => a.map((x, i) => x - b[i]);
-  const servedW = waste((r) => r.knnPredictedDims);
-  const weightW = waste((r) => r.weightOnlyKnnDims);
-  const catW = waste((r) => r.categoryMedianDims);
-  return {
-    folds: n,
-    ordersPerFold,
-    knnWasteSavingRecovered: interval(servedW),
-    weightOnlyWasteSavingRecovered: interval(weightW),
-    categoryMedianWasteSavingRecovered: interval(catW),
-    knnMinusCategoryMedian: interval(diff(servedW, catW)),
-    knnMinusWeightOnly: interval(diff(servedW, weightW)),
-    knnCostSavingRecovered: interval(foldResults.map((r) => r.knnPredictedDims.costSavingRecovered)),
-    foldResults,
-  };
+  const { all, evalSets } = decisionLevelFolds(mixed, multi, ordersPerFold, folds, seed, poolSource);
+  const foldResults = evalSets.map((evalRaw) =>
+    evaluateFold(all, evalRaw, served, weightOnly, featuresBySku)
+  );
+  return summarizeFolds(foldResults, ordersPerFold);
 }

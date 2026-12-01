@@ -11,7 +11,13 @@ import {
   predictDims,
   rowsFromCompactOrders,
 } from "@/engine/dimensionPredictor";
-import { CompactOrder, decisionLevelEval } from "@/engine/dimModelEval";
+import {
+  CompactOrder,
+  FoldResult,
+  decisionLevelFolds,
+  evaluateFold,
+  summarizeFolds,
+} from "@/engine/dimModelEval";
 import { getCandidateCatalog } from "@/engine/boxCatalog";
 
 const load = (f: string): CompactOrder[] =>
@@ -62,31 +68,48 @@ describe("SKU Dimension Predictor (category + weight + listing features -> L×W�
     expect(served.metrics).toEqual(m);
   }, 120000); // 72-configuration validation search
 
-  it("keeps the box-suite saving across 25 held-out folds, significantly above the category median", () => {
-    const m = served.metrics!;
-    const cfg = { k: m.selectedK, weightScaling: m.selectedWeightScaling, featureWeight: m.selectedFeatureWeight };
-    const wo = { ...m.weightOnly, featureWeight: 0 };
-    const d = decisionLevelEval(mixed, multi, cfg, wo, features, 400, 25);
-    expect(d.folds).toBe(25);
-    for (const f of d.foldResults) {
-      expect(f.knnPredictedDims.packedOrders).toBe(f.oracleTrueDims.packedOrders);
+  // The 25-fold decision-level test runs in chunks of 5 folds so no single test blocks the
+  // worker for long (a 50 s synchronous run times out Vitest's worker RPC on slow CI hosts).
+  describe("decision level: 25 held-out folds over all orders", () => {
+    const m = () => served.metrics!;
+    const cfg = () => ({
+      k: m().selectedK,
+      weightScaling: m().selectedWeightScaling,
+      featureWeight: m().selectedFeatureWeight,
+    });
+    const wo = () => ({ ...m().weightOnly, featureWeight: 0 });
+    const plan = decisionLevelFolds(mixed, multi, 400, 25);
+    const results: FoldResult[] = [];
+    for (let c = 0; c < 5; c++) {
+      it(`folds ${c * 5 + 1}–${c * 5 + 5}`, () => {
+        for (const evalRaw of plan.evalSets.slice(c * 5, c * 5 + 5)) {
+          const f = evaluateFold(plan.all, evalRaw, cfg(), wo(), features);
+          expect(f.knnPredictedDims.packedOrders).toBe(f.oracleTrueDims.packedOrders);
+          results.push(f);
+        }
+      }, 120000);
     }
-    expect(d.knnWasteSavingRecovered.lo).toBeGreaterThan(0.9);
-    expect(d.knnCostSavingRecovered.mean).toBeGreaterThan(0.95);
-    expect(d.knnMinusCategoryMedian.lo).toBeGreaterThan(0); // significant at 95%
-    // The published decision-level numbers are exactly what this code produces
-    const { foldResults: _a, ...pub } = served.decisionLevel!;
-    const { foldResults: _b, ...now } = d;
-    void _a;
-    void _b;
-    expect(pub).toEqual(now);
-  }, 180000); // 25 folds × 4 suite optimizations
+    it("keeps the saving, significantly above the category median, exactly as published", () => {
+      const d = summarizeFolds(results, 400);
+      expect(d.folds).toBe(25);
+      expect(d.knnWasteSavingRecovered.lo).toBeGreaterThan(0.9);
+      expect(d.knnCostSavingRecovered.mean).toBeGreaterThan(0.95);
+      expect(d.knnMinusCategoryMedian.lo).toBeGreaterThan(0); // significant at 95%
+      const { foldResults: _a, ...pub } = served.decisionLevel!;
+      const { foldResults: _b, ...now } = d;
+      void _a;
+      void _b;
+      expect(pub).toEqual(now);
+    });
+  });
 
   it("reports the harder multi-item-only setup too, without overstating it", () => {
-    const m = served.metrics!;
-    const cfg = { k: m.selectedK, weightScaling: m.selectedWeightScaling, featureWeight: m.selectedFeatureWeight };
-    const wo = { ...m.weightOnly, featureWeight: 0 };
-    const d = decisionLevelEval(mixed, multi, cfg, wo, features, 400, 7, undefined, "multi");
+    const mm = served.metrics!;
+    const c = { k: mm.selectedK, weightScaling: mm.selectedWeightScaling, featureWeight: mm.selectedFeatureWeight };
+    const w = { ...mm.weightOnly, featureWeight: 0 };
+    const plan = decisionLevelFolds(mixed, multi, 400, 7, undefined, "multi");
+    const res = plan.evalSets.map((e) => evaluateFold(plan.all, e, c, w, features));
+    const d = summarizeFolds(res, 400);
     expect(d.folds).toBe(7);
     expect(served.decisionLevelMultiOnly?.knnMinusCategoryMedian).toEqual(d.knnMinusCategoryMedian);
     expect(served.decisionLevelMultiOnly?.knnWasteSavingRecovered).toEqual(d.knnWasteSavingRecovered);
