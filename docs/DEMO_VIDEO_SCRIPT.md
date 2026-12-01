@@ -22,16 +22,16 @@
 **Visual:** Click **02 Optimize Suite** (default: **10,000 Real Store Orders**). Hold on the green **"Per 1,000 orders shipped"** strip, then point at its footnote. Slide **How many box sizes** from 6 to 12 and back. Briefly show the **padding stress test** table.
 
 **EN:**
-> "BoxSuite picks six right-sized, height-adjustable box sizes for these orders. Per thousand orders, plastic film drops by half and total packaging by fifteen percent, and orders within the EU's 2030 fifty-percent empty-space cap go from five percent to twenty-five. Against a bigger ten-size stock set the saving is still eight percent. Most orders are still over the cap — and the tool says so."
+> "BoxSuite picks six right-sized, height-adjustable box sizes for these orders. Per thousand orders, plastic film drops by half and total packaging by eight to fifteen percent, depending on the boxes a shop uses today, and orders within the EU's 2030 fifty-percent empty-space cap go from five percent to twenty-five. Against a bigger ten-size stock set the saving is still eight percent. Most orders are still over the cap — and the tool says so."
 
 **繁中：**
-> 「BoxSuite 為這些訂單挑出六種合身、可調高度的箱子。每一千單，塑膠膜少一半、包材總重少 15%，符合歐盟 2030 年空箱 50% 上限的訂單從 5% 提升到 25%。就算對比十種尺寸的庫存箱組，包材仍少 8%。多數訂單仍然超標——工具會直接標出來。」
+> 「BoxSuite 為這些訂單挑出六種合身、可調高度的箱子。每一千單，塑膠膜少一半、包材總重少 8–15%（視店家現有箱型而定），符合歐盟 2030 年空箱 50% 上限的訂單從 5% 提升到 25%。就算對比十種尺寸的庫存箱組，包材仍少 8%。多數訂單仍然超標——工具會直接標出來。」
 
 ---
 
 ## 3 · 1:15–1:50 — ML: "Never measured your products?"
 
-**Visual:** Step 2 → **Upload Your CSV** → select the two sample Shopify files (`sample-shopify-orders.csv` + `sample-shopify-products.csv`): the sidebar shows "Shopify · 4 orders · 6 SKU sizes estimated by ML", the type mapping and "Measure these first", and the dashboard re-computes. Cut to **How We Calculate** → the Machine Learning card (hold 3 s).
+**Visual:** Step 2 → **Upload Your CSV** → select the two sample Shopify store files (`sample-shopify-store-orders.csv` + `sample-shopify-store-products.csv`, 200 synthetic orders): the sidebar shows the order count, "SKU sizes estimated by ML", the cancelled/refunded orders excluded, the type mapping and "Measure these first", and the dashboard re-computes. Cut to **How We Calculate** → the Machine Learning card (hold 3 s).
 
 **EN:**
 > "A Shopify export has weights and product types, but no sizes. A nearest-neighbour model trained on eighty-five hundred real products estimates them, so a shop can import its order history as-is — and on orders it never saw, the box set it designs still keeps about eighty percent of the waste saving. It plans the box set, and tells you which products to measure first."
@@ -43,7 +43,7 @@
 
 ## 4 · 1:50–2:25 — From plan to boxes
 
-**Visual:** Step 2 → **Export Spec .CSV** (procurement list with quantities per 1,000 orders). Step 3 → drag the **3D fold preview** slider, click **Download 1:1 Factory .DXF**. Flash a terminal: `npm run benchmark` output, then `npm test` → **39 passed**.
+**Visual:** Step 2 → **Export Spec .CSV** (procurement list with quantities per 1,000 orders). Step 3 → drag the **3D fold preview** slider, click **Download 1:1 Factory .DXF**. Flash a terminal: `npm run benchmark` output, then `npm test` → **42 passed**.
 
 **EN:**
 > "The output is something a shop can act on Monday: which box sizes to order and how many per thousand orders — even with plain off-the-shelf sizes only, packaging still drops thirteen percent — plus factory-ready cut files. And in our rate model, smaller boxes also make the median order cheaper to ship — that's why a shop would actually switch."

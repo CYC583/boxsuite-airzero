@@ -100,8 +100,8 @@ export function SolverArenaCard({
               </h3>
               <span className="rounded-full border border-sage-border bg-sage-soft px-2 py-0.5 font-mono text-[10px] font-semibold text-sage">
                 {isZh
-                  ? `每千單多省 $${savePer1kOrders.toLocaleString()} (-${Math.max(0, arena.saVsGreedySavingsPct)}%)`
-                  : `Saves $${savePer1kOrders.toLocaleString()}/1k orders (-${Math.max(0, arena.saVsGreedySavingsPct)}%)`}
+                  ? `比貪婪法每千單少 $${savePer1kOrders.toLocaleString()} 成本（平均，-${Math.max(0, arena.saVsGreedySavingsPct)}%）`
+                  : `vs. greedy: $${savePer1kOrders.toLocaleString()} less cost per 1k orders (mean, -${Math.max(0, arena.saVsGreedySavingsPct)}%)`}
               </span>
               <span className="rounded-full border border-hairline bg-stone px-2 py-0.5 font-mono text-[10px] text-slate">
                 {isZh
@@ -144,8 +144,8 @@ export function SolverArenaCard({
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-slate">
             <span>
               {isZh
-                ? "複合目標函數 J(B) 收斂曲線（含運費＋PPWR＋包材懲罰，越低越優）"
-                : "Composite Objective J(B) Convergence (Cost + PPWR + Board Penalty)"}
+                ? "複合目標函數 J(B) 收斂曲線（運費＋空箱率超過 50% 懲罰＋紙板，越低越好）"
+                : "Composite Objective J(B) Convergence (cost + >50% empty-space penalty + board)"}
             </span>
             {latestPoint && (
               <span className="rounded-md bg-stone px-2 py-0.5 text-ink tabular-nums">
@@ -252,7 +252,7 @@ export function SolverArenaCard({
 
                 <div className="mt-2.5 grid grid-cols-3 gap-2 border-t border-hairline/70 pt-2 font-mono text-[10px]">
                   <div>
-                    <span className="text-steel">PPWR </span>
+                    <span className="text-steel">≤50% empty </span>
                     <span className="font-semibold text-sage">
                       {c.ppwrCompliancePct}%
                     </span>

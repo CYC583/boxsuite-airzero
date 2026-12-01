@@ -71,6 +71,13 @@ function report(label: string, orders: Order[], k = 6) {
     `Materials CO2e range: ${materialCo2.toFixed(1)} t (avoided boxes would have been recycled, used) to ` +
       `${(boardUpper + a.ldpeCo2eSavedMT).toFixed(1)} t (would have been landfilled)`
   );
+  // Weighted by the US corrugated-box recycling rate (US EPA Facts & Figures: 96.5% in 2018)
+  const r = 0.965;
+  const boardWeighted =
+    a.corrugatedCo2eSavedMT *
+    ((r * EPA_FACTORS.corrugatedAvoidedMTPerShortTon + (1 - r) * EPA_FACTORS.corrugatedAvoidedUpperMTPerShortTon) /
+      EPA_FACTORS.corrugatedAvoidedMTPerShortTon);
+  console.log(`Materials CO2e at the US 96.5% box recycling rate: ${(boardWeighted + a.ldpeCo2eSavedMT).toFixed(1)} t`);
   const cuts = h.multiDepthCutsPerThousand;
   console.log(`Multi-depth cut-downs: ${cuts} per 1,000 orders → at 20 s each, ${(cuts * 20 / 3600).toFixed(1)} labour hours per 1,000 orders`);
   console.log(`Geometry audit: ${h.geometry.cartonsChecked} cartons, ${h.geometry.cartonsInvalid} invalid · ${h.geometry.ordersChecked} orders checked for item conservation + size, ${h.geometry.ordersInvalid} invalid · suite: ${h.suite.join(", ")}`);
@@ -90,7 +97,7 @@ console.log("\n## Path to the 2030 cap (10,000 mixed orders)");
 const scenarios: Array<[string, Partial<typeof APP_DEFAULT_OPTIONS>, number]> = [
   ["K = 6 (default)", {}, 6],
   ["K = 12", {}, 12],
-  ["K = 12 + ship sturdy single items in own packaging (SIPP)", { enableSipp: true }, 12],
+  ["K = 12 + ship sturdy single items in own packaging (SIPP; packaging % counts no shipper box for those items — upper bound)", { enableSipp: true }, 12],
 ];
 for (const [name, patch, k] of scenarios) {
   const h = computeHeadline(mixed, { ...APP_DEFAULT_OPTIONS, ...patch }, k);

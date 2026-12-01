@@ -368,7 +368,7 @@ describe("Box-Suite Optimizer, EPA Impact & CSV Parser", () => {
   it("rejects bad quantities, reads thousands separators and semicolons, and flags unclosed quotes", () => {
     const csv = [
       "order_id;sku;length_cm;width_cm;height_cm;weight_g;quantity",
-      'A;X;20;15;10;"1,200";2',
+      'A;X;20;15;10;"1.200";2', // European thousands separator in a ;-file
       "B;Y;20;15;10;300;0",
       "C;Z;20;15;10;300;abc",
       "D;W;20;15;10;300;500",
@@ -382,6 +382,39 @@ describe("Box-Suite Optimizer, EPA Impact & CSV Parser", () => {
     expect(parsed.orders[1].items).toHaveLength(50);
     const broken = parseOrdersCsv('order_id,length_cm,width_cm,height_cm\n"A,20,15,10\n');
     expect(broken.error).toMatch(/never closed/);
+  });
+
+  it("prefers the most specific column alias, reads decimal commas and unit-less weights", () => {
+    // "order_id" must win over "id" wherever it appears; "weight" with cm means grams
+    const csv = [
+      "id;order_id;length_cm;width_cm;height_cm;weight",
+      "1;A;12,5;10;8;500",
+      "2;A;20;15;10;300",
+    ].join("\n");
+    const parsed = parseOrdersCsv(csv);
+    expect(parsed.error).toBeUndefined();
+    expect(parsed.orders).toHaveLength(1);
+    expect(parsed.orders[0].items).toHaveLength(2);
+    expect(parsed.orders[0].items[0].lIn).toBeCloseTo(12.5 / 2.54, 1);
+    expect(parsed.orders[0].items[0].weightLb).toBeCloseTo(0.5 / 0.45359237, 1);
+    // An empty weight_g falls back to weight_lb
+    const both = parseOrdersCsv("order_id,length_in,width_in,height_in,weight_g,weight_lb\nB,6,4,3,,5\n");
+    expect(both.orders[0].items[0].weightLb).toBe(5);
+  });
+
+  it("keeps a bare inch mark literal and drops misaligned rows instead of shifting data", () => {
+    const csv = [
+      "order_id,sku,length_in,width_in,height_in,weight_lb",
+      'A,Frame 8x10",10,8,1,1',
+      'B,Frame 5x7",7,5,1,1',
+      "C,Odd,6,4,3,1,EXTRA",
+    ].join("\n");
+    const parsed = parseOrdersCsv(csv);
+    expect(parsed.error).toBeUndefined();
+    expect(parsed.orders.map((o) => o.orderId)).toEqual(["A", "B"]);
+    expect(parsed.orders[0].items[0].sku).toBe('Frame 8x10"');
+    expect(parsed.orders[1].items[0].lIn).toBe(7);
+    expect(parsed.malformedRows).toBe(1);
   });
 
   it("handles quoted commas, missing weights and quantities in merchant CSVs", () => {

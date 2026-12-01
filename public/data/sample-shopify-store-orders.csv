@@ -1,0 +1,273 @@
+Name,Email,Financial Status,Cancelled at,Lineitem quantity,Lineitem name,Lineitem price,Lineitem sku
+#2001,,paid,,1,Linen Pillow Cover,29.00,PIL-LIN-18
+#2002,,paid,,2,Pour-Over Coffee Beans,14.00,COF-250
+#2002,,,,1,Oak Photo Frame 5x7,19.00,FRM-57
+#2003,,paid,,1,Ceramic Dog Bowl,27.00,PET-BOWL
+#2004,,paid,,1,Resistance Band Set,22.00,
+#2004,,,,1,Braided USB-C Cable,15.00,USB-C-2M
+#2005,,paid,,1,Leather Card Wallet,35.00,WAL-CARD
+#2005,,,,1,Pour-Over Coffee Beans,14.00,COF-250
+#2006,,paid,,1,Linen Pillow Cover,29.00,PIL-LIN-18
+#2007,,paid,,1,A5 Dotted Notebook,16.00,NB-A5
+#2008,,refunded,,1,Canvas Tote Bag,24.00,TOTE-CNV
+#2009,,paid,,2,Yoga Mat Strap,12.00,YOG-STR
+#2010,,paid,,2,Loose Leaf Tea Tin,12.00,TEA-TIN
+#2011,,paid,,1,"Soap Bar, Lavender",6.00,SOAP-LAV
+#2012,,paid,2026-11-02 10:14:00 +0000,1,"Soap Bar, Lavender",6.00,SOAP-LAV
+#2012,,,,1,Loose Leaf Tea Tin,12.00,TEA-TIN
+#2012,,,,1,Recycled Phone Case,25.00,CASE-REC
+#2013,,paid,,1,Yoga Mat Strap,12.00,YOG-STR
+#2014,,paid,,1,"Soy Candle, Cedar",22.00,CAN-CED
+#2015,,paid,,2,Canvas Tote Bag,24.00,TOTE-CNV
+#2016,,paid,,1,Travel Tumbler 16oz,26.00,TUM-16
+#2017,,paid,,2,Oak Photo Frame 5x7,19.00,FRM-57
+#2018,,paid,,1,Plush Bear,20.00,TOY-BEAR
+#2018,,,,1,Vitamin C Face Serum,28.00,SER-VC
+#2019,,paid,,1,"Ceramic Mug, Speckled",18.00,MUG-SPK
+#2019,,,,2,Travel Tumbler 16oz,26.00,TUM-16
+#2019,,,,2,A5 Dotted Notebook,16.00,NB-A5
+#2020,,paid,,1,Ceramic Dog Bowl,27.00,PET-BOWL
+#2020,,,,1,Canvas Tote Bag,24.00,TOTE-CNV
+#2021,,paid,,1,Travel Tumbler 16oz,26.00,TUM-16
+#2021,,,,2,"Ceramic Mug, Speckled",18.00,MUG-SPK
+#2022,,paid,,2,"Soap Bar, Lavender",6.00,SOAP-LAV
+#2022,,,,1,Linen Pillow Cover,29.00,PIL-LIN-18
+#2023,,paid,,1,Oak Photo Frame 5x7,19.00,FRM-57
+#2024,,paid,,2,Organic Bath Towel,34.00,TWL-BATH
+#2025,,paid,,1,Yoga Mat Strap,12.00,YOG-STR
+#2026,,paid,,1,Herb Garden Seed Kit,18.00,SEED-KIT
+#2027,,paid,,1,A5 Dotted Notebook,16.00,NB-A5
+#2027,,,,1,Resistance Band Set,22.00,BAND-SET
+#2028,,paid,,1,A5 Dotted Notebook,16.00,NB-A5
+#2029,,paid,,1,"Ceramic Mug, Speckled",18.00,MUG-SPK
+#2030,,paid,,1,Linen Pillow Cover,29.00,PIL-LIN-18
+#2031,,paid,,2,Organic Bath Towel,34.00,TWL-BATH
+#2032,,paid,,1,Recycled Phone Case,25.00,CASE-REC
+#2033,,paid,,1,Leather Card Wallet,35.00,
+#2034,,paid,,1,Resistance Band Set,22.00,BAND-SET
+#2035,,paid,,1,Oak Photo Frame 5x7,19.00,FRM-57
+#2036,,paid,,1,"Soap Bar, Lavender",6.00,SOAP-LAV
+#2037,,paid,,1,Braided USB-C Cable,15.00,USB-C-2M
+#2037,,,,1,Vitamin C Face Serum,28.00,SER-VC
+#2037,,,,1,Leather Card Wallet,35.00,WAL-CARD
+#2038,,paid,,1,Canvas Tote Bag,24.00,TOTE-CNV
+#2039,,paid,,1,Linen Pillow Cover,29.00,PIL-LIN-18
+#2040,,paid,,1,Recycled Phone Case,25.00,CASE-REC
+#2040,,,,1,Travel Tumbler 16oz,26.00,TUM-16
+#2041,,paid,,1,Canvas Tote Bag,24.00,TOTE-CNV
+#2041,,,,1,Loose Leaf Tea Tin,12.00,TEA-TIN
+#2042,,paid,,2,A5 Dotted Notebook,16.00,NB-A5
+#2043,,paid,,1,Ceramic Dog Bowl,27.00,PET-BOWL
+#2044,,paid,,1,Canvas Tote Bag,24.00,TOTE-CNV
+#2045,,paid,,1,Yoga Mat Strap,12.00,YOG-STR
+#2045,,,,2,Linen Pillow Cover,29.00,PIL-LIN-18
+#2046,,paid,,1,Recycled Phone Case,25.00,CASE-REC
+#2047,,paid,,1,Loose Leaf Tea Tin,12.00,TEA-TIN
+#2047,,,,1,Herb Garden Seed Kit,18.00,SEED-KIT
+#2048,,paid,,1,Herb Garden Seed Kit,18.00,SEED-KIT
+#2048,,,,1,Organic Bath Towel,34.00,TWL-BATH
+#2049,,refunded,,1,Pour-Over Coffee Beans,14.00,COF-250
+#2049,,,,1,Travel Tumbler 16oz,26.00,TUM-16
+#2050,,paid,,1,Loose Leaf Tea Tin,12.00,TEA-TIN
+#2050,,,,1,Ceramic Dog Bowl,27.00,PET-BOWL
+#2051,,paid,,2,"Soy Candle, Cedar",22.00,CAN-CED
+#2052,,paid,,1,"Soap Bar, Lavender",6.00,SOAP-LAV
+#2053,,paid,,1,Travel Tumbler 16oz,26.00,TUM-16
+#2054,,paid,,1,Pour-Over Coffee Beans,14.00,COF-250
+#2055,,paid,,1,Canvas Tote Bag,24.00,TOTE-CNV
+#2056,,paid,,1,Leather Card Wallet,35.00,WAL-CARD
+#2056,,,,2,"Soy Candle, Cedar",22.00,CAN-CED
+#2056,,,,2,Vitamin C Face Serum,28.00,SER-VC
+#2057,,paid,,2,Recycled Phone Case,25.00,CASE-REC
+#2058,,paid,,1,Plush Bear,20.00,TOY-BEAR
+#2059,,paid,,1,Canvas Tote Bag,24.00,TOTE-CNV
+#2060,,paid,,1,Canvas Tote Bag,24.00,TOTE-CNV
+#2060,,,,2,Resistance Band Set,22.00,BAND-SET
+#2061,,paid,,1,Recycled Phone Case,25.00,CASE-REC
+#2061,,,,2,Loose Leaf Tea Tin,12.00,TEA-TIN
+#2062,,paid,,1,Yoga Mat Strap,12.00,
+#2063,,paid,,1,Resistance Band Set,22.00,BAND-SET
+#2063,,,,1,"Ceramic Mug, Speckled",18.00,MUG-SPK
+#2064,,paid,,2,Ceramic Dog Bowl,27.00,PET-BOWL
+#2064,,,,1,Herb Garden Seed Kit,18.00,SEED-KIT
+#2065,,paid,2026-11-02 10:14:00 +0000,1,Braided USB-C Cable,15.00,USB-C-2M
+#2066,,paid,,1,Travel Tumbler 16oz,26.00,TUM-16
+#2066,,,,1,Vitamin C Face Serum,28.00,SER-VC
+#2067,,paid,,1,Plush Bear,20.00,TOY-BEAR
+#2067,,,,1,"Soap Bar, Lavender",6.00,SOAP-LAV
+#2068,,paid,,1,Linen Pillow Cover,29.00,PIL-LIN-18
+#2068,,,,1,Yoga Mat Strap,12.00,YOG-STR
+#2069,,paid,,1,"Soap Bar, Lavender",6.00,SOAP-LAV
+#2070,,paid,,1,Oak Photo Frame 5x7,19.00,FRM-57
+#2070,,,,1,Recycled Phone Case,25.00,CASE-REC
+#2071,,paid,,1,"Ceramic Mug, Speckled",18.00,MUG-SPK
+#2072,,paid,,1,Oak Photo Frame 5x7,19.00,FRM-57
+#2073,,paid,,1,Pour-Over Coffee Beans,14.00,COF-250
+#2074,,paid,,1,Yoga Mat Strap,12.00,YOG-STR
+#2075,,paid,,2,Plush Bear,20.00,TOY-BEAR
+#2075,,,,1,"Ceramic Mug, Speckled",18.00,MUG-SPK
+#2076,,paid,,1,Pour-Over Coffee Beans,14.00,COF-250
+#2077,,paid,,1,Yoga Mat Strap,12.00,YOG-STR
+#2077,,,,1,"Ceramic Mug, Speckled",18.00,MUG-SPK
+#2077,,,,1,Oak Photo Frame 5x7,19.00,FRM-57
+#2078,,paid,,1,Resistance Band Set,22.00,BAND-SET
+#2079,,paid,,1,Recycled Phone Case,25.00,CASE-REC
+#2079,,,,1,Braided USB-C Cable,15.00,USB-C-2M
+#2080,,paid,,1,Yoga Mat Strap,12.00,YOG-STR
+#2081,,paid,,1,"Ceramic Mug, Speckled",18.00,MUG-SPK
+#2081,,,,1,Canvas Tote Bag,24.00,TOTE-CNV
+#2082,,paid,,2,Resistance Band Set,22.00,BAND-SET
+#2083,,paid,,1,"Soy Candle, Cedar",22.00,CAN-CED
+#2084,,paid,,1,Travel Tumbler 16oz,26.00,TUM-16
+#2084,,,,2,Linen Pillow Cover,29.00,PIL-LIN-18
+#2085,,paid,,1,"Soy Candle, Cedar",22.00,CAN-CED
+#2086,,paid,,1,"Soy Candle, Cedar",22.00,CAN-CED
+#2087,,paid,,1,Organic Bath Towel,34.00,TWL-BATH
+#2088,,paid,,2,"Soy Candle, Cedar",22.00,CAN-CED
+#2089,,paid,,1,Recycled Phone Case,25.00,CASE-REC
+#2089,,,,1,"Soy Candle, Cedar",22.00,CAN-CED
+#2089,,,,1,"Ceramic Mug, Speckled",18.00,MUG-SPK
+#2090,,refunded,,1,Recycled Phone Case,25.00,CASE-REC
+#2091,,paid,,1,"Soap Bar, Lavender",6.00,
+#2092,,paid,,1,Travel Tumbler 16oz,26.00,TUM-16
+#2092,,,,1,Canvas Tote Bag,24.00,TOTE-CNV
+#2093,,paid,,1,Canvas Tote Bag,24.00,TOTE-CNV
+#2094,,paid,,2,Leather Card Wallet,35.00,WAL-CARD
+#2094,,,,1,Recycled Phone Case,25.00,CASE-REC
+#2095,,paid,,1,Resistance Band Set,22.00,BAND-SET
+#2096,,paid,,1,Resistance Band Set,22.00,BAND-SET
+#2097,,paid,,1,"Soap Bar, Lavender",6.00,SOAP-LAV
+#2098,,paid,,1,Pour-Over Coffee Beans,14.00,COF-250
+#2098,,,,1,Canvas Tote Bag,24.00,TOTE-CNV
+#2099,,paid,,2,"Soy Candle, Cedar",22.00,CAN-CED
+#2100,,paid,,1,Recycled Phone Case,25.00,CASE-REC
+#2101,,paid,,1,"Soap Bar, Lavender",6.00,SOAP-LAV
+#2102,,paid,,1,Vitamin C Face Serum,28.00,SER-VC
+#2103,,paid,,1,Loose Leaf Tea Tin,12.00,TEA-TIN
+#2104,,paid,,1,A5 Dotted Notebook,16.00,NB-A5
+#2105,,paid,,1,Braided USB-C Cable,15.00,USB-C-2M
+#2106,,paid,,1,Ceramic Dog Bowl,27.00,PET-BOWL
+#2106,,,,1,Braided USB-C Cable,15.00,USB-C-2M
+#2106,,,,1,Organic Bath Towel,34.00,TWL-BATH
+#2107,,paid,,1,Vitamin C Face Serum,28.00,SER-VC
+#2108,,paid,,1,Organic Bath Towel,34.00,TWL-BATH
+#2109,,paid,,1,"Soap Bar, Lavender",6.00,SOAP-LAV
+#2110,,paid,,1,"Soy Candle, Cedar",22.00,CAN-CED
+#2111,,paid,,1,Yoga Mat Strap,12.00,YOG-STR
+#2112,,paid,,2,Loose Leaf Tea Tin,12.00,TEA-TIN
+#2113,,paid,,1,Resistance Band Set,22.00,BAND-SET
+#2114,,paid,,1,Ceramic Dog Bowl,27.00,PET-BOWL
+#2115,,paid,,2,Yoga Mat Strap,12.00,YOG-STR
+#2116,,paid,,1,A5 Dotted Notebook,16.00,NB-A5
+#2117,,paid,,1,Herb Garden Seed Kit,18.00,SEED-KIT
+#2118,,paid,2026-11-02 10:14:00 +0000,1,Resistance Band Set,22.00,BAND-SET
+#2119,,paid,,1,Plush Bear,20.00,TOY-BEAR
+#2119,,,,1,Braided USB-C Cable,15.00,USB-C-2M
+#2119,,,,2,A5 Dotted Notebook,16.00,NB-A5
+#2120,,paid,,1,"Soy Candle, Cedar",22.00,
+#2121,,paid,,1,Braided USB-C Cable,15.00,USB-C-2M
+#2121,,,,1,Pour-Over Coffee Beans,14.00,COF-250
+#2122,,paid,,1,Vitamin C Face Serum,28.00,SER-VC
+#2123,,paid,,1,Loose Leaf Tea Tin,12.00,TEA-TIN
+#2123,,,,1,Leather Card Wallet,35.00,WAL-CARD
+#2124,,paid,,1,A5 Dotted Notebook,16.00,NB-A5
+#2125,,paid,,1,Plush Bear,20.00,TOY-BEAR
+#2126,,paid,,1,Vitamin C Face Serum,28.00,SER-VC
+#2127,,paid,,1,Travel Tumbler 16oz,26.00,TUM-16
+#2128,,paid,,1,"Ceramic Mug, Speckled",18.00,MUG-SPK
+#2128,,,,2,"Soap Bar, Lavender",6.00,SOAP-LAV
+#2129,,paid,,1,A5 Dotted Notebook,16.00,NB-A5
+#2130,,paid,,1,Yoga Mat Strap,12.00,YOG-STR
+#2131,,refunded,,2,Herb Garden Seed Kit,18.00,SEED-KIT
+#2132,,paid,,1,Travel Tumbler 16oz,26.00,TUM-16
+#2133,,paid,,2,"Soy Candle, Cedar",22.00,CAN-CED
+#2134,,paid,,1,A5 Dotted Notebook,16.00,NB-A5
+#2134,,,,2,Recycled Phone Case,25.00,CASE-REC
+#2135,,paid,,1,Leather Card Wallet,35.00,WAL-CARD
+#2136,,paid,,2,Vitamin C Face Serum,28.00,SER-VC
+#2136,,,,1,Plush Bear,20.00,TOY-BEAR
+#2137,,paid,,1,"Ceramic Mug, Speckled",18.00,MUG-SPK
+#2137,,,,1,Plush Bear,20.00,TOY-BEAR
+#2138,,paid,,1,Loose Leaf Tea Tin,12.00,TEA-TIN
+#2139,,paid,,1,Vitamin C Face Serum,28.00,SER-VC
+#2140,,paid,,1,Oak Photo Frame 5x7,19.00,FRM-57
+#2140,,,,1,Leather Card Wallet,35.00,WAL-CARD
+#2141,,paid,,1,Oak Photo Frame 5x7,19.00,FRM-57
+#2141,,,,1,"Soy Candle, Cedar",22.00,CAN-CED
+#2142,,paid,,1,Pour-Over Coffee Beans,14.00,COF-250
+#2143,,paid,,1,Pour-Over Coffee Beans,14.00,COF-250
+#2144,,paid,,2,Linen Pillow Cover,29.00,PIL-LIN-18
+#2145,,paid,,1,Recycled Phone Case,25.00,CASE-REC
+#2146,,paid,,1,"Soap Bar, Lavender",6.00,SOAP-LAV
+#2146,,,,1,Travel Tumbler 16oz,26.00,TUM-16
+#2147,,paid,,1,Recycled Phone Case,25.00,CASE-REC
+#2147,,,,1,Ceramic Dog Bowl,27.00,PET-BOWL
+#2147,,,,1,"Ceramic Mug, Speckled",18.00,MUG-SPK
+#2148,,paid,,1,Organic Bath Towel,34.00,TWL-BATH
+#2149,,paid,,1,Oak Photo Frame 5x7,19.00,
+#2150,,paid,,2,"Soy Candle, Cedar",22.00,CAN-CED
+#2151,,paid,,2,Travel Tumbler 16oz,26.00,TUM-16
+#2151,,,,1,Loose Leaf Tea Tin,12.00,TEA-TIN
+#2152,,paid,,1,A5 Dotted Notebook,16.00,NB-A5
+#2153,,paid,,1,A5 Dotted Notebook,16.00,NB-A5
+#2154,,paid,,2,Ceramic Dog Bowl,27.00,PET-BOWL
+#2154,,,,1,Vitamin C Face Serum,28.00,SER-VC
+#2154,,,,1,Organic Bath Towel,34.00,TWL-BATH
+#2155,,paid,,1,Plush Bear,20.00,TOY-BEAR
+#2155,,,,2,Ceramic Dog Bowl,27.00,PET-BOWL
+#2156,,paid,,1,"Soap Bar, Lavender",6.00,SOAP-LAV
+#2157,,paid,,1,"Soap Bar, Lavender",6.00,SOAP-LAV
+#2158,,paid,,1,Organic Bath Towel,34.00,TWL-BATH
+#2159,,paid,,1,A5 Dotted Notebook,16.00,NB-A5
+#2159,,,,1,Linen Pillow Cover,29.00,PIL-LIN-18
+#2160,,paid,,1,Canvas Tote Bag,24.00,TOTE-CNV
+#2161,,paid,,1,Linen Pillow Cover,29.00,PIL-LIN-18
+#2161,,,,1,Plush Bear,20.00,TOY-BEAR
+#2162,,paid,,1,Braided USB-C Cable,15.00,USB-C-2M
+#2163,,paid,,1,Ceramic Dog Bowl,27.00,PET-BOWL
+#2164,,paid,,1,Braided USB-C Cable,15.00,USB-C-2M
+#2165,,paid,,2,Oak Photo Frame 5x7,19.00,FRM-57
+#2166,,paid,,1,"Soap Bar, Lavender",6.00,SOAP-LAV
+#2167,,paid,,1,Resistance Band Set,22.00,BAND-SET
+#2168,,paid,,1,Oak Photo Frame 5x7,19.00,FRM-57
+#2169,,paid,,2,Organic Bath Towel,34.00,TWL-BATH
+#2170,,paid,,1,Herb Garden Seed Kit,18.00,SEED-KIT
+#2171,,paid,2026-11-02 10:14:00 +0000,1,Herb Garden Seed Kit,18.00,SEED-KIT
+#2172,,refunded,,1,Loose Leaf Tea Tin,12.00,TEA-TIN
+#2173,,paid,,1,Linen Pillow Cover,29.00,PIL-LIN-18
+#2174,,paid,,1,"Ceramic Mug, Speckled",18.00,MUG-SPK
+#2175,,paid,,1,Yoga Mat Strap,12.00,YOG-STR
+#2176,,paid,,1,Recycled Phone Case,25.00,CASE-REC
+#2177,,paid,,1,Linen Pillow Cover,29.00,PIL-LIN-18
+#2178,,paid,,1,Resistance Band Set,22.00,
+#2179,,paid,,2,Braided USB-C Cable,15.00,USB-C-2M
+#2179,,,,1,Loose Leaf Tea Tin,12.00,TEA-TIN
+#2180,,paid,,1,Canvas Tote Bag,24.00,TOTE-CNV
+#2181,,paid,,1,"Ceramic Mug, Speckled",18.00,MUG-SPK
+#2182,,paid,,2,Herb Garden Seed Kit,18.00,SEED-KIT
+#2182,,,,1,Travel Tumbler 16oz,26.00,TUM-16
+#2183,,paid,,1,Recycled Phone Case,25.00,CASE-REC
+#2184,,paid,,2,Yoga Mat Strap,12.00,YOG-STR
+#2185,,paid,,1,"Ceramic Mug, Speckled",18.00,MUG-SPK
+#2186,,paid,,1,Leather Card Wallet,35.00,WAL-CARD
+#2187,,paid,,1,Canvas Tote Bag,24.00,TOTE-CNV
+#2188,,paid,,1,Herb Garden Seed Kit,18.00,SEED-KIT
+#2188,,,,1,"Ceramic Mug, Speckled",18.00,MUG-SPK
+#2188,,,,1,Canvas Tote Bag,24.00,TOTE-CNV
+#2189,,paid,,1,Resistance Band Set,22.00,BAND-SET
+#2190,,paid,,1,Ceramic Dog Bowl,27.00,PET-BOWL
+#2190,,,,1,Oak Photo Frame 5x7,19.00,FRM-57
+#2191,,paid,,1,Resistance Band Set,22.00,BAND-SET
+#2192,,paid,,2,Vitamin C Face Serum,28.00,SER-VC
+#2192,,,,1,Linen Pillow Cover,29.00,PIL-LIN-18
+#2193,,paid,,1,Braided USB-C Cable,15.00,USB-C-2M
+#2194,,paid,,2,Pour-Over Coffee Beans,14.00,COF-250
+#2195,,paid,,1,Oak Photo Frame 5x7,19.00,FRM-57
+#2196,,paid,,1,Travel Tumbler 16oz,26.00,TUM-16
+#2197,,paid,,1,Herb Garden Seed Kit,18.00,SEED-KIT
+#2198,,paid,,1,Plush Bear,20.00,TOY-BEAR
+#2198,,,,1,Oak Photo Frame 5x7,19.00,FRM-57
+#2199,,paid,,1,Travel Tumbler 16oz,26.00,TUM-16
+#2199,,,,1,Plush Bear,20.00,TOY-BEAR
+#2200,,paid,,1,"Ceramic Mug, Speckled",18.00,MUG-SPK
+#2200,,,,1,Recycled Phone Case,25.00,CASE-REC

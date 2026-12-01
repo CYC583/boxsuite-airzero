@@ -71,8 +71,8 @@ export function PackingSlipModal({
           <div>
             <h2 className="text-base font-bold text-ink">
               {isZh
-                ? "倉庫打包站 3D 指引卡（列印／PDF）"
-                : "Warehouse 3D Packing Station Slip (Print / PDF)"}
+                ? "打包指引卡（列印／PDF）"
+                : "Packing Slip (Print / PDF)"}
             </h2>
             <p className="text-xs text-slate">
               {isZh

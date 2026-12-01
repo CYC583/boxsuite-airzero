@@ -99,6 +99,12 @@ export async function importOrderFiles(
         ? `${parsed.cappedQuantityRows} 列數量超過 50，已以 50 計`
         : `${plural(parsed.cappedQuantityRows, "row")} had quantity >50 and were capped at 50`
     );
+  if (parsed.malformedRows)
+    notes.push(
+      isZh
+        ? `${parsed.malformedRows} 列欄位數比表頭多（可能有未加引號的分隔符），已略過`
+        : `${plural(parsed.malformedRows, "row")} with more fields than the header (unquoted delimiter?) skipped`
+    );
   if (parsed.defaultWeightRows)
     notes.push(
       isZh

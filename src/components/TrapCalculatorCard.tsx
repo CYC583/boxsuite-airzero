@@ -572,8 +572,8 @@ export function TrapCalculatorCard({
                 <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-slate">
                   <span>
                     {t.step3.cutLine.includes("裁切")
-                      ? `即時幾何驗證：${checksumRecord.payload.geometryProof.cartonsAudited} 箱 · ${checksumRecord.payload.geometryProof.overlaps} 穿模 · ${checksumRecord.payload.geometryProof.outOfBounds} 越界`
-                      : `Live Geometry Audit: ${checksumRecord.payload.geometryProof.cartonsAudited} cartons · ${checksumRecord.payload.geometryProof.overlaps} overlaps · ${checksumRecord.payload.geometryProof.outOfBounds} OOB`}
+                      ? `即時幾何驗證：${checksumRecord.payload.geometryCheck.cartonsChecked} 箱 · ${checksumRecord.payload.geometryCheck.overlaps} 穿模 · ${checksumRecord.payload.geometryCheck.outOfBounds} 越界`
+                      : `Geometry check (25 sampled orders): ${checksumRecord.payload.geometryCheck.cartonsChecked} cartons · ${checksumRecord.payload.geometryCheck.overlaps} overlaps · ${checksumRecord.payload.geometryCheck.outOfBounds} OOB`}
                   </span>
                 </div>
                 <div className="mt-1 break-all rounded-lg bg-sheet/80 px-2.5 py-1.5 font-mono text-[10px] text-slate">

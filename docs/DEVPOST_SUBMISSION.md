@@ -4,9 +4,9 @@
 **Live demo:** https://boxsuite-airzero.vercel.app · **Code:** https://github.com/CYC583/boxsuite-airzero
 **Tagline:** Pick the right box sizes from your real orders — and stop filling boxes with plastic.
 
-**TL;DR** — On 10,000 real orders, BoxSuite's 6 box sizes cut total packaging by **8–15%** depending on the shop's current boxes (−15.1% vs. an assumed 4-box set, −8.0% vs. 10 common stock sizes), cut the empty space that gets filled with plastic by up to **51%**, and raise the share of orders within the EU 2030 50% empty-space cap from **5% to 25%**. Default 0.5 cm padding; with 1 cm, −11%. Most orders are still over the cap; we show why and what closes more of it.
+**TL;DR** — On 10,000 real orders, BoxSuite's box sizes cut **total packaging by 8–15%** (depending on the shop's current boxes), **the void that gets filled by 51%**, and lift **orders within the EU 2030 50% empty-space cap from 5% to 25%**. Most orders are still over the cap; we show why.
 
-**Who it's for:** small online shops (e.g. Shopify) that pack e-commerce parcels for EU customers. Art. 24(1) puts the 50% cap on the economic operator that *fills* the e-commerce packaging — the shop, or its fulfilment partner. Olist's Brazilian orders are a public stand-in for their order mix. Shipping costs use a US model (UPS Ground), so the dollar figures apply to US shipping only; the waste figures do not depend on the carrier.
+**Who it's for:** small online shops (e.g. Shopify) that pack e-commerce parcels for EU customers. Art. 24(1) puts the 50% cap on the economic operator that *fills* the e-commerce packaging — the shop, or its fulfilment partner. Olist's Brazilian orders are a public stand-in for their order mix. Shipping costs use a US model (UPS Ground), so the dollar figures apply to US shipping only — an EU shop should read the waste figures, which do not depend on the carrier.
 
 ---
 
@@ -36,7 +36,7 @@ Reproduce every number with `npm run benchmark`; the headline, like-for-like and
 
 **What it does not solve:**
 - **74.6% of orders are still over the 2030 cap.** 90% of orders are a single item, where a fixed box set has a ceiling; the main remaining lever is shipping sturdy items in their own packaging. 12 sizes → 36.1%; 12 sizes + shipping sturdy single items in their own packaging (an Art. 24 exemption) → 63.9% (upper bound: assumes every non-fragile single item qualifies). Thicker cushioning keeps the material savings but sharply lowers cap compliance — fragile goods need a different fix.
-- Per 50,000 orders/yr: ≈5.5 t packaging avoided and **≈13.6–27.4 t CO₂e from materials** (US EPA WARM v16, Exhibit 1-1: avoiding a box saves the gap between its end of life and source reduction (−5.58 t/short ton) — 2.44 if it would have been recycled (−3.14, used for the headline), 5.76 if landfilled (+0.18); LDPE film 1.82). Freight CO₂e is left out: parcel networks do not shrink truck trips one-for-one, so our ≈13.9 t trailer estimate is only an upper bound.
+- Per 50,000 orders/yr: ≈5.5 t packaging avoided and **≈13.6 t CO₂e from materials** (US EPA WARM v16, Exhibit 1-1: avoiding a box saves the gap between its end of life and source reduction, −5.58 t/short ton — 2.44 if it would have been recycled (−3.14), 5.76 if landfilled (+0.18); LDPE film 1.82). We assume every avoided box would have been recycled; weighting by the US corrugated-box recycling rate (96.5% in 2018, US EPA) gives ≈14.1 t. These are US end-of-life factors; EU figures would differ and we have not computed them. Freight CO₂e is left out: parcel networks do not shrink truck trips one-for-one, so our ≈13.9 t trailer estimate is only an upper bound.
 - **Scale (hypothetical):** the saving is ≈0.11 kg of packaging per order. If 1,000 shops of this size switched (an assumption, not a forecast), that is ≈5,500 t of packaging a year.
 - **Money** is the adoption incentive, not the goal: in our Zone-5 ground rate approximation (calibrated to the UPS 2027 $12.70 minimum, × 0.75), the median order costs $28.04 → $23.24, and the median *per-order* saving is $6.74 (IQR $3.19–$15.94 — a median of differences, so not $28.04 − $23.24); 3.5% of orders cost more. Part of the gap is large boxes: 9.6% of orders hit the Additional Handling Surcharge in the stock set vs. 4.1%. Averages are pulled up by those parcels, so we quote medians.
 - **All of this is simulation on real order data**, not yet a live merchant pilot.
@@ -60,6 +60,8 @@ Enterprise cartonization and right-sizing (e.g. Paccurate's packing API, Packsiz
 2. **Multi-depth** — add pre-scored versions once the pilot shows the cut-down time (≈3.2 h per 1,000 orders) is acceptable: −13.9%, cap 22.4%.
 3. **Custom DIM-safe sizes** — after supplier quotes (MOQ, unit price): −15.1%, cap 25.4%.
 
+**Switching cost:** regular slotted boxes need no cutting die or machine, so there is no up-front tooling. The costs are shelf space for 2 more sizes than the assumed 4-box set, using up the old boxes, the multi-depth cut-down time above, and any price premium for custom sizes — unknown until the supplier quotes, which is why they come last. For US shipping, the typical order's shipping saving ($6.74 median in our rate model) is far larger than a plausible per-box premium; the pilot would confirm it.
+
 ## What it does
 
 1. **See the waste (3D).** A real order in a stock box vs. a right-sized one, with the plastic void fill, live geometry checks, and a drop view of how items move in the void.
@@ -72,7 +74,7 @@ Enterprise cartonization and right-sizing (e.g. Paccurate's packing API, Packsiz
 
 - **Engine (`src/engine/`, pure TypeScript, in a Web Worker):** extreme-point 3D packer; geometry verifier run on every carton of all 10,000 orders, plus item-conservation and size checks per order (0 invalid); FEFCO 0201 board area and McKee compression check; seeded greedy + simulated-annealing box-set search; carrier dimensional-weight rules (UPS/FedEx round every side up; USPS applies DIM above 1,728 in³); matched-order comparison so neither side benefits from dropping hard orders.
 - **Frontend:** Next.js 15, React 19, Tailwind CSS v4, Three.js (react-three-fiber), Recharts; English / 繁體中文.
-- **Quality:** strict TypeScript, ESLint, 39 Vitest tests, 2 Playwright end-to-end tests (incl. the Shopify import), GitHub Actions CI. No backend; no data leaves the browser.
+- **Quality:** strict TypeScript, ESLint, 42 Vitest tests, 2 Playwright end-to-end tests (incl. the Shopify import), GitHub Actions CI. No backend; no data leaves the browser.
 
 ## What's next
 

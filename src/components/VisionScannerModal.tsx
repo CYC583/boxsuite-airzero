@@ -215,8 +215,8 @@ export function VisionScannerModal({
             <div>
               <h2 className="text-sm font-bold text-ink">
                 {isZh
-                  ? "Snap-to-3D 零 API 電腦視覺量測器（A4 紙單應性透視校正）"
-                  : "Snap-to-3D Zero-API Vision Scanner (A4 Projective Homography)"}
+                  ? "A4 紙拍照量測底面尺寸（實驗功能，單應性透視校正）"
+                  : "A4 Photo Footprint Scanner (experimental, homography)"}
               </h2>
               <p className="text-xs text-slate">
                 {isZh

@@ -9,12 +9,14 @@
  */
 
 export interface EvidenceCertificatePayload {
-  schemaVersion: "boxsuite-ppwr-evidence-v2";
+  schemaVersion: "boxsuite-evidence-v3";
   generatedAtIso: string;
   datasetSource: string;
   solverSeed: number;
-  geometryProof: {
-    cartonsAudited: number;
+  geometryCheck: {
+    /** Which cartons were re-checked here (the full-dataset check runs in `npm run benchmark`) */
+    scope: string;
+    cartonsChecked: number;
     allValid: boolean;
     overlaps: number;
     outOfBounds: number;
@@ -28,12 +30,17 @@ export interface EvidenceCertificatePayload {
   };
   metrics: {
     ordersEvaluated: number;
-    ppwrComplianceBeforePct: number;
-    ppwrComplianceAfterPct: number;
+    ordersWithinEmptySpaceCapBeforePct: number;
+    ordersWithinEmptySpaceCapAfterPct: number;
     cardboardSavedKgYear: number;
     ldpeSavedKgYear: number;
+    /** Materials only (cardboard + LDPE), US EPA WARM v16 */
     co2eAvoidedMtYear: number;
+    /** Upper-bound side estimate, not part of co2eAvoidedMtYear */
+    freightCo2eUpperBoundMtYear: number;
+    /** Sum over the annual volume (large parcels contribute a lot) */
     annualCostSavedUsd: number;
+    medianSavingPerOrderUsd: number;
   };
 }
 

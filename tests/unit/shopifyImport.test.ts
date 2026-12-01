@@ -41,6 +41,10 @@ describe("Shopify CSV import (orders + products exports, sizes from the ML model
     expect(mapShopifyType("Car Accessories")).toBe("auto");
     expect(mapShopifyType("Sheet Mask")).toBe("health_beauty");
     expect(mapShopifyType("Ring Light")).toBe("electronics");
+    expect(mapShopifyType("Bath Bomb")).toBe("health_beauty");
+    expect(mapShopifyType("Mousepad")).toBe("computers_accessories");
+    expect(mapShopifyType("Wall Art")).toBe("furniture_decor");
+    expect(mapShopifyType("Cardholder")).toBe("fashion_bags_accessories");
     expect(mapShopifyType("Shoe Rack")).toBe("furniture_decor");
     expect(mapShopifyType("Apparel & Accessories > Clothing > Shirts")).toBe("fashion_male_clothing");
   });
@@ -129,6 +133,19 @@ describe("Shopify CSV import (orders + products exports, sizes from the ML model
     expect(bed.category).toBe("pet_shop");
     expect(bed.weightLb).toBeCloseTo(2500 / 453.59237, 3);
     expect(binder.category).toBe("stationery");
+  });
+
+  it("imports the 200-order store sample: every product mapped, cancelled/refunded excluded", () => {
+    const res = importShopifyExports(
+      read("sample-shopify-store-orders.csv"),
+      read("sample-shopify-store-products.csv"),
+      model
+    );
+    expect(res.error).toBeUndefined();
+    expect(res.excludedOrders).toBeGreaterThan(0);
+    expect(res.orders.length + res.excludedOrders).toBe(200);
+    expect(res.skippedLineItems).toBe(0); // SKU-less lines are matched by title
+    expect(res.typeMapping.filter((m) => m.category === "other")).toEqual([]);
   });
 
   it("rejects files that are not Shopify exports instead of guessing", () => {

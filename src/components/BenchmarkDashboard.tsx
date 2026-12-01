@@ -289,7 +289,7 @@ export function BenchmarkDashboard({
                 </span>
               </div>
               <div className="mt-1 font-mono text-[11px] text-steel tabular-nums">
-                {isZh ? "另貨運推估約" : "+ freight estimate ~"}
+                {isZh ? "另貨運上限估計 ≤" : "+ freight upper bound ≤"}
                 {impact.freightScope3Co2eSavedMT.toFixed(1)}&nbsp;t
               </div>
             </>
@@ -305,15 +305,13 @@ export function BenchmarkDashboard({
           ) : (
             <>
               <div className="mt-1.5 font-mono text-lg font-semibold text-slate tabular-nums">
-                ${Math.round((output?.savingPerOrderUsd.median ?? 0) * annualVolume).toLocaleString()}
+                ${(output?.savingPerOrderUsd.median ?? 0).toFixed(2)}
+                <span className="ml-1 text-xs font-normal text-steel">{isZh ? "／典型單筆" : "/ typical order"}</span>
               </div>
               <div className="mt-1 font-mono text-[11px] leading-relaxed text-steel tabular-nums">
                 {isZh
-                  ? `中位數 $${(output?.savingPerOrderUsd.median ?? 0).toFixed(2)}／單 × ${annualVolume.toLocaleString()} 單`
-                  : `median $${(output?.savingPerOrderUsd.median ?? 0).toFixed(2)}/order × ${annualVolume.toLocaleString()}`}
-                <br />
-                {isZh ? "平均值（含大件）" : "mean (incl. large parcels)"}: $
-                {Math.round(impact.totalSavedUsd).toLocaleString()}
+                  ? `年度合計 $${Math.round(impact.totalSavedUsd).toLocaleString()}（${annualVolume.toLocaleString()} 單加總，大件佔很多）`
+                  : `yearly total $${Math.round(impact.totalSavedUsd).toLocaleString()} (sum over ${annualVolume.toLocaleString()} orders; large parcels add a lot)`}
               </div>
             </>
           )}
@@ -616,9 +614,10 @@ export function BenchmarkDashboard({
                     label: t.step2.ghgTrucks,
                     val: impact.freightScope3Co2eSavedMT,
                     sub: t.step2.ghgTruckSub,
-                    bar: "bg-sage",
+                    bar: "bg-hairline-strong",
+                    upperBound: true,
                   },
-                ].map((r) => {
+                ].map((r: { label: string; val: number; sub: string; bar: string; upperBound?: boolean }) => {
                   // Bars are relative to the materials total (the headline); the freight row
                   // is an upper-bound estimate shown on the same scale but not added to it.
                   const materialsTotal = impact.corrugatedCo2eSavedMT + impact.ldpeCo2eSavedMT;
@@ -629,15 +628,21 @@ export function BenchmarkDashboard({
                       <div className="mb-1.5 flex justify-between text-xs">
                         <span className="text-slate">{r.label}</span>
                         <span className="font-mono font-semibold text-ink tabular-nums">
-                          {r.val.toFixed(2)} MT ({pct.toFixed(0)}%)
+                          {r.upperBound
+                            ? `≤ ${r.val.toFixed(2)} MT`
+                            : `${r.val.toFixed(2)} MT (${pct.toFixed(0)}%)`}
                         </span>
                       </div>
-                      <div className="h-2 w-full overflow-hidden rounded-full bg-mist">
-                        <div
-                          className={`h-full rounded-full ${r.bar}`}
-                          style={{ width: `${Math.max(3, pct)}%` }}
-                        />
-                      </div>
+                      {r.upperBound ? (
+                        <div className="h-2 w-full rounded-full border border-dashed border-hairline-strong" />
+                      ) : (
+                        <div className="h-2 w-full overflow-hidden rounded-full bg-mist">
+                          <div
+                            className={`h-full rounded-full ${r.bar}`}
+                            style={{ width: `${Math.max(3, pct)}%` }}
+                          />
+                        </div>
+                      )}
                       <div className="mt-1 text-right font-mono text-[10px] text-steel">
                         {r.sub}
                       </div>
@@ -722,8 +727,8 @@ export function BenchmarkDashboard({
               <div>
                 <h3 className="text-sm font-semibold text-ink">
                   {isZh
-                    ? "真實訂單抽查：點選任一筆直接跳轉 3D 剖面驗證"
-                    : "Real Audited Orders: Click Any Row to Inspect in 3D"}
+                    ? "抽樣 25 筆訂單中省最多的幾筆：點選可在 3D 檢視"
+                    : "Largest savings among 25 sampled orders: click a row to inspect in 3D"}
                 </h3>
                 <p className="mt-0.5 text-xs text-slate">
                   {isZh

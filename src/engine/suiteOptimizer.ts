@@ -343,13 +343,10 @@ export function optimizeBoxSuite(params: {
     }
   }
 
-  // 4-Tier Fragile Buffer Sensitivity Matrix (0 / 0.5 / 1.0 / 2.0 cm)
-  // Full data up to 3,000 orders so the current-padding row matches the headline KPIs;
-  // larger datasets use a 1,000-order deterministic sample to stay responsive.
-  const sensSample =
-    orders.length <= 3000
-      ? orders
-      : sampleDeterministic(orders, 1000, createSeededRng(20260901));
+  // 4-Tier Fragile Buffer Sensitivity Matrix (0 / 0.5 / 1.0 / 2.0 cm): the chosen box set,
+  // re-packed on the FULL dataset at each padding, so the current-padding row is exactly
+  // the headline run and every row uses the same units (median-based money, materials CO2e).
+  const sensSample = orders;
   const sensTiers: Array<{
     paddingCm: number;
     label: "ideal" | "standard" | "fragile" | "heavy";
@@ -376,6 +373,15 @@ export function optimizeBoxSuite(params: {
       ? chosenEval!
       : evaluateSuiteOnOrders(sensSample, chosenSuite, tierOpt);
     const matchedS = matchedComparison(baseEvalS.results, optEvalS.results);
+    const tierSavings: number[] = [];
+    baseEvalS.results.forEach((b, i) => {
+      const o = optEvalS.results[i];
+      if (b.success && o.success) tierSavings.push(b.totalCostUsd - o.totalCostUsd);
+    });
+    tierSavings.sort((x, y) => x - y);
+    const tierMedian = tierSavings.length
+      ? tierSavings[Math.floor((tierSavings.length - 1) / 2)]
+      : 0;
     const deltaS = computeImpactDelta(
       matchedS.baseline,
       matchedS.optimized,
@@ -391,7 +397,8 @@ export function optimizeBoxSuite(params: {
       // Materials only, like the dashboard headline (freight is an upper-bound side estimate)
       co2eSavedMT:
         Math.round((deltaS.corrugatedCo2eSavedMT + deltaS.ldpeCo2eSavedMT) * 100) / 100,
-      costSavedUsd: Math.round(deltaS.totalSavedUsd),
+      // Median per-order saving (a typical order; the mean is pulled up by large parcels)
+      costSavedUsd: Math.round(tierMedian * 100) / 100,
     };
   });
 
@@ -476,6 +483,8 @@ export function parseOrdersCsv(csvText: string): {
   invalidQuantityRows: number;
   /** Rows whose quantity was above 50 and was capped at 50 */
   cappedQuantityRows: number;
+  /** Rows with more fields than the header (misaligned), dropped */
+  malformedRows: number;
   error?: string;
 } {
   const empty = (error: string) => ({
@@ -485,12 +494,16 @@ export function parseOrdersCsv(csvText: string): {
     defaultWeightRows: 0,
     invalidQuantityRows: 0,
     cappedQuantityRows: 0,
+    malformedRows: 0,
     error,
   });
-  if (hasUnclosedQuote(csvText)) {
+  const delimiter = detectDelimiter(csvText);
+  const decimalComma = delimiter === ";";
+  const num = (raw: string | undefined) => parseLooseNumber(raw, decimalComma);
+  if (hasUnclosedQuote(csvText, delimiter)) {
     return empty("The CSV has a quoted field that is never closed (an odd number of \" characters).");
   }
-  const lines = parseCsvRows(csvText, detectDelimiter(csvText));
+  const lines = parseCsvRows(csvText, delimiter);
 
   if (lines.length < 2) {
     return empty("CSV must include a header row and at least one order row.");
@@ -498,8 +511,9 @@ export function parseOrdersCsv(csvText: string): {
 
   const headers = lines[0].map((h) => h.trim().toLowerCase());
 
+  // First alias in priority order that exists in the header (so "order_id" beats "id")
   const findCol = (names: string[]) =>
-    headers.findIndex((h) => names.includes(h));
+    names.map((n) => headers.indexOf(n)).find((i) => i >= 0) ?? -1;
 
   const orderCol = findCol(["order_id", "orderid", "order", "id"]);
   const skuCol = findCol(["sku", "product_id", "item_id", "item"]);
@@ -513,7 +527,9 @@ export function parseOrdersCsv(csvText: string): {
   const lInCol = findCol(["length_in", "length", "l_in", "l"]);
   const wInCol = findCol(["width_in", "width", "w_in", "w"]);
   const hInCol = findCol(["height_in", "height", "h_in", "h"]);
-  const wtLbCol = findCol(["weight_lb", "weight", "lb"]);
+  const wtLbCol = findCol(["weight_lb", "lb"]);
+  // A unit-less "weight" column follows the size units: grams with cm, pounds with inches
+  const wtPlainCol = findCol(["weight"]);
   const qtyCol = findCol(["quantity", "qty", "units"]);
 
   const useMetric = lCmCol >= 0 && wCmCol >= 0 && hCmCol >= 0;
@@ -531,20 +547,39 @@ export function parseOrdersCsv(csvText: string): {
   let defaultWeightRows = 0;
   let invalidQuantityRows = 0;
   let cappedQuantityRows = 0;
+  let malformedRows = 0;
 
   for (let i = 1; i < lines.length; i++) {
     const cols = lines[i].map((c) => c.trim());
+    // More fields than the header means the row is misaligned (e.g. an unquoted delimiter)
+    if (cols.length > headers.length) {
+      droppedRows++;
+      malformedRows++;
+      continue;
+    }
     const orderId = cols[orderCol];
     if (!orderId) {
       droppedRows++;
       continue;
     }
 
-    const rawL = parseLooseNumber(cols[useMetric ? lCmCol : lInCol]);
-    const rawW = parseLooseNumber(cols[useMetric ? wCmCol : wInCol]);
-    const rawH = parseLooseNumber(cols[useMetric ? hCmCol : hInCol]);
-    const rawWt =
-      wtGCol >= 0 ? parseLooseNumber(cols[wtGCol]) : wtLbCol >= 0 ? parseLooseNumber(cols[wtLbCol]) : NaN;
+    const rawL = num(cols[useMetric ? lCmCol : lInCol]);
+    const rawW = num(cols[useMetric ? wCmCol : wInCol]);
+    const rawH = num(cols[useMetric ? hCmCol : hInCol]);
+    // Grams first, then pounds, then a unit-less weight in the sizes' unit system
+    const grams = wtGCol >= 0 ? num(cols[wtGCol]) : NaN;
+    const pounds = wtLbCol >= 0 ? num(cols[wtLbCol]) : NaN;
+    const plain = wtPlainCol >= 0 ? num(cols[wtPlainCol]) : NaN;
+    const ok = (x: number) => Number.isFinite(x) && x > 0;
+    const weightFromRow = ok(grams)
+      ? grams / 1000 / KG_PER_LB
+      : ok(pounds)
+        ? pounds
+        : ok(plain)
+          ? useMetric
+            ? plain / 1000 / KG_PER_LB
+            : plain
+          : NaN;
 
     if (
       !Number.isFinite(rawL) ||
@@ -561,12 +596,8 @@ export function parseOrdersCsv(csvText: string): {
     const lIn = useMetric ? cmToIn(rawL) : rawL;
     const wIn = useMetric ? cmToIn(rawW) : rawW;
     const hIn = useMetric ? cmToIn(rawH) : rawH;
-    const hasWeight = Number.isFinite(rawWt) && rawWt > 0;
-    const weightLb = !hasWeight
-      ? 1.0
-      : wtGCol >= 0
-        ? Math.max(0.1, rawWt / 1000 / KG_PER_LB)
-        : Math.max(0.1, rawWt);
+    const hasWeight = Number.isFinite(weightFromRow) && weightFromRow > 0;
+    const weightLb = hasWeight ? Math.max(0.1, weightFromRow) : 1.0;
 
     // Reject physically implausible outliers (> 48" single dimension)
     if (lIn > 48 || wIn > 48 || hIn > 48) {
@@ -576,7 +607,7 @@ export function parseOrdersCsv(csvText: string): {
     }
     // Blank quantity means 1; zero, negative or non-numeric quantities are dropped and counted
     const qtyText = qtyCol >= 0 ? (cols[qtyCol] ?? "").trim() : "";
-    const rawQty = qtyText === "" ? 1 : Math.floor(parseLooseNumber(qtyText));
+    const rawQty = qtyText === "" ? 1 : Math.floor(num(qtyText));
     if (!Number.isFinite(rawQty) || rawQty <= 0) {
       droppedRows++;
       invalidQuantityRows++;
@@ -612,9 +643,18 @@ export function parseOrdersCsv(csvText: string): {
       defaultWeightRows,
       invalidQuantityRows,
       cappedQuantityRows,
+      malformedRows,
       error: "No valid order rows remained after dimension validation.",
     };
   }
 
-  return { orders, droppedRows, oversizeRows, defaultWeightRows, invalidQuantityRows, cappedQuantityRows };
+  return {
+    orders,
+    droppedRows,
+    oversizeRows,
+    defaultWeightRows,
+    invalidQuantityRows,
+    cappedQuantityRows,
+    malformedRows,
+  };
 }

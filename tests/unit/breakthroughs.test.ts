@@ -171,12 +171,13 @@ describe("Solver comparison: greedy vs k-medoids vs simulated annealing", () => 
 describe("SHA-256 integrity checksum (not a signature)", () => {
   it("hashes canonical JSON with SHA-256 and detects a 1-digit edit", async () => {
     const cert = await computeIntegrityChecksum({
-      schemaVersion: "boxsuite-ppwr-evidence-v2",
+      schemaVersion: "boxsuite-evidence-v3",
       generatedAtIso: "2026-11-30T00:00:00Z",
       datasetSource: "Kaggle Olist 10,000 Real Orders",
       solverSeed: 20261221,
-      geometryProof: {
-        cartonsAudited: 250,
+      geometryCheck: {
+        scope: "test",
+        cartonsChecked: 250,
         allValid: true,
         overlaps: 0,
         outOfBounds: 0,
@@ -190,12 +191,14 @@ describe("SHA-256 integrity checksum (not a signature)", () => {
       },
       metrics: {
         ordersEvaluated: 10000,
-        ppwrComplianceBeforePct: 31.2,
-        ppwrComplianceAfterPct: 86.4,
+        ordersWithinEmptySpaceCapBeforePct: 31.2,
+        ordersWithinEmptySpaceCapAfterPct: 86.4,
         cardboardSavedKgYear: 2948,
         ldpeSavedKgYear: 1050,
         co2eAvoidedMtYear: 14.04,
+        freightCo2eUpperBoundMtYear: 9.1,
         annualCostSavedUsd: 36500,
+        medianSavingPerOrderUsd: 4.2,
       },
     });
 

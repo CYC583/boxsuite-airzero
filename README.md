@@ -33,13 +33,13 @@ Shops that stock a few standard boxes ship mostly air and fill it with plastic a
 | Void to fill (any material) | 44,584 L | 21,842 L | −51% |
 | Corrugated board | 660.4 kg | 584.8 kg | −11.5% |
 | LDPE air-pillow film (derived: 1.5 g/L of void, if filled with pillows) | 66.9 kg | 32.6 kg | −51% |
-| **Total packaging** | **727.3 kg** | **617.4 kg** | **−15.1%** |
+| **Total packaging** | **727.3 kg** | **617.4 kg** | **−15.1%** (−8.0% vs. 10 stock sizes) |
 | Orders with ≤50% empty space (EU PPWR Art. 24 cap, from 2030) | 5.3% | 25.4% | ×4.8 |
 
 - **The saving depends on the shop's current boxes.** The 4-box set is our assumption: vs. 6 stock sizes −9.6%; vs. 10 common stock sizes −8.0% (10 tailored sizes: −13.1%).
 - **Robust:** out of sample (designed on half the orders, scored on the other half) −15.2%; plain off-the-shelf sizes only −13.0%; 1 cm padding −11.2%.
 - **Honest about what's left:** 74.6% of orders are still over the cap — 90% are single items, where a fixed box set has a ceiling.
-- **CO₂e (materials, US EPA WARM v16):** ≈13.6–27.4 t per 50,000 orders a year, depending on whether the avoided boxes would have been recycled or landfilled.
+- **CO₂e (materials, US EPA WARM v16):** ≈13.6 t per 50,000 orders a year if every avoided box would have been recycled (≈14.1 t at the US 96.5% box recycling rate).
 
 Every number is reprinted from the raw data by `npm run benchmark`, and the headline is locked by a snapshot test.
 
@@ -105,7 +105,7 @@ npm install
 npm run dev            # http://localhost:3000
 npm run lint           # ESLint
 npm run typecheck      # strict TypeScript
-npm test               # 39 Vitest tests (headline snapshot, verifier, ML metrics, CSV + Shopify import)
+npm test               # 42 Vitest tests (headline snapshot, verifier, ML metrics, CSV + Shopify import)
 npm run build          # production build (static)
 npm run test:e2e       # Playwright end-to-end tests
 npm run benchmark      # reprints every published number from the raw order data

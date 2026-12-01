@@ -48,8 +48,8 @@ export function SensitivityMatrixCard({
             </h3>
             <p className="mt-0.5 text-xs text-slate">
               {isZh
-                ? "點選任一列可套用該緩衝厚度。緩衝越厚，減少的包材仍在，但符合 2030 上限的訂單會明顯變少——易碎品需要另外的解法。"
-                : "Click a tier to apply it. With thicker cushioning the packaging savings remain, but far fewer orders meet the 2030 cap — fragile goods need a different fix."}
+                ? "同一組箱型、全部訂單，只改緩衝厚度重新裝箱；點選任一列可套用。緩衝越厚，空箱率 ≤50% 的訂單明顯變少——易碎品需要另外的解法。"
+                : "Same box set and all orders, re-packed at each padding; click a tier to apply it. With thicker cushioning far fewer orders stay at ≤50% empty space — fragile goods need a different fix."}
             </p>
           </div>
         </div>
@@ -72,7 +72,7 @@ export function SensitivityMatrixCard({
                 {isZh ? "年度減碳 (MT)" : "CO₂e Cut (MT)"}
               </th>
               <th className="px-6 py-2.5 text-right">
-                {isZh ? "年度省費 (USD)" : "Est. Savings"}
+                {isZh ? "每單省（中位數）" : "Saved / order (median)"}
               </th>
             </tr>
           </thead>
@@ -115,7 +115,7 @@ export function SensitivityMatrixCard({
                     {r.co2eSavedMT.toFixed(2)} MT
                   </td>
                   <td className="px-6 py-3 text-right font-mono font-semibold text-cobalt tabular-nums">
-                    ${r.costSavedUsd.toLocaleString()}
+                    ${r.costSavedUsd.toFixed(2)}
                   </td>
                 </tr>
               );

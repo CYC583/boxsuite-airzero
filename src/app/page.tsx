@@ -465,7 +465,7 @@ export default function BoxSuiteStudioPage() {
     let cancelled = false;
 
     // Run real independent geometric verification over live packed cartons (zero hardcoded proofs)
-    let cartonsAudited = 0;
+    let cartonsChecked = 0;
     let overlaps = 0;
     let outOfBounds = 0;
     let unsupportedItems = 0;
@@ -479,7 +479,7 @@ export default function BoxSuiteStudioPage() {
     }
 
     for (const c of cartonsToAudit) {
-      cartonsAudited++;
+      cartonsChecked++;
       const check = verifyCartonGeometry(c);
       if (!check.valid) allValid = false;
       overlaps += check.overlapErrors.length;
@@ -488,12 +488,13 @@ export default function BoxSuiteStudioPage() {
     }
 
     computeIntegrityChecksum({
-      schemaVersion: "boxsuite-ppwr-evidence-v2",
+      schemaVersion: "boxsuite-evidence-v3",
       generatedAtIso: new Date().toISOString().slice(0, 16) + ":00Z",
       datasetSource: datasetLabel,
       solverSeed: optOutput.telemetry.seed,
-      geometryProof: {
-        cartonsAudited,
+      geometryCheck: {
+        scope: "first 25 orders of the run + the Step 1 order (all orders: npm run benchmark)",
+        cartonsChecked,
         allValid,
         overlaps,
         outOfBounds,
@@ -507,16 +508,19 @@ export default function BoxSuiteStudioPage() {
       },
       metrics: {
         ordersEvaluated: optOutput.telemetry.ordersEvaluated,
-        ppwrComplianceBeforePct: Number(
+        ordersWithinEmptySpaceCapBeforePct: Number(
           (optOutput.baselineMetrics.ppwrComplianceRate * 100).toFixed(2)
         ),
-        ppwrComplianceAfterPct: Number(
+        ordersWithinEmptySpaceCapAfterPct: Number(
           (optOutput.optimizedMetrics.ppwrComplianceRate * 100).toFixed(2)
         ),
         cardboardSavedKgYear: impact.boardSavedKg,
         ldpeSavedKgYear: impact.ldpeSavedKg,
-        co2eAvoidedMtYear: impact.totalCo2eSavedMT,
+        co2eAvoidedMtYear:
+          Math.round((impact.corrugatedCo2eSavedMT + impact.ldpeCo2eSavedMT) * 100) / 100,
+        freightCo2eUpperBoundMtYear: Math.round(impact.freightScope3Co2eSavedMT * 100) / 100,
         annualCostSavedUsd: impact.totalSavedUsd,
+        medianSavingPerOrderUsd: optOutput.savingPerOrderUsd.median,
       },
     }).then((cert) => {
       if (!cancelled) setChecksumRecord(cert);
@@ -542,17 +546,20 @@ export default function BoxSuiteStudioPage() {
             payload: checksumRecord.payload,
           }
         : null,
-      auditSummary: {
-        baselinePpwrCompliancePct: Number(
+      summary: {
+        ordersWithinEmptySpaceCapBeforePct: Number(
           (optOutput.baselineMetrics.ppwrComplianceRate * 100).toFixed(2)
         ),
-        optimizedPpwrCompliancePct: Number(
+        ordersWithinEmptySpaceCapAfterPct: Number(
           (optOutput.optimizedMetrics.ppwrComplianceRate * 100).toFixed(2)
         ),
         annualCorrugatedSavedKg: impact.boardSavedKg,
         annualLdpeSavedKg: impact.ldpeSavedKg,
-        annualTotalCo2eSavedMT: impact.totalCo2eSavedMT,
-        annualEstimatedSavingsUsd: impact.totalSavedUsd,
+        annualMaterialsCo2eSavedMT:
+          Math.round((impact.corrugatedCo2eSavedMT + impact.ldpeCo2eSavedMT) * 100) / 100,
+        freightCo2eUpperBoundMT: Math.round(impact.freightScope3Co2eSavedMT * 100) / 100,
+        medianSavingPerOrderUsd: optOutput.savingPerOrderUsd.median,
+        annualSavingsSumUsd: impact.totalSavedUsd,
       },
       recommendedBoxSuite: optOutput.optimizedSuite.map((box) => ({
         id: box.id,
@@ -568,7 +575,7 @@ export default function BoxSuiteStudioPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `boxsuite-eu-ppwr-audit-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `boxsuite-empty-space-report-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -701,6 +708,14 @@ export default function BoxSuiteStudioPage() {
                     -${parcelSaveUsd.toFixed(2)}/{isZh ? "單運費" : "box shipping"}
                   </span>
                 </div>
+                {heroComparison.optimizedCarton &&
+                  !heroComparison.optimizedCarton.voidFill.ppwrCompliant && (
+                    <p className="mt-2 text-[11px] leading-relaxed text-slate">
+                      {isZh
+                        ? `合身箱把空間從 ${baseAirPct}% 降到 ${optAirPct}%，但這筆仍超過 50%——很多訂單都是這樣。全部訂單的比例看第 2 步。`
+                        : `Right-sizing cuts the air from ${baseAirPct}% to ${optAirPct}%, yet this order is still over 50% — many are. Step 2 shows the share across all orders.`}
+                    </p>
+                  )}
 
                 {/* Preset Switcher */}
                 <div className="mt-3.5 flex flex-wrap gap-1.5">
@@ -1171,15 +1186,15 @@ export default function BoxSuiteStudioPage() {
                           ? "Shopify 店家：同時選取「訂單匯出」與「商品匯出」CSV，尺寸由 ML 依類型＋重量預估。範例："
                           : "Shopify shops: select your orders export and products export together; sizes are estimated by ML from type + weight. Samples: "}
                         <a
-                          href="/data/sample-shopify-orders.csv"
+                          href="/data/sample-shopify-store-orders.csv"
                           download
                           className="text-cobalt underline-offset-2 hover:underline"
                         >
-                          orders.csv
+                          orders.csv (200)
                         </a>
                         {" · "}
                         <a
-                          href="/data/sample-shopify-products.csv"
+                          href="/data/sample-shopify-store-products.csv"
                           download
                           className="text-cobalt underline-offset-2 hover:underline"
                         >

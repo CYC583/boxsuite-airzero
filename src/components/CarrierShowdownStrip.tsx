@@ -67,8 +67,8 @@ export function CarrierShowdownStrip({
         <div>
           <h3 className="text-xs font-semibold text-ink">
             {isZh
-              ? "三大物流商運費對照：2024 舊制 vs. 2026/12/21 新制 vs. BoxSuite 換箱後"
-              : "3-Carrier Tariff Shock: 2024 Legacy vs. 2026/12/21 New Rules vs. BoxSuite"}
+              ? "物流商運費對照：2024 規則 vs. 2026-12-21 起的規則 vs. BoxSuite 換箱後"
+              : "Carrier Rate Comparison: 2024 Rules vs. Rules from 2026-12-21 vs. BoxSuite"}
           </h3>
           <p className="mt-0.5 text-[11px] text-slate">
             {isZh

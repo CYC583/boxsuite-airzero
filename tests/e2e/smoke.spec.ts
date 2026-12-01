@@ -22,19 +22,19 @@ test.describe("BoxSuite V4 Full Button, Workflow & Responsive Audit", () => {
     await page.getByRole("button", { name: /CoG/i }).click();
     await page.getByRole("button", { name: /Scan A4/i }).click();
     await expect(
-      page.getByText(/Snap-to-3D Zero-API Vision Scanner/i)
+      page.getByText(/A4 Photo Footprint Scanner/i)
     ).toBeVisible();
     await page.getByRole("button", { name: /Inject Scanned Item/i }).click();
     await page.getByRole("button", { name: /Real Olist/i }).click();
 
     // Open Inspect, Rates & Edit drawer and verify 3-Carrier Showdown + Sandbox
     await page.getByRole("button", { name: /Inspect, Rates & Edit/i }).click();
-    await expect(page.getByText(/3-Carrier Tariff Shock/i)).toBeVisible();
+    await expect(page.getByText(/Carrier Rate Comparison/i)).toBeVisible();
 
     // Open Packing Slip Modal & close it
     await page.getByRole("button", { name: /Slip/i }).click();
     await expect(
-      page.getByText(/Warehouse 3D Packing Station Slip/i)
+      page.getByText(/Packing Slip \(Print/i)
     ).toBeVisible();
     await page.getByRole("button", { name: "Close" }).click();
 
