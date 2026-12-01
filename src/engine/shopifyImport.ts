@@ -7,7 +7,7 @@
  * estimates L×W×H with the k-NN size model (category + weight), so a shop can plan a box
  * set from its real order history without measuring anything first.
  */
-import { DimModel, predictDims } from "./dimensionPredictor";
+import { DimModel, SkuFeatures, predictDims } from "./dimensionPredictor";
 import { Order, OrderItem } from "./types";
 
 export { parseCsvRows } from "./csv";
@@ -114,6 +114,8 @@ export interface ShopifyImportResult {
   heavySkus: string[];
   /** Orders left out because they were cancelled, refunded or voided */
   excludedOrders: number;
+  /** SKUs whose estimate also used listing features (title / description length, image count) */
+  skusWithListingFeatures: number;
   error?: string;
 }
 
@@ -134,6 +136,7 @@ export function importShopifyExports(
     cappedLineItems: 0,
     heavySkus: [],
     excludedOrders: 0,
+    skusWithListingFeatures: 0,
     error,
   });
   const oRows = parseCsvRows(ordersCsv);
@@ -167,9 +170,17 @@ export function importShopifyExports(
   // on the product's first row, so remember them per Handle (never across products).
   const pHandle = ph.indexOf("handle");
   const pTitle = ph.indexOf("title");
-  const products = new Map<string, { grams: number; category: string }>();
+  const pBody = ph.indexOf("body (html)");
+  const pImage = ph.indexOf("image src");
+  const products = new Map<string, { grams: number; category: string; handle: string }>();
   /** Fallback for line items without a SKU: product title → first variant with a weight */
-  const byTitle = new Map<string, { key: string; grams: number; category: string }>();
+  const byTitle = new Map<
+    string,
+    { key: string; grams: number; category: string; handle: string }
+  >();
+  // Listing features for the size model: description text length and image count per Handle
+  const bodyLenByHandle = new Map<string, number>();
+  const imagesByHandle = new Map<string, Set<string>>();
   const typeMapping = new Map<string, string>();
   const typeByHandle = new Map<string, string>();
   const titleByHandle = new Map<string, string>();
@@ -181,16 +192,34 @@ export function importShopifyExports(
     if (ownType && !typeByHandle.has(handle)) typeByHandle.set(handle, ownType);
     const ownTitle = pTitle >= 0 ? r[pTitle]?.trim() : "";
     if (ownTitle && !titleByHandle.has(handle)) titleByHandle.set(handle, ownTitle);
+    const body = pBody >= 0 ? r[pBody]?.trim() : "";
+    if (body && !bodyLenByHandle.has(handle)) {
+      const text = body.replace(/<[^>]*>/g, " ").replace(/&[a-z#0-9]+;/gi, " ").replace(/\s+/g, " ").trim();
+      bodyLenByHandle.set(handle, text.length);
+    }
+    const img = pImage >= 0 ? r[pImage]?.trim() : "";
+    if (img) {
+      const set = imagesByHandle.get(handle) ?? new Set<string>();
+      set.add(img);
+      imagesByHandle.set(handle, set);
+    }
     const type = typeByHandle.get(handle) ?? "";
     const grams = gramsOf(r);
     if (!Number.isFinite(grams) || grams <= 0) continue;
     const category = mapShopifyType(type);
     if (type) typeMapping.set(type, category);
     const sku = r[pSku]?.trim();
-    if (sku) products.set(sku, { grams, category });
+    if (sku) products.set(sku, { grams, category, handle });
     const title = titleByHandle.get(handle)?.toLowerCase();
-    if (title && !byTitle.has(title)) byTitle.set(title, { key: sku || handle, grams, category });
+    if (title && !byTitle.has(title)) byTitle.set(title, { key: sku || handle, grams, category, handle });
   }
+  /** [title length, description length, image count]; null when the export lacks the column */
+  const featuresOf = (handle: string): SkuFeatures => [
+    titleByHandle.get(handle)?.length ?? null,
+    pBody >= 0 ? (bodyLenByHandle.get(handle) ?? 0) : null,
+    pImage >= 0 ? (imagesByHandle.get(handle)?.size ?? 0) : null,
+  ];
+  const withFeatures = new Set<string>();
   const oItemName = oh.indexOf("lineitem name");
   // Order-level fields (Financial Status, Cancelled at) are only on an order's first row
   const oFin = oh.indexOf("financial status");
@@ -238,7 +267,9 @@ export function importShopifyExports(
     }
     const weightLb = p.grams / 453.59237;
     if (weightLb > 70) heavy.add(sku);
-    const pred = predictDims(model, p.category, weightLb, "median");
+    const f = featuresOf(p.handle);
+    if (model.featureWeight && f.some((v) => v !== null)) withFeatures.add(sku);
+    const pred = predictDims(model, p.category, weightLb, "median", f);
     const d = pred.dims;
     estimated.add(sku);
     const u = units.get(sku) ?? { units: 0, fallback: pred.usedFallback, category: p.category };
@@ -279,5 +310,6 @@ export function importShopifyExports(
     cappedLineItems: capped,
     heavySkus: [...heavy],
     excludedOrders: excludedOrders.size,
+    skusWithListingFeatures: withFeatures.size,
   };
 }

@@ -3,8 +3,11 @@
  *
  * Problem: many small merchants know each product's category and shipping weight
  * (it is on every label) but have never measured L × W × H, so they cannot right-size
- * boxes. This module learns dims from (category, weight) using a category-conditioned
- * k-nearest-neighbour regressor in log-weight space. k is chosen on a validation split,
+ * boxes. This module learns dims from (category, weight) — plus, when available, three
+ * currency-free listing features (product name length, description length, photo count)
+ * that both Olist and a Shopify products export have — using a category-conditioned
+ * k-nearest-neighbour regressor. k, weight scaling and the listing-feature weight are
+ * chosen on a validation split (a feature weight of 0 is the weight-only model),
  * and a split-conformal scale factor (also fitted on validation) turns the median
  * prediction into a "conformal" prediction that covers the real item ≈90% of the time,
  * because an undersized box is worse than a slightly loose one.
@@ -18,11 +21,19 @@ import { BoxSpec, DimensionsIn } from "./types";
 /** Training row: [category, weightLb, longest, middle, shortest] (dims sorted desc, inches) */
 export type DimRow = [string, number, number, number, number];
 
-type ModelPoint = [number, number, number, number];
+/** Listing features: [name length, description length, photo count]; null = unknown */
+export type SkuFeatures = [number | null, number | null, number | null];
+
+/** [log(weightLb), longest, middle, shortest, ...standardised listing features (v2)] */
+type ModelPoint = number[];
 
 export interface DimModel {
-  version: 1;
+  version: 1 | 2;
   k: number;
+  /** v2: weight of the standardised listing features in the neighbour distance (0 = weight only) */
+  featureWeight?: number;
+  /** v2: mean / sd of log(1 + feature) on the training SKUs, and the sd of log weight */
+  featureStats?: { mean: number[]; sd: number[]; weightSd: number };
   /** Per-category training points: [log(weightLb), longest, middle, shortest] sorted by log weight */
   byCategory: Record<string, ModelPoint[]>;
   /** Category-agnostic fallback pool (same layout) */
@@ -34,6 +45,8 @@ export interface DimModel {
   metrics?: DimModelMetrics;
   /** Suite designed from predicted vs true dims (see dimModelEval.ts) */
   decisionLevel?: DecisionLevelMetrics;
+  /** Same test with folds drawn only from multi-item orders (the earlier, harder setup) */
+  decisionLevelMultiOnly?: DecisionLevelMetrics;
 }
 
 export interface DimPrediction {
@@ -42,7 +55,7 @@ export interface DimPrediction {
   usedFallback: boolean;
 }
 
-type ModelKey = "globalMedian" | "categoryMedian" | "knn" | "knnConformal";
+type ModelKey = "globalMedian" | "categoryMedian" | "knn" | "knnFeatures" | "knnConformal";
 
 export interface DimModelMetrics {
   trainSkus: number;
@@ -52,10 +65,18 @@ export interface DimModelMetrics {
   /** Test SKUs that fit some stock box (the box-choice metrics use these) */
   testSkusWithStockBox: number;
   categories: number;
-  /** k and weight scaling chosen by median volume error on validation (test never consulted) */
+  /** Served model: k, weight scaling and listing-feature weight chosen on validation (test never consulted) */
   selectedK: number;
   selectedWeightScaling: boolean;
-  kSearch: Array<{ k: number; weightScaling: boolean; validationVolumeErrorFactor: number }>;
+  selectedFeatureWeight: number;
+  /** Best weight-only configuration (feature weight 0), reported as the "knn" row */
+  weightOnly: { k: number; weightScaling: boolean };
+  kSearch: Array<{
+    k: number;
+    weightScaling: boolean;
+    featureWeight: number;
+    validationVolumeErrorFactor: number;
+  }>;
   conformal: {
     alpha: number;
     scale: number;
@@ -74,7 +95,8 @@ export interface DimModelMetrics {
   noBoxRate: Record<ModelKey, number>;
 }
 
-const round2 = (n: number) => Math.round(n * 100) / 100;
+// `+ 0` turns -0 into 0, so a model survives a JSON round trip unchanged
+const round2 = (n: number) => Math.round(n * 100) / 100 + 0;
 
 /** Sorted dim i (0 = longest) of a training row, typed as number */
 export function rowDim(r: DimRow, i: number): number {
@@ -114,17 +136,91 @@ export function isValidationSku(sku: string, valShare = 0.2): boolean {
   return hashUnit(`${sku}#validation`) < valShare;
 }
 
-export function fitDimModel(rows: DimRow[], k = 9, weightScaling = true): DimModel {
+const logW = (wt: number) => Math.log(Math.max(0.05, wt));
+const lf = (x: number) => Math.log1p(x);
+
+function meanSd(xs: number[]): [number, number] {
+  const n = Math.max(1, xs.length);
+  const mean = xs.reduce((a, b) => a + b, 0) / n;
+  const sd = Math.sqrt(xs.reduce((a, x) => a + (x - mean) ** 2, 0) / n) || 1;
+  return [mean, sd];
+}
+
+/**
+ * Fit the model. With `features` (aligned with `rows`) and featureWeight > 0 the points also
+ * carry standardised listing features (missing training values are imputed at the mean).
+ */
+export function fitDimModel(
+  rows: DimRow[],
+  k = 9,
+  weightScaling = true,
+  features?: Array<SkuFeatures | null | undefined>,
+  featureWeight = 0
+): DimModel {
+  const useFeatures = !!features && featureWeight > 0;
+  let featureStats: DimModel["featureStats"];
+  if (useFeatures) {
+    const mean: number[] = [];
+    const sd: number[] = [];
+    for (let j = 0; j < 3; j++) {
+      const vals = features!
+        .map((f) => f?.[j])
+        .filter((v): v is number => v !== null && v !== undefined)
+        .map(lf);
+      const [m, s] = meanSd(vals);
+      mean.push(round2(m));
+      sd.push(Math.max(0.01, round2(s)));
+    }
+    const [, wsd] = meanSd(rows.map((r) => logW(r[1])));
+    featureStats = { mean, sd, weightSd: Math.max(0.01, round2(wsd)) };
+  }
   const byCategory: Record<string, ModelPoint[]> = {};
   const global: ModelPoint[] = [];
-  for (const [cat, wt, a, b, c] of rows) {
-    const pt: ModelPoint = [round2(Math.log(Math.max(0.05, wt))), round2(a), round2(b), round2(c)];
+  rows.forEach(([cat, wt, a, b, c], i) => {
+    const pt: ModelPoint = [round2(logW(wt)), round2(a), round2(b), round2(c)];
+    if (featureStats) {
+      const f = features![i];
+      for (let j = 0; j < 3; j++) {
+        const v = f?.[j];
+        pt.push(
+          v === null || v === undefined
+            ? 0
+            : round2((lf(v) - featureStats.mean[j]) / featureStats.sd[j])
+        );
+      }
+    }
     (byCategory[cat] ??= []).push(pt);
     global.push(pt);
-  }
+  });
   for (const pts of Object.values(byCategory)) pts.sort((x, y) => x[0] - y[0]);
   global.sort((x, y) => x[0] - y[0]);
-  return { version: 1, k, byCategory, global, weightScaling };
+  return useFeatures
+    ? { version: 2, k, byCategory, global, weightScaling, featureWeight, featureStats }
+    : { version: 1, k, byCategory, global, weightScaling };
+}
+
+/**
+ * k nearest points by a weighted distance on standardised log weight and the listing
+ * features the query actually has (unknown features are left out, not imputed).
+ */
+function nearestWithFeatures(
+  pts: ModelPoint[],
+  lw: number,
+  zq: Array<number | null>,
+  fw: number,
+  weightSd: number,
+  k: number
+): ModelPoint[] {
+  const scored = pts.map((p) => {
+    let d = ((lw - p[0]) / weightSd) ** 2;
+    for (let j = 0; j < zq.length; j++) {
+      const z = zq[j];
+      if (z !== null) d += fw * (z - (p[4 + j] ?? 0)) ** 2;
+    }
+    return [d, p] as const;
+  });
+  scored.sort((a, b) => a[0] - b[0]);
+  return scored.slice(0, k).map(([, p]) => p);
 }
 
 /** k nearest points by |Δ log weight| in a list already sorted by log weight */
@@ -169,7 +265,8 @@ export function predictDims(
   model: DimModel,
   category: string,
   weightLb: number,
-  mode: "median" | "conformal" = "median"
+  mode: "median" | "conformal" = "median",
+  features?: SkuFeatures | null
 ): DimPrediction {
   if (!Number.isFinite(weightLb) || weightLb <= 0) {
     throw new Error("predictDims: weightLb must be a positive number");
@@ -177,7 +274,20 @@ export function predictDims(
   const lw = Math.log(Math.max(0.05, weightLb));
   const pool = model.byCategory[category];
   const usedFallback = !pool || pool.length < Math.min(5, model.k);
-  const nb = nearest(usedFallback ? globalPool(model) : pool, lw, model.k);
+  const stats = model.featureStats;
+  const zq =
+    stats && model.featureWeight && features
+      ? features.map((v, j) =>
+          v === null || v === undefined || !Number.isFinite(v)
+            ? null
+            : (lf(Math.max(0, v)) - stats.mean[j]) / stats.sd[j]
+        )
+      : null;
+  const searchPool = usedFallback ? globalPool(model) : pool;
+  const nb =
+    zq && stats && zq.some((z) => z !== null)
+      ? nearestWithFeatures(searchPool, lw, zq, model.featureWeight!, stats.weightSd, model.k)
+      : nearest(searchPool, lw, model.k);
   const axes: number[][] = [[], [], []];
   for (const [nlw, a, b, c] of nb) {
     const scale = model.weightScaling === false ? 1 : Math.exp((lw - nlw) / 3);
@@ -220,11 +330,12 @@ function fits(dims: [number, number, number], box: BoxSpec | null): boolean {
 export function conformalScale(
   model: DimModel,
   calibration: DimRow[],
-  alpha = 0.1
+  alpha = 0.1,
+  features?: Array<SkuFeatures | null | undefined>
 ): number {
   const ratios = calibration
-    .map(([cat, wt, a, b, c]) => {
-      const d = predictDims(model, cat, wt, "median").dims;
+    .map(([cat, wt, a, b, c], i) => {
+      const d = predictDims(model, cat, wt, "median", features?.[i]).dims;
       return Math.max(a / d.l, b / d.w, c / d.h);
     })
     .sort((x, y) => x - y);
@@ -242,48 +353,64 @@ export function evaluateDimModel(
   labelled: Array<{ sku: string; row: DimRow }>,
   boxes: BoxSpec[],
   kGrid: number[] = [5, 9, 15, 25, 40, 60],
-  alpha = 0.1
+  alpha = 0.1,
+  featuresBySku?: Record<string, SkuFeatures>,
+  featureWeightGrid: number[] = [0, 0.05, 0.1, 0.15, 0.25, 0.4]
 ): DimModelMetrics {
-  const testRows = labelled.filter((r) => isTestSku(r.sku)).map((r) => r.row);
-  const trainLabelled = labelled.filter((r) => !isTestSku(r.sku));
-  const fitRows = trainLabelled.filter((r) => !isValidationSku(r.sku)).map((r) => r.row);
-  const valRows = trainLabelled.filter((r) => isValidationSku(r.sku)).map((r) => r.row);
-  const trainRows = trainLabelled.map((r) => r.row);
+  type L = { sku: string; row: DimRow };
+  const feat = (xs: L[]) => xs.map((r) => featuresBySku?.[r.sku] ?? null);
+  const testL = labelled.filter((r) => isTestSku(r.sku));
+  const trainL = labelled.filter((r) => !isTestSku(r.sku));
+  const fitL = trainL.filter((r) => !isValidationSku(r.sku));
+  const valL = trainL.filter((r) => isValidationSku(r.sku));
+  const testRows = testL.map((r) => r.row);
+  const fitRows = fitL.map((r) => r.row);
+  const valRows = valL.map((r) => r.row);
+  const trainRows = trainL.map((r) => r.row);
+  const testF = feat(testL);
+  const fitF = feat(fitL);
+  const valF = feat(valL);
+  const trainF = feat(trainL);
+  const fwGrid = featuresBySku ? featureWeightGrid : [0];
 
   const med = (v: number[]) => quantile([...v].sort((x, y) => x - y), 0.5);
   const volErrFactor = (pairs: Array<[number, number]>) =>
     Math.round(Math.exp(med(pairs.map(([p, t]) => Math.abs(Math.log(p / t))))) * 100) / 100;
+  const fit = (rows: DimRow[], f: Array<SkuFeatures | null>, k: number, ws: boolean, fw: number) =>
+    fitDimModel(rows, k, ws, fw > 0 ? f : undefined, fw);
 
-  // 1. Hyper-parameter search (k × weight-scaling ablation) on validation only
+  // 1. Hyper-parameter search (k × weight scaling × listing-feature weight) on validation only
   const kSearch = kGrid.flatMap((k) =>
-    [true, false].map((weightScaling) => {
-      const m: DimModel = { ...fitDimModel(fitRows, k), weightScaling };
-      const pairs = valRows.map(([cat, wt, a, b, c]): [number, number] => {
-        const d = predictDims(m, cat, wt, "median").dims;
-        return [d.l * d.w * d.h, a * b * c];
-      });
-      return { k, weightScaling, validationVolumeErrorFactor: volErrFactor(pairs) };
-    })
+    [true, false].flatMap((weightScaling) =>
+      fwGrid.map((featureWeight) => {
+        const m = fit(fitRows, fitF, k, weightScaling, featureWeight);
+        const pairs = valRows.map(([cat, wt, a, b, c], i): [number, number] => {
+          const d = predictDims(m, cat, wt, "median", valF[i]).dims;
+          return [d.l * d.w * d.h, a * b * c];
+        });
+        return { k, weightScaling, featureWeight, validationVolumeErrorFactor: volErrFactor(pairs) };
+      })
+    )
   );
-  const best = kSearch.reduce((b, x) =>
-    x.validationVolumeErrorFactor < b.validationVolumeErrorFactor ? x : b
-  );
-  const selectedK = best.k;
-  const selectedWeightScaling = best.weightScaling;
+  const argmin = (xs: typeof kSearch) =>
+    xs.reduce((b, x) => (x.validationVolumeErrorFactor < b.validationVolumeErrorFactor ? x : b));
+  const best = argmin(kSearch);
+  const bestWeightOnly = argmin(kSearch.filter((x) => x.featureWeight === 0));
 
   // 2. Conformal scale calibrated on validation with a model that never saw it
   const scale = conformalScale(
-    { ...fitDimModel(fitRows, selectedK), weightScaling: selectedWeightScaling },
+    fit(fitRows, fitF, best.k, best.weightScaling, best.featureWeight),
     valRows,
-    alpha
+    alpha,
+    valF
   );
 
-  // 3. Final model on all training SKUs, scored once on test
+  // 3. Final models on all training SKUs, scored once on test
   const model: DimModel = {
-    ...fitDimModel(trainRows, selectedK),
-    weightScaling: selectedWeightScaling,
+    ...fit(trainRows, trainF, best.k, best.weightScaling, best.featureWeight),
     conformalScale: scale,
   };
+  const weightOnlyModel = fit(trainRows, trainF, bestWeightOnly.k, bestWeightOnly.weightScaling, 0);
   const medDims = (rs: DimRow[]) =>
     [0, 1, 2].map((i) => med(rs.map((r) => rowDim(r, i)))) as [number, number, number];
   const globalMed = medDims(trainRows);
@@ -292,12 +419,19 @@ export function evaluateDimModel(
   const catMed: Record<string, [number, number, number]> = {};
   for (const [cat, rs] of Object.entries(catRows)) catMed[cat] = medDims(rs);
 
-  const keys: ModelKey[] = ["globalMedian", "categoryMedian", "knn", "knnConformal"];
-  const zero = () => ({ globalMedian: 0, categoryMedian: 0, knn: 0, knnConformal: 0 });
+  const keys: ModelKey[] = ["globalMedian", "categoryMedian", "knn", "knnFeatures", "knnConformal"];
+  const zero = (): Record<ModelKey, number> => ({
+    globalMedian: 0,
+    categoryMedian: 0,
+    knn: 0,
+    knnFeatures: 0,
+    knnConformal: 0,
+  });
   const volPairs: Record<ModelKey, Array<[number, number]>> = {
     globalMedian: [],
     categoryMedian: [],
     knn: [],
+    knnFeatures: [],
     knnConformal: [],
   };
   const same = zero();
@@ -307,22 +441,24 @@ export function evaluateDimModel(
   let n = 0;
   const catCover: Record<string, [number, number]> = {};
 
-  for (const [cat, wt, a, b, c] of testRows) {
+  testRows.forEach(([cat, wt, a, b, c], i) => {
     const truth: [number, number, number] = [a, b, c];
-    const conf = predictDims(model, cat, wt, "conformal").dims;
+    const conf = predictDims(model, cat, wt, "conformal", testF[i]).dims;
     const isCovered = a <= conf.l && b <= conf.w && c <= conf.h;
     if (isCovered) covered++;
     const cc = (catCover[cat] ??= [0, 0]);
     cc[0] += isCovered ? 1 : 0;
     cc[1] += 1;
     const trueBox = smallestFittingBox({ l: a, w: b, h: c }, boxes);
-    if (!trueBox) continue; // larger than every stock box: not a box-choice decision
+    if (!trueBox) return; // larger than every stock box: not a box-choice decision
     n++;
-    const knn = predictDims(model, cat, wt, "median").dims;
+    const wOnly = predictDims(weightOnlyModel, cat, wt, "median").dims;
+    const withF = predictDims(model, cat, wt, "median", testF[i]).dims;
     const preds: Record<ModelKey, [number, number, number]> = {
       globalMedian: globalMed,
       categoryMedian: catMed[cat] ?? globalMed,
-      knn: [knn.l, knn.w, knn.h],
+      knn: [wOnly.l, wOnly.w, wOnly.h],
+      knnFeatures: [withF.l, withF.w, withF.h],
       knnConformal: [conf.l, conf.w, conf.h],
     };
     for (const key of keys) {
@@ -333,7 +469,7 @@ export function evaluateDimModel(
       if (!box) noBox[key]++;
       else if (!fits(truth, box)) under[key]++;
     }
-  }
+  });
 
   const rate = (x: number) => Math.round((x / Math.max(1, n)) * 1000) / 1000;
   const mapKeys = (f: (k: ModelKey) => number) =>
@@ -348,8 +484,10 @@ export function evaluateDimModel(
     testSkusTotal: testRows.length,
     testSkusWithStockBox: n,
     categories: Object.keys(model.byCategory).length,
-    selectedK,
-    selectedWeightScaling,
+    selectedK: best.k,
+    selectedWeightScaling: best.weightScaling,
+    selectedFeatureWeight: best.featureWeight,
+    weightOnly: { k: bestWeightOnly.k, weightScaling: bestWeightOnly.weightScaling },
     kSearch,
     conformal: {
       alpha,

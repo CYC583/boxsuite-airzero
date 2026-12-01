@@ -43,11 +43,17 @@ Reproduce every number with `npm run benchmark`; the headline, like-for-like and
 
 ## Machine learning: "Never measured your products?"
 
-Shopify's order and product exports have weights and product types but **no dimensions**, which blocks any box-sizing tool. BoxSuite ships a category-conditioned **k-nearest-neighbour regressor** (log weight, cube-root weight scaling) trained on 8,525 real Olist products, and uses it to size every SKU of an imported Shopify catalog.
+Shopify's order and product exports have weights, product types and listing text but **no dimensions**, which blocks any box-sizing tool. BoxSuite ships a category-conditioned **k-nearest-neighbour regressor** trained on 8,525 real Olist products. Its distance uses log weight plus three currency-free listing features that a Shopify products export also has — **name length, description length and photo count** — and it sizes every SKU of an imported Shopify catalog.
 
-**Headline:** a box set designed from *estimated* sizes, scored on the *true* sizes of orders the model never saw, keeps **81.9% of the waste saving** (95% CI 75.0–88.8%; median volume error ×1.56 vs. ×1.92 for a category-median baseline).
+**Headline:** a box set designed from *estimated* sizes, scored on the *true* sizes of orders the model never saw, keeps **100.6% of the waste saving** (95% CI 97.7–103.5%, 25 folds), vs. 48.7% for a category-median baseline — a **significant +51.9 pp** (CI +45.2 to +58.6). On the harder multi-item-only orders it keeps 88.9% (up from 81.9% with weight alone).
 
-- **Honest limits:** the gain over the category median is not yet statistically significant; single-item estimates are unreliable (53.6% would pick too small a box), so estimates only *plan* the box set; Olist sizes are package dimensions with a size floor, so small products are likely overestimated.
+| Held-out test SKUs (1,730) | Volume error | Same box | Box too small |
+|---|---|---|---|
+| Category median | ×1.92 | 9.2% | 58.8% |
+| k-NN, weight only | ×1.56 | 17.5% | 53.6% |
+| **k-NN + listing features** | **×1.50** | **22.4%** | **44.0%** |
+
+- **Honest limits:** listing features make single-item box choice clearly better, but the *box set* designed from them is no better than weight-only k-NN (−1.0 pp, CI −4.6 to +2.6); on multi-item orders only, the gain over the category median (+20.7 pp) just touches zero (CI −0.2 to +41.6). 44% of single-item estimates still pick too small a box, so estimates only *plan* the box set. Olist names and descriptions are Portuguese and its sizes are package dimensions with a size floor — both domain shifts for an English-language shop.
 - **In the product:** the Shopify import shows how each product type was mapped and lists the SKUs to measure first.
 - Protocol, conformal calibration and per-fold results: [`docs/RESULTS_DETAIL.md`](RESULTS_DETAIL.md). `npm run train:dims` retrains deterministically; a test asserts the published metrics.
 
@@ -74,7 +80,7 @@ Enterprise cartonization and right-sizing (e.g. Paccurate's packing API, Packsiz
 
 - **Engine (`src/engine/`, pure TypeScript, in a Web Worker):** extreme-point 3D packer; geometry verifier run on every carton of all 10,000 orders, plus item-conservation and size checks per order (0 invalid); FEFCO 0201 board area and McKee compression check; seeded greedy + simulated-annealing box-set search; carrier dimensional-weight rules (UPS/FedEx round every side up; USPS applies DIM above 1,728 in³); matched-order comparison so neither side benefits from dropping hard orders.
 - **Frontend:** Next.js 15, React 19, Tailwind CSS v4, Three.js (react-three-fiber), Recharts; English / 繁體中文.
-- **Quality:** strict TypeScript, ESLint, 42 Vitest tests, 2 Playwright end-to-end tests (incl. the Shopify import), GitHub Actions CI. No backend; no data leaves the browser.
+- **Quality:** strict TypeScript, ESLint, 44 Vitest tests, 2 Playwright end-to-end tests (incl. the Shopify import), GitHub Actions CI. No backend; no data leaves the browser.
 
 ## What's next
 

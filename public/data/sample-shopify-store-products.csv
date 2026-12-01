@@ -1,21 +1,55 @@
-Handle,Title,Type,Variant SKU,Variant Grams,Variant Price
-ceramic-mug,"Ceramic Mug, Speckled",Kitchen,MUG-SPK,420,18.00
-travel-tumbler,Travel Tumbler 16oz,Kitchen,TUM-16,380,26.00
-coffee-beans,Pour-Over Coffee Beans,Coffee,COF-250,260,14.00
-loose-leaf-tea,Loose Leaf Tea Tin,Tea,TEA-TIN,150,12.00
-linen-pillow,Linen Pillow Cover,Bedding & Pillow,PIL-LIN-18,180,29.00
-bath-towel,Organic Bath Towel,Bath,TWL-BATH,650,34.00
-yoga-strap,Yoga Mat Strap,Fitness,YOG-STR,140,12.00
-resistance-bands,Resistance Band Set,Fitness,BAND-SET,320,22.00
-lavender-soap,"Soap Bar, Lavender",Skin Care,SOAP-LAV,110,6.00
-face-serum,Vitamin C Face Serum,Skin Care,SER-VC,90,28.00
-card-wallet,Leather Card Wallet,Bags & Wallets,WAL-CARD,60,35.00
-canvas-tote,Canvas Tote Bag,Bags & Wallets,TOTE-CNV,240,24.00
-scented-candle,"Soy Candle, Cedar",Home Decor,CAN-CED,480,22.00
-photo-frame,Oak Photo Frame 5x7,Home Decor,FRM-57,520,19.00
-notebook-a5,A5 Dotted Notebook,Stationery,NB-A5,300,16.00
-phone-case,Recycled Phone Case,Phone Case,CASE-REC,45,25.00
-usb-cable,Braided USB-C Cable,Cable,USB-C-2M,70,15.00
-plush-bear,Plush Bear,Toy,TOY-BEAR,210,20.00
-dog-bowl,Ceramic Dog Bowl,Pet Bowl,PET-BOWL,900,27.00
-garden-seeds,Herb Garden Seed Kit,Garden,SEED-KIT,200,18.00
+Handle,Title,Body (HTML),Type,Variant SKU,Variant Grams,Variant Price,Image Src
+ceramic-mug,"Ceramic Mug, Speckled","<p>Ceramic Mug, Speckled. Ships plastic-free. Made in small batches.</p>",Kitchen,MUG-SPK,420,18.00,https://example.com/images/ceramic-mug-1.jpg
+ceramic-mug,,,,,,,https://example.com/images/ceramic-mug-2.jpg
+ceramic-mug,,,,,,,https://example.com/images/ceramic-mug-3.jpg
+ceramic-mug,,,,,,,https://example.com/images/ceramic-mug-4.jpg
+travel-tumbler,Travel Tumbler 16oz,<p>Travel Tumbler 16oz. Made in small batches. Gift-ready and recyclable packaging. Designed to last for years of daily use.</p>,Kitchen,TUM-16,380,26.00,https://example.com/images/travel-tumbler-1.jpg
+coffee-beans,Pour-Over Coffee Beans,<p>Pour-Over Coffee Beans. Gift-ready and recyclable packaging.</p>,Coffee,COF-250,260,14.00,https://example.com/images/coffee-beans-1.jpg
+coffee-beans,,,,,,,https://example.com/images/coffee-beans-2.jpg
+coffee-beans,,,,,,,https://example.com/images/coffee-beans-3.jpg
+loose-leaf-tea,Loose Leaf Tea Tin,<p>Loose Leaf Tea Tin. Each piece is slightly unique. Care: wipe clean with a soft cloth. Made in small batches. Designed to last for years of daily use. Made in small batches.</p>,Tea,TEA-TIN,150,12.00,https://example.com/images/loose-leaf-tea-1.jpg
+loose-leaf-tea,,,,,,,https://example.com/images/loose-leaf-tea-2.jpg
+loose-leaf-tea,,,,,,,https://example.com/images/loose-leaf-tea-3.jpg
+loose-leaf-tea,,,,,,,https://example.com/images/loose-leaf-tea-4.jpg
+linen-pillow,Linen Pillow Cover,<p>Linen Pillow Cover. Each piece is slightly unique. Designed to last for years of daily use. Each piece is slightly unique. Made in small batches.</p>,Bedding & Pillow,PIL-LIN-18,180,29.00,https://example.com/images/linen-pillow-1.jpg
+bath-towel,Organic Bath Towel,<p>Organic Bath Towel. Ships plastic-free.</p>,Bath,TWL-BATH,650,34.00,https://example.com/images/bath-towel-1.jpg
+bath-towel,,,,,,,https://example.com/images/bath-towel-2.jpg
+yoga-strap,Yoga Mat Strap,<p>Yoga Mat Strap. Designed to last for years of daily use. Each piece is slightly unique. Ships plastic-free.</p>,Fitness,YOG-STR,140,12.00,https://example.com/images/yoga-strap-1.jpg
+yoga-strap,,,,,,,https://example.com/images/yoga-strap-2.jpg
+yoga-strap,,,,,,,https://example.com/images/yoga-strap-3.jpg
+resistance-bands,Resistance Band Set,<p>Resistance Band Set. Each piece is slightly unique. Ships plastic-free.</p>,Fitness,BAND-SET,320,22.00,https://example.com/images/resistance-bands-1.jpg
+resistance-bands,,,,,,,https://example.com/images/resistance-bands-2.jpg
+resistance-bands,,,,,,,https://example.com/images/resistance-bands-3.jpg
+resistance-bands,,,,,,,https://example.com/images/resistance-bands-4.jpg
+lavender-soap,"Soap Bar, Lavender","<p>Soap Bar, Lavender. Ships plastic-free.</p>",Skin Care,SOAP-LAV,110,6.00,https://example.com/images/lavender-soap-1.jpg
+lavender-soap,,,,,,,https://example.com/images/lavender-soap-2.jpg
+lavender-soap,,,,,,,https://example.com/images/lavender-soap-3.jpg
+lavender-soap,,,,,,,https://example.com/images/lavender-soap-4.jpg
+face-serum,Vitamin C Face Serum,<p>Vitamin C Face Serum. Care: wipe clean with a soft cloth. Care: wipe clean with a soft cloth.</p>,Skin Care,SER-VC,90,28.00,https://example.com/images/face-serum-1.jpg
+face-serum,,,,,,,https://example.com/images/face-serum-2.jpg
+face-serum,,,,,,,https://example.com/images/face-serum-3.jpg
+face-serum,,,,,,,https://example.com/images/face-serum-4.jpg
+card-wallet,Leather Card Wallet,<p>Leather Card Wallet. Care: wipe clean with a soft cloth. Each piece is slightly unique. Made in small batches. Ships plastic-free. Designed to last for years of daily use. Care: wipe clean with a soft cloth.</p>,Bags & Wallets,WAL-CARD,60,35.00,https://example.com/images/card-wallet-1.jpg
+canvas-tote,Canvas Tote Bag,<p>Canvas Tote Bag. Ships plastic-free. Made in small batches. Each piece is slightly unique.</p>,Bags & Wallets,TOTE-CNV,240,24.00,https://example.com/images/canvas-tote-1.jpg
+canvas-tote,,,,,,,https://example.com/images/canvas-tote-2.jpg
+canvas-tote,,,,,,,https://example.com/images/canvas-tote-3.jpg
+scented-candle,"Soy Candle, Cedar","<p>Soy Candle, Cedar. Each piece is slightly unique.</p>",Home Decor,CAN-CED,480,22.00,https://example.com/images/scented-candle-1.jpg
+scented-candle,,,,,,,https://example.com/images/scented-candle-2.jpg
+scented-candle,,,,,,,https://example.com/images/scented-candle-3.jpg
+scented-candle,,,,,,,https://example.com/images/scented-candle-4.jpg
+photo-frame,Oak Photo Frame 5x7,<p>Oak Photo Frame 5x7. Made in small batches. Ships plastic-free. Designed to last for years of daily use. Designed to last for years of daily use.</p>,Home Decor,FRM-57,520,19.00,https://example.com/images/photo-frame-1.jpg
+photo-frame,,,,,,,https://example.com/images/photo-frame-2.jpg
+photo-frame,,,,,,,https://example.com/images/photo-frame-3.jpg
+photo-frame,,,,,,,https://example.com/images/photo-frame-4.jpg
+notebook-a5,A5 Dotted Notebook,<p>A5 Dotted Notebook. Care: wipe clean with a soft cloth. Gift-ready and recyclable packaging. Made in small batches. Care: wipe clean with a soft cloth. Designed to last for years of daily use. Gift-ready and recyclable packaging.</p>,Stationery,NB-A5,300,16.00,https://example.com/images/notebook-a5-1.jpg
+notebook-a5,,,,,,,https://example.com/images/notebook-a5-2.jpg
+notebook-a5,,,,,,,https://example.com/images/notebook-a5-3.jpg
+notebook-a5,,,,,,,https://example.com/images/notebook-a5-4.jpg
+phone-case,Recycled Phone Case,<p>Recycled Phone Case. Each piece is slightly unique.</p>,Phone Case,CASE-REC,45,25.00,https://example.com/images/phone-case-1.jpg
+usb-cable,Braided USB-C Cable,<p>Braided USB-C Cable. Designed to last for years of daily use. Gift-ready and recyclable packaging. Gift-ready and recyclable packaging. Care: wipe clean with a soft cloth. Gift-ready and recyclable packaging. Care: wipe clean with a soft cloth.</p>,Cable,USB-C-2M,70,15.00,https://example.com/images/usb-cable-1.jpg
+usb-cable,,,,,,,https://example.com/images/usb-cable-2.jpg
+usb-cable,,,,,,,https://example.com/images/usb-cable-3.jpg
+plush-bear,Plush Bear,<p>Plush Bear. Designed to last for years of daily use. Each piece is slightly unique. Made in small batches. Made in small batches.</p>,Toy,TOY-BEAR,210,20.00,https://example.com/images/plush-bear-1.jpg
+dog-bowl,Ceramic Dog Bowl,<p>Ceramic Dog Bowl. Gift-ready and recyclable packaging. Care: wipe clean with a soft cloth. Care: wipe clean with a soft cloth. Gift-ready and recyclable packaging. Ships plastic-free. Designed to last for years of daily use.</p>,Pet Bowl,PET-BOWL,900,27.00,https://example.com/images/dog-bowl-1.jpg
+garden-seeds,Herb Garden Seed Kit,<p>Herb Garden Seed Kit. Designed to last for years of daily use. Made in small batches. Ships plastic-free. Gift-ready and recyclable packaging. Made in small batches.</p>,Garden,SEED-KIT,200,18.00,https://example.com/images/garden-seeds-1.jpg
+garden-seeds,,,,,,,https://example.com/images/garden-seeds-2.jpg

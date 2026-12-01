@@ -7,7 +7,14 @@
  * predicted dims for held-out real orders (SKUs never seen in training), then scores that
  * suite on the orders' TRUE dims against an oracle suite designed from true dims.
  */
-import { DimRow, fitDimModel, predictDims, rowDim, rowsFromCompactOrders } from "./dimensionPredictor";
+import {
+  DimRow,
+  SkuFeatures,
+  fitDimModel,
+  predictDims,
+  rowDim,
+  rowsFromCompactOrders,
+} from "./dimensionPredictor";
 import { wastePerThousandOrders } from "./impactCalculator";
 import {
   baselinePackingOptions,
@@ -34,8 +41,18 @@ export interface FoldResult {
   heldOutSkusNeverSeen: number;
   baselinePpwrReadyRate: number;
   oracleTrueDims: SuiteScore;
+  /** The served model (listing features when they won on validation) */
   knnPredictedDims: SuiteScore & { wasteSavingRecovered: number; costSavingRecovered: number };
+  /** Weight-only k-NN, for the ablation */
+  weightOnlyKnnDims: SuiteScore & { wasteSavingRecovered: number; costSavingRecovered: number };
   categoryMedianDims: SuiteScore & { wasteSavingRecovered: number; costSavingRecovered: number };
+}
+
+/** Hyper-parameters of a size model, as chosen on the SKU-level validation split */
+export interface ModelConfig {
+  k: number;
+  weightScaling: boolean;
+  featureWeight: number;
 }
 
 /** Mean and 95% t-interval across folds */
@@ -49,9 +66,12 @@ export interface DecisionLevelMetrics {
   folds: number;
   ordersPerFold: number;
   knnWasteSavingRecovered: Interval;
+  weightOnlyWasteSavingRecovered: Interval;
   categoryMedianWasteSavingRecovered: Interval;
-  /** Paired per-fold difference kNN − category median (positive = kNN keeps more saving) */
+  /** Paired per-fold difference served model − category median (positive = model keeps more) */
   knnMinusCategoryMedian: Interval;
+  /** Paired per-fold difference served model − weight-only k-NN (the listing-feature gain) */
+  knnMinusWeightOnly: Interval;
   knnCostSavingRecovered: Interval;
   foldResults: FoldResult[];
 }
@@ -72,15 +92,21 @@ export const DIM_EVAL_OPTIONS: PackingOptions = {
   carrierRateDiscount: 0.75,
 };
 
-// Two-sided 95% Student-t critical values by degrees of freedom
-const T95: Record<number, number> = { 1: 12.706, 2: 4.303, 3: 3.182, 4: 2.776, 5: 2.571, 6: 2.447, 7: 2.365, 8: 2.306, 9: 2.262 };
+// Two-sided 95% Student-t critical values by degrees of freedom (normal value only beyond 40)
+const T95: Record<number, number> = {
+  1: 12.706, 2: 4.303, 3: 3.182, 4: 2.776, 5: 2.571, 6: 2.447, 7: 2.365, 8: 2.306, 9: 2.262,
+  10: 2.228, 11: 2.201, 12: 2.179, 13: 2.16, 14: 2.145, 15: 2.131, 16: 2.12, 17: 2.11,
+  18: 2.101, 19: 2.093, 20: 2.086, 21: 2.08, 22: 2.074, 23: 2.069, 24: 2.064, 25: 2.06,
+  26: 2.056, 27: 2.052, 28: 2.048, 29: 2.045, 30: 2.042, 40: 2.021,
+};
+const tCrit = (df: number) => T95[df] ?? (df < 40 ? T95[30] : 1.96);
 
 export function interval(xs: number[]): Interval {
   const n = xs.length;
   const mean = xs.reduce((a, b) => a + b, 0) / Math.max(1, n);
   if (n < 2) return { mean, lo: mean, hi: mean };
   const sd = Math.sqrt(xs.reduce((a, x) => a + (x - mean) ** 2, 0) / (n - 1));
-  const half = (T95[n - 1] ?? 1.96) * (sd / Math.sqrt(n));
+  const half = tCrit(n - 1) * (sd / Math.sqrt(n));
   const r = (x: number) => Math.round(x * 1000) / 1000;
   return { mean: r(mean), lo: r(mean - half), hi: r(mean + half) };
 }
@@ -107,14 +133,22 @@ function shuffled<T>(arr: T[], seed: number): T[] {
 export function evaluateFold(
   allOrders: CompactOrder[],
   evalRaw: CompactOrder[],
-  k: number,
-  weightScaling = true
+  served: ModelConfig,
+  weightOnly: ModelConfig,
+  featuresBySku?: Record<string, SkuFeatures>
 ): FoldResult {
   const evalSkus = new Set(evalRaw.flatMap((o) => o.items.map((i) => i[0])));
-  const trainRows = rowsFromCompactOrders(allOrders)
-    .filter((r) => !evalSkus.has(r.sku))
-    .map((r) => r.row);
-  const model = fitDimModel(trainRows, k, weightScaling);
+  const trainL = rowsFromCompactOrders(allOrders).filter((r) => !evalSkus.has(r.sku));
+  const trainRows = trainL.map((r) => r.row);
+  const trainF = trainL.map((r) => featuresBySku?.[r.sku] ?? null);
+  const model = fitDimModel(
+    trainRows,
+    served.k,
+    served.weightScaling,
+    served.featureWeight > 0 ? trainF : undefined,
+    served.featureWeight
+  );
+  const weightOnlyModel = fitDimModel(trainRows, weightOnly.k, weightOnly.weightScaling);
 
   // Naive comparison: every SKU gets its category's median dims (global median if unseen)
   const median = (rs: DimRow[], i: number) => {
@@ -133,14 +167,16 @@ export function evaluateFold(
   const catMed = new Map<string, [number, number, number]>();
   for (const [cat, rs] of byCat) catMed.set(cat, [median(rs, 0), median(rs, 1), median(rs, 2)]);
 
-  const toOrders = (mode: "truth" | "knn" | "catMedian"): Order[] =>
+  const toOrders = (mode: "truth" | "knn" | "weightOnly" | "catMedian"): Order[] =>
     evalRaw.map((o) => ({
       orderId: o.id,
       items: o.items.map(([sku, category, l, w, h, weightLb]) => {
         if (mode === "truth") return { sku, category, lIn: l, wIn: w, hIn: h, weightLb };
         let d: { l: number; w: number; h: number };
         if (mode === "knn") {
-          d = predictDims(model, category, weightLb, "median").dims;
+          d = predictDims(model, category, weightLb, "median", featuresBySku?.[sku]).dims;
+        } else if (mode === "weightOnly") {
+          d = predictDims(weightOnlyModel, category, weightLb, "median").dims;
         } else {
           const m = catMed.get(category) ?? globalMed;
           d = { l: m[0], w: m[1], h: m[2] };
@@ -211,46 +247,63 @@ export function evaluateFold(
     ).baseline.ppwrComplianceRate,
     oracleTrueDims: oracleScore,
     knnPredictedDims: withRecovery(designSuite(toOrders("knn"))),
+    weightOnlyKnnDims: withRecovery(designSuite(toOrders("weightOnly"))),
     categoryMedianDims: withRecovery(designSuite(toOrders("catMedian"))),
   };
 }
 
 /**
- * Decision-level evaluation over several disjoint, randomly sampled folds of held-out
- * multi-item orders, reported as mean with a 95% t-interval and a paired comparison
- * against the category-median baseline.
+ * Decision-level evaluation over many disjoint, randomly sampled folds of held-out orders
+ * (all 13,000 benchmark orders, deduplicated), reported as mean with a 95% t-interval and
+ * paired per-fold comparisons against weight-only k-NN and the category-median baseline.
  *
  * The folds' *evaluation* orders are disjoint, but their training sets overlap heavily
- * (each removes only its own 400 orders' SKUs), so the folds are not fully independent
- * and the t-intervals should be read as somewhat optimistic.
+ * (each removes only its own orders' SKUs), so the folds are not fully independent and the
+ * t-intervals should be read as somewhat optimistic.
  */
 export function decisionLevelEval(
   mixed: CompactOrder[],
   multi: CompactOrder[],
-  k = 9,
+  served: ModelConfig,
+  weightOnly: ModelConfig,
+  featuresBySku?: Record<string, SkuFeatures>,
   ordersPerFold = 400,
-  folds = 5,
+  folds = 25,
   seed = 20261201,
-  weightScaling = true
+  /** "all": folds drawn from every order; "multi": only multi-item orders (the harder case) */
+  poolSource: "all" | "multi" = "all"
 ): DecisionLevelMetrics {
-  const pool = shuffled(multi, seed);
-  const all = [...mixed, ...multi];
+  const byId = new Map<string, CompactOrder>();
+  for (const o of [...mixed, ...multi]) if (!byId.has(o.id)) byId.set(o.id, o);
+  const all = [...byId.values()];
+  const pool = shuffled(poolSource === "multi" ? multi : all, seed);
+  const n = Math.min(folds, Math.floor(pool.length / ordersPerFold));
   const foldResults: FoldResult[] = [];
-  for (let f = 0; f < folds; f++) {
-    foldResults.push(evaluateFold(all, pool.slice(f * ordersPerFold, (f + 1) * ordersPerFold), k, weightScaling));
-  }
-  return {
-    folds,
-    ordersPerFold,
-    knnWasteSavingRecovered: interval(foldResults.map((r) => r.knnPredictedDims.wasteSavingRecovered)),
-    categoryMedianWasteSavingRecovered: interval(
-      foldResults.map((r) => r.categoryMedianDims.wasteSavingRecovered)
-    ),
-    knnMinusCategoryMedian: interval(
-      foldResults.map(
-        (r) => r.knnPredictedDims.wasteSavingRecovered - r.categoryMedianDims.wasteSavingRecovered
+  for (let f = 0; f < n; f++) {
+    foldResults.push(
+      evaluateFold(
+        all,
+        pool.slice(f * ordersPerFold, (f + 1) * ordersPerFold),
+        served,
+        weightOnly,
+        featuresBySku
       )
-    ),
+    );
+  }
+  const waste = (pick: (r: FoldResult) => { wasteSavingRecovered: number }) =>
+    foldResults.map((r) => pick(r).wasteSavingRecovered);
+  const diff = (a: number[], b: number[]) => a.map((x, i) => x - b[i]);
+  const servedW = waste((r) => r.knnPredictedDims);
+  const weightW = waste((r) => r.weightOnlyKnnDims);
+  const catW = waste((r) => r.categoryMedianDims);
+  return {
+    folds: n,
+    ordersPerFold,
+    knnWasteSavingRecovered: interval(servedW),
+    weightOnlyWasteSavingRecovered: interval(weightW),
+    categoryMedianWasteSavingRecovered: interval(catW),
+    knnMinusCategoryMedian: interval(diff(servedW, catW)),
+    knnMinusWeightOnly: interval(diff(servedW, weightW)),
     knnCostSavingRecovered: interval(foldResults.map((r) => r.knnPredictedDims.costSavingRecovered)),
     foldResults,
   };

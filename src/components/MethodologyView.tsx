@@ -354,14 +354,14 @@ function DimModelCard({ isZh }: { isZh: boolean }) {
         <Sparkles className="h-4 w-4 text-cobalt" />
         <h2 className="text-sm font-semibold text-ink">
           {isZh
-            ? "機器學習：從「類別＋重量」預估商品尺寸（保留集驗證）"
-            : "Machine Learning: Predicting SKU Dimensions from Category + Weight (Hold-out)"}
+            ? "機器學習：從類別、重量與商品頁特徵預估尺寸（保留集驗證）"
+            : "Machine Learning: Predicting SKU Dimensions from Category, Weight and Listing Features (Hold-out)"}
         </h2>
       </div>
       <p className="mb-4 max-w-3xl text-xs leading-relaxed text-slate">
         {isZh
-          ? "小商家通常知道每件商品的類別與運送重量，卻沒量過長寬高。我們用 Olist 真實商品訓練類別條件化的 kNN 回歸（對數重量空間、依重量立方根縮放），以 SKU 雜湊切出 20% 從未見過的商品做驗證，並與兩個簡單基準比較。"
-          : "Small merchants know each product's category and shipping weight but rarely its L×W×H. We train a category-conditioned kNN regressor (log-weight space, cube-root weight scaling) on real Olist products, hold out 20% of SKUs by hash, and compare against two naive baselines."}
+          ? "小商家通常知道每件商品的類別與運送重量，卻沒量過長寬高。我們用 Olist 真實商品訓練類別條件化的 kNN 回歸：距離用對數重量，再加上 Shopify 商品匯出也有的三個商品頁特徵（名稱長度、描述長度、照片數，與幣別無關），依重量立方根縮放。以 SKU 雜湊切出 20% 從未見過的商品做測試，並與只用重量的 kNN 及兩個簡單基準比較。"
+          : "Small merchants know each product's category and shipping weight but rarely its L×W×H. We train a category-conditioned kNN regressor on real Olist products: distance on log weight plus three currency-free listing features a Shopify products export also has (name length, description length, photo count), with cube-root weight scaling. 20% of SKUs are held out by hash; we compare against weight-only kNN and two naive baselines."}
       </p>
       {state.status === "loading" && <div className="h-32 animate-pulse rounded-xl bg-mist" />}
       {state.status === "error" && (
@@ -377,7 +377,13 @@ function DimModelCard({ isZh }: { isZh: boolean }) {
         const rows = [
           { key: "globalMedian" as const, label: isZh ? "全體中位數（基準）" : "Global median (baseline)" },
           { key: "categoryMedian" as const, label: isZh ? "類別中位數（基準）" : "Category median (baseline)" },
-          { key: "knn" as const, label: isZh ? `kNN（k = ${m.selectedK}）` : `kNN (k = ${m.selectedK})` },
+          { key: "knn" as const, label: isZh ? `kNN，只用重量（k = ${m.weightOnly.k}）` : `kNN, weight only (k = ${m.weightOnly.k})` },
+          {
+            key: "knnFeatures" as const,
+            label: isZh
+              ? `kNN＋商品頁特徵（k = ${m.selectedK}，使用中）`
+              : `kNN + listing features (k = ${m.selectedK}, served)`,
+          },
         ];
         return (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -395,7 +401,7 @@ function DimModelCard({ isZh }: { isZh: boolean }) {
                   {rows.map((r) => (
                     <tr key={r.key} className="border-b border-hairline last:border-0">
                       <td className="py-2 pr-3 font-sans text-ink">{r.label}</td>
-                      <td className={`py-2 pr-3 ${r.key === "knn" ? "font-semibold text-sage" : "text-ink"}`}>×{m.medianVolumeErrorFactor[r.key].toFixed(2)}</td>
+                      <td className={`py-2 pr-3 ${r.key === "knnFeatures" ? "font-semibold text-sage" : "text-ink"}`}>×{m.medianVolumeErrorFactor[r.key].toFixed(2)}</td>
                       <td className="py-2 pr-3 text-ink">{pct(m.sameBoxRate[r.key])}</td>
                       <td className="py-2 text-ink">{pct(m.undersizeRate[r.key])}</td>
                     </tr>
@@ -404,16 +410,16 @@ function DimModelCard({ isZh }: { isZh: boolean }) {
               </table>
               <p className="mt-2 text-[11px] leading-relaxed text-steel">
                 {isZh
-                  ? `k（5–60）與「依重量立方根縮放」是否開啟，都在獨立驗證集（${m.validationSkus.toLocaleString()} SKU）上選出；測試集 ${m.testSkusTotal.toLocaleString()} SKU 只評一次，其中 ${m.testSkusWithStockBox.toLocaleString()} 個有庫存箱裝得下。Olist 尺寸是賣家申報的包裝尺寸。`
-                  : `k (5–60) and cube-root weight scaling on/off were chosen on a separate validation split (${m.validationSkus.toLocaleString()} SKUs); the ${m.testSkusTotal.toLocaleString()} test SKUs were scored once (${m.testSkusWithStockBox.toLocaleString()} fit some stock box). Olist dims are seller-declared package dims.`}
+                  ? `k（5–60）、立方根縮放與商品頁特徵權重（0 = 只用重量），都在獨立驗證集（${m.validationSkus.toLocaleString()} SKU）上選出；測試集 ${m.testSkusTotal.toLocaleString()} SKU 只評一次，其中 ${m.testSkusWithStockBox.toLocaleString()} 個有庫存箱裝得下。Olist 尺寸是賣家申報的包裝尺寸；名稱與描述是葡萄牙文，套用到英文商店有領域差異。`
+                  : `k (5–60), cube-root scaling and the listing-feature weight (0 = weight only) were chosen on a separate validation split (${m.validationSkus.toLocaleString()} SKUs); the ${m.testSkusTotal.toLocaleString()} test SKUs were scored once (${m.testSkusWithStockBox.toLocaleString()} fit some stock box). Olist dims are seller-declared package dims, and its names and descriptions are Portuguese — a domain shift for English-language shops.`}
               </p>
               <div className="mt-3 rounded-xl border border-hairline-strong bg-sheet p-3 text-[11px] leading-relaxed text-ink">
                 <span className="font-semibold">
                   {isZh ? "分割式 Conformal 校準（誠實的負面結果）：" : "Split-conformal calibration (an honest negative result): "}
                 </span>
                 {isZh
-                  ? `要讓 ${Math.round((1 - m.conformal.alpha) * 100)}% 的真實商品裝得進預估尺寸，每邊需放大 ×${m.conformal.scale.toFixed(2)}（測試集覆蓋率 ${pct(m.conformal.testCoverage)}；${m.conformal.perCategory.categories} 個主要類別介於 ${pct(m.conformal.perCategory.minCoverage)}–${pct(m.conformal.perCategory.maxCoverage)}）。放大後有 ${pct(m.noBoxRate.knnConformal)} 的商品超過所有庫存箱。光靠類別＋重量無法保證單件裝得下，所以 BoxSuite 只用預估值規劃箱組，並提醒打包前實測。`
-                  : `Guaranteeing that ${Math.round((1 - m.conformal.alpha) * 100)}% of real items fit inside the estimate needs every side scaled ×${m.conformal.scale.toFixed(2)} (test coverage ${pct(m.conformal.testCoverage)}; ${pct(m.conformal.perCategory.minCoverage)}–${pct(m.conformal.perCategory.maxCoverage)} across ${m.conformal.perCategory.categories} large categories), and ${pct(m.noBoxRate.knnConformal)} of scaled estimates then exceed every stock box. Category + weight alone cannot guarantee a single item fits, so BoxSuite uses estimates only to plan the box set and asks you to measure before packing.`}
+                  ? `要讓 ${Math.round((1 - m.conformal.alpha) * 100)}% 的真實商品裝得進預估尺寸，每邊需放大 ×${m.conformal.scale.toFixed(2)}（測試集覆蓋率 ${pct(m.conformal.testCoverage)}；${m.conformal.perCategory.categories} 個主要類別介於 ${pct(m.conformal.perCategory.minCoverage)}–${pct(m.conformal.perCategory.maxCoverage)}）。放大後有 ${pct(m.noBoxRate.knnConformal)} 的商品超過所有庫存箱。光靠這些資訊無法保證單件裝得下，所以 BoxSuite 只用預估值規劃箱組，並提醒打包前實測。`
+                  : `Guaranteeing that ${Math.round((1 - m.conformal.alpha) * 100)}% of real items fit inside the estimate needs every side scaled ×${m.conformal.scale.toFixed(2)} (test coverage ${pct(m.conformal.testCoverage)}; ${pct(m.conformal.perCategory.minCoverage)}–${pct(m.conformal.perCategory.maxCoverage)} across ${m.conformal.perCategory.categories} large categories), and ${pct(m.noBoxRate.knnConformal)} of scaled estimates then exceed every stock box. These inputs alone cannot guarantee a single item fits, so BoxSuite uses estimates only to plan the box set and asks you to measure before packing.`}
               </div>
             </div>
             {d && (
@@ -428,7 +434,7 @@ function DimModelCard({ isZh }: { isZh: boolean }) {
                 </p>
                 <dl className="mt-2.5 space-y-2 text-xs">
                   <div>
-                    <dt className="text-slate">{isZh ? "保留的減廢效果（kNN）" : "Waste saving kept (kNN)"}</dt>
+                    <dt className="text-slate">{isZh ? "保留的減廢效果（使用中的模型）" : "Waste saving kept (served model)"}</dt>
                     <dd className="font-mono font-semibold text-sage tabular-nums">{ci(d.knnWasteSavingRecovered)}</dd>
                   </div>
                   <div>
@@ -436,15 +442,26 @@ function DimModelCard({ isZh }: { isZh: boolean }) {
                     <dd className="font-mono text-ink tabular-nums">{ci(d.categoryMedianWasteSavingRecovered)}</dd>
                   </div>
                   <div>
-                    <dt className="text-slate">{isZh ? "保留的成本節省（kNN）" : "Cost saving kept (kNN)"}</dt>
-                    <dd className="font-mono text-ink tabular-nums">{ci(d.knnCostSavingRecovered)}</dd>
+                    <dt className="text-slate">{isZh ? "與類別中位數的成對差異" : "Paired difference vs. category median"}</dt>
+                    <dd className="font-mono text-ink tabular-nums">{ci(d.knnMinusCategoryMedian)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-slate">{isZh ? "與只用重量 kNN 的成對差異" : "Paired difference vs. weight-only kNN"}</dt>
+                    <dd className="font-mono text-ink tabular-nums">{ci(d.knnMinusWeightOnly)}</dd>
                   </div>
                 </dl>
                 <p className="mt-2.5 text-[11px] leading-relaxed text-steel">
                   {isZh
-                    ? `kNN 比類別中位數平均多保留 ${pct(d.knnMinusCategoryMedian.mean)}，而且各組結果穩定得多；但 ${d.folds} 組下的成對差異 95% CI（${pct(d.knnMinusCategoryMedian.lo)}–${pct(d.knnMinusCategoryMedian.hi)}）跨過 0，尚未達統計顯著。各組訓練資料大多重疊，因此區間略為樂觀。`
-                    : `kNN keeps ${pct(d.knnMinusCategoryMedian.mean)} more on average and is far more stable across folds, but with ${d.folds} folds the paired 95% CI (${pct(d.knnMinusCategoryMedian.lo)} to ${pct(d.knnMinusCategoryMedian.hi)}) still crosses zero — not yet statistically significant. The folds share most of their training data, so these intervals are somewhat optimistic.`}
+                    ? `抽樣池是全部訂單（多數為單件）。對類別中位數的優勢在 95% 下顯著；與只用重量的 kNN 沒有可測量的差異——商品頁特徵讓單件選箱更準，但整組箱型本來就設計得不錯。超過 100% 代表沒有可測量的損失（對照組本身也是近似解）。各組訓練資料大多重疊，區間略為樂觀。`
+                    : `Folds are drawn from all orders (mostly single items). The gain over the category median is significant at 95%; there is no measurable difference from weight-only kNN — listing features make single-item box choice more accurate, but the box set was already well designed. Above 100% means no measurable loss (the comparison set is itself a heuristic). Folds share most of their training data, so intervals are somewhat optimistic.`}
                 </p>
+                {state.model.decisionLevelMultiOnly && (
+                  <p className="mt-2 rounded-lg border border-hairline bg-sheet p-2.5 text-[11px] leading-relaxed text-ink">
+                    {isZh
+                      ? `只用多件訂單（較難，${state.model.decisionLevelMultiOnly.folds} 組）：保留 ${ci(state.model.decisionLevelMultiOnly.knnWasteSavingRecovered)}，只用重量 ${pct(state.model.decisionLevelMultiOnly.weightOnlyWasteSavingRecovered.mean)}，類別中位數 ${pct(state.model.decisionLevelMultiOnly.categoryMedianWasteSavingRecovered.mean)}；與類別中位數的差異 ${ci(state.model.decisionLevelMultiOnly.knnMinusCategoryMedian)}，剛好碰到 0，尚未達顯著。`
+                      : `Multi-item orders only (harder, ${state.model.decisionLevelMultiOnly.folds} folds): kept ${ci(state.model.decisionLevelMultiOnly.knnWasteSavingRecovered)}; weight only ${pct(state.model.decisionLevelMultiOnly.weightOnlyWasteSavingRecovered.mean)}, category median ${pct(state.model.decisionLevelMultiOnly.categoryMedianWasteSavingRecovered.mean)}; difference vs. category median ${ci(state.model.decisionLevelMultiOnly.knnMinusCategoryMedian)} — touches zero, not yet significant.`}
+                  </p>
+                )}
               </div>
             )}
           </div>

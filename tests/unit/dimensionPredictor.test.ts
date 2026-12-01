@@ -3,6 +3,7 @@ import fs from "fs";
 import path from "path";
 import {
   DimModel,
+  SkuFeatures,
   evaluateDimModel,
   fitDimModel,
   isTestSku,
@@ -19,8 +20,11 @@ const load = (f: string): CompactOrder[] =>
 const mixed = load("olist-10k-mixed.json");
 const multi = load("olist-3k-multi.json");
 const all = rowsFromCompactOrders([...mixed, ...multi]);
+const features: Record<string, SkuFeatures> = JSON.parse(
+  fs.readFileSync(path.resolve(process.cwd(), "public/data/olist-sku-features.json"), "utf8")
+).bySku;
 
-describe("SKU Dimension Predictor (category + weight -> L×W×H)", () => {
+describe("SKU Dimension Predictor (category + weight + listing features -> L×W×H)", () => {
   const served: DimModel = JSON.parse(
     fs.readFileSync(path.resolve(process.cwd(), "public/data/dim-model.json"), "utf8")
   );
@@ -36,8 +40,8 @@ describe("SKU Dimension Predictor (category + weight -> L×W×H)", () => {
     expect(train.some((r) => testSkus.has(r.sku))).toBe(false);
   });
 
-  it("selects k on validation and beats both naive baselines on test", () => {
-    const m = evaluateDimModel(all, getCandidateCatalog({}));
+  it("selects hyper-parameters on validation and beats weight-only k-NN and both baselines on test", () => {
+    const m = evaluateDimModel(all, getCandidateCatalog({}), undefined, undefined, features);
     expect(m.kSearch.map((x) => x.k)).toContain(m.selectedK);
     expect(m.testSkusWithStockBox).toBeGreaterThan(1000);
     expect(m.testSkusTotal).toBeGreaterThanOrEqual(m.testSkusWithStockBox);
@@ -47,33 +51,57 @@ describe("SKU Dimension Predictor (category + weight -> L×W×H)", () => {
     );
     expect(m.sameBoxRate.knn).toBeGreaterThan(m.sameBoxRate.categoryMedian);
     expect(m.undersizeRate.knn).toBeLessThan(m.undersizeRate.categoryMedian);
+    // Listing features (chosen on validation) improve on weight-only k-NN on unseen test SKUs
+    expect(m.selectedFeatureWeight).toBeGreaterThan(0);
+    expect(m.medianVolumeErrorFactor.knnFeatures).toBeLessThan(m.medianVolumeErrorFactor.knn);
+    expect(m.sameBoxRate.knnFeatures).toBeGreaterThan(m.sameBoxRate.knn);
+    expect(m.undersizeRate.knnFeatures).toBeLessThan(m.undersizeRate.knn);
     // Split conformal: calibrated on validation, coverage holds on unseen test SKUs
     expect(m.conformal.testCoverage).toBeGreaterThanOrEqual(1 - m.conformal.alpha - 0.02);
     // The published metrics are exactly what this code produces
     expect(served.metrics).toEqual(m);
-  });
+  }, 120000); // 72-configuration validation search
 
-  it("keeps most of the box-suite saving across random held-out folds", () => {
-    const d = decisionLevelEval(
-      mixed,
-      multi,
-      served.metrics!.selectedK,
-      400,
-      7,
-      undefined,
-      served.metrics!.selectedWeightScaling
-    );
-    expect(d.folds).toBe(7);
+  it("keeps the box-suite saving across 25 held-out folds, significantly above the category median", () => {
+    const m = served.metrics!;
+    const cfg = { k: m.selectedK, weightScaling: m.selectedWeightScaling, featureWeight: m.selectedFeatureWeight };
+    const wo = { ...m.weightOnly, featureWeight: 0 };
+    const d = decisionLevelEval(mixed, multi, cfg, wo, features, 400, 25);
+    expect(d.folds).toBe(25);
     for (const f of d.foldResults) {
       expect(f.knnPredictedDims.packedOrders).toBe(f.oracleTrueDims.packedOrders);
     }
-    expect(d.knnWasteSavingRecovered.lo).toBeGreaterThan(0.7);
+    expect(d.knnWasteSavingRecovered.lo).toBeGreaterThan(0.9);
     expect(d.knnCostSavingRecovered.mean).toBeGreaterThan(0.95);
-    expect(d.knnWasteSavingRecovered.hi - d.knnWasteSavingRecovered.lo).toBeLessThan(
-      d.categoryMedianWasteSavingRecovered.hi - d.categoryMedianWasteSavingRecovered.lo
-    );
-    expect(served.decisionLevel?.knnWasteSavingRecovered).toEqual(d.knnWasteSavingRecovered);
-  }, 60000); // 7 folds × 3 suite optimizations
+    expect(d.knnMinusCategoryMedian.lo).toBeGreaterThan(0); // significant at 95%
+    // The published decision-level numbers are exactly what this code produces
+    const { foldResults: _a, ...pub } = served.decisionLevel!;
+    const { foldResults: _b, ...now } = d;
+    void _a;
+    void _b;
+    expect(pub).toEqual(now);
+  }, 180000); // 25 folds × 4 suite optimizations
+
+  it("reports the harder multi-item-only setup too, without overstating it", () => {
+    const m = served.metrics!;
+    const cfg = { k: m.selectedK, weightScaling: m.selectedWeightScaling, featureWeight: m.selectedFeatureWeight };
+    const wo = { ...m.weightOnly, featureWeight: 0 };
+    const d = decisionLevelEval(mixed, multi, cfg, wo, features, 400, 7, undefined, "multi");
+    expect(d.folds).toBe(7);
+    expect(served.decisionLevelMultiOnly?.knnMinusCategoryMedian).toEqual(d.knnMinusCategoryMedian);
+    expect(served.decisionLevelMultiOnly?.knnWasteSavingRecovered).toEqual(d.knnWasteSavingRecovered);
+  }, 120000);
+
+  it("matches the conclusions written in the UI and the writeup", () => {
+    // If a retrain changes any of these, update MethodologyView + docs before updating this test
+    const d = served.decisionLevel!;
+    const mo = served.decisionLevelMultiOnly!;
+    expect(d.knnMinusCategoryMedian.lo).toBeGreaterThan(0); // "significant at 95%"
+    expect(d.knnMinusWeightOnly.lo).toBeLessThan(0); // "no measurable difference"
+    expect(d.knnMinusWeightOnly.hi).toBeGreaterThan(0);
+    expect(mo.knnMinusCategoryMedian.lo).toBeLessThanOrEqual(0); // "touches zero, not yet significant"
+    expect(mo.knnMinusCategoryMedian.lo).toBeGreaterThan(-0.05);
+  });
 
   it("serves a model whose predictions are sane and deterministic", () => {
     expect(served.global.length).toBe(0); // rebuilt lazily in the browser
@@ -98,7 +126,19 @@ describe("SKU Dimension Predictor (category + weight -> L×W×H)", () => {
     expect(() => predictDims(served, "health_beauty", 0)).toThrow();
     // The served model is exactly the fitted one (no extra rounding), so every prediction
     // in the browser comes from the model whose metrics are published.
-    const fresh = fitDimModel(all.map((r) => r.row), served.k, served.weightScaling);
+    const fresh = fitDimModel(
+      all.map((r) => r.row),
+      served.k,
+      served.weightScaling,
+      all.map((r) => features[r.sku] ?? null),
+      served.featureWeight
+    );
     expect(served.byCategory).toEqual(fresh.byCategory);
+    expect(served.featureStats).toEqual(fresh.featureStats);
+    // Listing features change the neighbours; without them the model falls back to weight only
+    const short = predictDims(served, "health_beauty", 0.6, "median", [20, 150, 1]);
+    const long = predictDims(served, "health_beauty", 0.6, "median", [60, 3000, 8]);
+    expect(short.dims).not.toEqual(long.dims);
+    expect(predictDims(served, "health_beauty", 0.6, "median", [null, null, null])).toEqual(a);
   });
 });

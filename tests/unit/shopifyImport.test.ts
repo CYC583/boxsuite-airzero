@@ -146,6 +146,8 @@ describe("Shopify CSV import (orders + products exports, sizes from the ML model
     expect(res.orders.length + res.excludedOrders).toBe(200);
     expect(res.skippedLineItems).toBe(0); // SKU-less lines are matched by title
     expect(res.typeMapping.filter((m) => m.category === "other")).toEqual([]);
+    // Title, description and image rows feed the size model's listing features
+    expect(res.skusWithListingFeatures).toBe(20);
   });
 
   it("rejects files that are not Shopify exports instead of guessing", () => {

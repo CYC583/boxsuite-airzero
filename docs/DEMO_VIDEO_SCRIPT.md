@@ -34,16 +34,16 @@
 **Visual:** Step 2 → **Upload Your CSV** → select the two sample Shopify store files (`sample-shopify-store-orders.csv` + `sample-shopify-store-products.csv`, 200 synthetic orders): the sidebar shows the order count, "SKU sizes estimated by ML", the cancelled/refunded orders excluded, the type mapping and "Measure these first", and the dashboard re-computes. Cut to **How We Calculate** → the Machine Learning card (hold 3 s).
 
 **EN:**
-> "A Shopify export has weights and product types, but no sizes. A nearest-neighbour model trained on eighty-five hundred real products estimates them, so a shop can import its order history as-is — and on orders it never saw, the box set it designs still keeps about eighty percent of the waste saving. It plans the box set, and tells you which products to measure first."
+> "A Shopify export has weights and product types, but no sizes. A nearest-neighbour model trained on eighty-five hundred real products estimates them from weight, product type and the listing itself — title, description and photos — so a shop can import its order history as-is. On orders it never saw, the box set it designs keeps the waste saving — about ninety percent even on the hardest, multi-item orders. It plans the box set, and tells you which products to measure first."
 
 **繁中：**
-> 「Shopify 匯出檔有重量和商品類型，但沒有尺寸。用 8,500 筆真實商品訓練的最近鄰模型來預估，店家的訂單紀錄可以直接匯入；在沒看過的訂單上，設計出的箱組仍保有約八成減廢效果。預估值用來規劃箱組，並列出哪些商品該先實測。」
+> 「Shopify 匯出檔有重量和商品類型，但沒有尺寸。用 8,500 筆真實商品訓練的最近鄰模型，從重量、商品類型和商品頁本身（標題、描述、照片）來預估，店家的訂單紀錄可以直接匯入；在沒看過的訂單上，設計出的箱組保有減廢效果——就算是最難的多件訂單也約有九成。預估值用來規劃箱組，並列出哪些商品該先實測。」
 
 ---
 
 ## 4 · 1:50–2:25 — From plan to boxes
 
-**Visual:** Step 2 → **Export Spec .CSV** (procurement list with quantities per 1,000 orders). Step 3 → drag the **3D fold preview** slider, click **Download 1:1 Factory .DXF**. Flash a terminal: `npm run benchmark` output, then `npm test` → **42 passed**.
+**Visual:** Step 2 → **Export Spec .CSV** (procurement list with quantities per 1,000 orders). Step 3 → drag the **3D fold preview** slider, click **Download 1:1 Factory .DXF**. Flash a terminal: `npm run benchmark` output, then `npm test` → **44 passed**.
 
 **EN:**
 > "The output is something a shop can act on Monday: which box sizes to order and how many per thousand orders — even with plain off-the-shelf sizes only, packaging still drops thirteen percent — plus factory-ready cut files. And in our rate model, smaller boxes also make the median order cheaper to ship — that's why a shop would actually switch."

@@ -48,10 +48,27 @@ const line = (cells: Array<string | number>) => cells.map(csvCell).join(",");
 const rnd = createSeededRng(20261201);
 const pick = <T,>(xs: T[]) => xs[Math.floor(rnd() * xs.length)];
 
-const productsCsv = [
-  line(["Handle", "Title", "Type", "Variant SKU", "Variant Grams", "Variant Price"]),
-  ...PRODUCTS.map((p) => line([p.handle, p.title, p.type, p.sku, p.grams, p.price.toFixed(2)])),
-].join("\n");
+const PHRASES = [
+  "Made in small batches.",
+  "Ships plastic-free.",
+  "Care: wipe clean with a soft cloth.",
+  "Each piece is slightly unique.",
+  "Designed to last for years of daily use.",
+  "Gift-ready and recyclable packaging.",
+];
+const productRows: string[] = [
+  line(["Handle", "Title", "Body (HTML)", "Type", "Variant SKU", "Variant Grams", "Variant Price", "Image Src"]),
+];
+for (const p of PRODUCTS) {
+  const sentences = 1 + Math.floor(rnd() * 6);
+  const body = `<p>${p.title}. ${Array.from({ length: sentences }, () => pick(PHRASES)).join(" ")}</p>`;
+  const images = 1 + Math.floor(rnd() * 4);
+  const img = (n: number) => `https://example.com/images/${p.handle}-${n}.jpg`;
+  productRows.push(line([p.handle, p.title, body, p.type, p.sku, p.grams, p.price.toFixed(2), img(1)]));
+  // Shopify lists additional product images as extra rows with only Handle + Image Src
+  for (let n = 2; n <= images; n++) productRows.push(line([p.handle, "", "", "", "", "", "", img(n)]));
+}
+const productsCsv = productRows.join("\n");
 
 const orderRows: string[] = [
   line(["Name", "Email", "Financial Status", "Cancelled at", "Lineitem quantity", "Lineitem name", "Lineitem price", "Lineitem sku"]),

@@ -21,7 +21,9 @@ describe("Order import (file detection, Shopify join, summary for the UI)", () =
     expect(res.ok).toBe(true);
     if (!res.ok) return;
     expect(res.orders).toHaveLength(4);
-    expect(res.summary).toMatch(/^Shopify · 4 orders · 6 SKU sizes estimated by ML · 1 line item skipped/);
+    expect(res.summary).toMatch(
+      /^Shopify · 4 orders · 6 SKU sizes estimated by ML \(6 with title\/description\/photo features\) · 1 line item skipped/
+    );
     expect(res.shopifyNotes?.typeMapping.length).toBeGreaterThan(0);
   });
 

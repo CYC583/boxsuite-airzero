@@ -58,9 +58,11 @@ export async function importOrderFiles(
     if (res.error) return { ok: false, error: res.error };
     const summary = isZh
       ? `Shopify · ${res.orders.length.toLocaleString()} 筆訂單 · ${res.skusEstimated} 個 SKU 尺寸為 ML 預估` +
+        (res.skusWithListingFeatures ? `（其中 ${res.skusWithListingFeatures} 個也用了標題／描述／照片特徵）` : "") +
         (res.skippedLineItems ? ` · 略過 ${res.skippedLineItems} 筆無法對應或數量無效的明細` : "") +
         (res.excludedOrders ? ` · 排除 ${res.excludedOrders} 筆已取消／退款訂單` : "")
       : `Shopify · ${res.orders.length.toLocaleString()} orders · ${res.skusEstimated} SKU sizes estimated by ML` +
+        (res.skusWithListingFeatures ? ` (${res.skusWithListingFeatures} with title/description/photo features)` : "") +
         (res.skippedLineItems
           ? ` · ${plural(res.skippedLineItems, "line item")} skipped (no product match or invalid quantity)`
           : "") +
