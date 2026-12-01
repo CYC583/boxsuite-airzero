@@ -42,14 +42,8 @@ import {
 } from "@/engine/boxCatalog";
 import { packOrderWithSuite } from "@/engine/packer3d";
 import { verifyCartonGeometry } from "@/engine/geometryVerifier";
-import { parseOrdersCsv } from "@/engine/suiteOptimizer";
-import {
-  importShopifyExports,
-  isShopifyOrdersExport,
-  isShopifyProductsExport,
-  parseCsvRows,
-  type ShopifyImportResult,
-} from "@/engine/shopifyImport";
+import { importOrderFiles, type ShopifyNotes } from "@/lib/orderImport";
+import { ShopifyImportNotes } from "@/components/ShopifyImportNotes";
 import type { DimModel } from "@/engine/dimensionPredictor";
 import { computeImpactDelta } from "@/engine/impactCalculator";
 import { computeOuterDims } from "@/engine/corrugatedPhysics";
@@ -208,10 +202,7 @@ export default function BoxSuiteStudioPage() {
   // Dataset & Worker State
   const [datasetMode, setDatasetMode] = useState<DatasetMode>("olist-10k"); // mixed single + multi-item orders: the representative default
   const [customCsvInfo, setCustomCsvInfo] = useState<string | null>(null);
-  const [shopifyNotes, setShopifyNotes] = useState<Pick<
-    ShopifyImportResult,
-    "typeMapping" | "measureFirst" | "cappedLineItems" | "heavySkus"
-  > | null>(null);
+  const [shopifyNotes, setShopifyNotes] = useState<ShopifyNotes | null>(null);
   const [csvError, setCsvError] = useState<string | null>(null);
   const [cleaningReport, setCleaningReport] = useState<CleaningReport | null>(
     null
@@ -415,6 +406,12 @@ export default function BoxSuiteStudioPage() {
         ? t.step2.datasetMixed10k
         : t.step2.datasetMulti3k;
 
+  const loadDimModel = async (): Promise<DimModel> => {
+    const r = await fetch("/data/dim-model.json");
+    if (!r.ok) throw new Error(`Size model failed to load (HTTP ${r.status})`);
+    return (await r.json()) as DimModel;
+  };
+
   const applyImportedOrders = (imported: Order[], info: string) => {
     setDatasetMode("custom");
     setDataError(null);
@@ -425,83 +422,21 @@ export default function BoxSuiteStudioPage() {
 
   // One BoxSuite/Olist CSV, or a Shopify orders export + products export selected together
   const handleCsvUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files ?? []);
+    const fileList = Array.from(e.target.files ?? []);
     e.target.value = ""; // allow re-selecting the same files
-    if (files.length === 0) return;
+    if (fileList.length === 0) return;
     setCsvError(null);
-
     try {
-      const texts = await Promise.all(files.map((f) => f.text()));
-      const headersOf = (text: string) => parseCsvRows(text.slice(0, 4000))[0] ?? [];
-      const ordersIdx = texts.findIndex((t) => isShopifyOrdersExport(headersOf(t)));
-      const productsIdx = texts.findIndex((t) => isShopifyProductsExport(headersOf(t)));
-
-      if (ordersIdx >= 0 || productsIdx >= 0) {
-        if (ordersIdx < 0 || productsIdx < 0) {
-          setCsvError(
-            isZh
-              ? "Shopify 匯入需要同時選取「訂單匯出」與「商品匯出」兩個 CSV。"
-              : "For Shopify, select both the orders export and the products export together."
-          );
-          return;
-        }
-        const r = await fetch("/data/dim-model.json");
-        if (!r.ok) throw new Error(`Size model failed to load (HTTP ${r.status})`);
-        const model = (await r.json()) as DimModel;
-        const res = importShopifyExports(texts[ordersIdx], texts[productsIdx], model);
-        if (res.error) {
-          setCsvError(res.error);
-          return;
-        }
-        applyImportedOrders(
-          res.orders,
-          isZh
-            ? `Shopify · ${res.orders.length.toLocaleString()} 筆訂單 · ${res.skusEstimated} 個 SKU 尺寸為 ML 預估${res.skippedLineItems ? ` · 略過 ${res.skippedLineItems} 筆無法對應或數量無效的明細` : ""}${res.excludedOrders ? ` · 排除 ${res.excludedOrders} 筆已取消／退款訂單` : ""}`
-            : `Shopify · ${res.orders.length.toLocaleString()} orders · ${res.skusEstimated} SKU sizes estimated by ML${res.skippedLineItems ? ` · ${res.skippedLineItems} line item${res.skippedLineItems === 1 ? "" : "s"} skipped (no product match or invalid quantity)` : ""}${res.excludedOrders ? ` · ${res.excludedOrders} cancelled/refunded order${res.excludedOrders === 1 ? "" : "s"} excluded` : ""}`
-        );
-        setShopifyNotes({
-          typeMapping: res.typeMapping,
-          measureFirst: res.measureFirst,
-          cappedLineItems: res.cappedLineItems,
-          heavySkus: res.heavySkus,
-        });
-        return;
-      }
-
-      const parsed = parseOrdersCsv(texts[0]);
-      if (parsed.error) {
-        setCsvError(parsed.error);
-        return;
-      }
-      const notes: string[] = [];
-      if (parsed.droppedRows)
-        notes.push(
-          isZh
-            ? `略過 ${parsed.droppedRows} 列（缺尺寸或單邊 >48 in：${parsed.oversizeRows}）`
-            : `${parsed.droppedRows} row${parsed.droppedRows === 1 ? "" : "s"} skipped (missing size, or a side >48 in: ${parsed.oversizeRows})`
-        );
-      if (parsed.invalidQuantityRows)
-        notes.push(
-          isZh
-            ? `${parsed.invalidQuantityRows} 列數量無效（0、負數或非數字），已略過`
-            : `${parsed.invalidQuantityRows} row(s) with an invalid quantity (0, negative or not a number) skipped`
-        );
-      if (parsed.cappedQuantityRows)
-        notes.push(
-          isZh
-            ? `${parsed.cappedQuantityRows} 列數量超過 50，已以 50 計`
-            : `${parsed.cappedQuantityRows} row(s) had quantity >50 and were capped at 50`
-        );
-      if (parsed.defaultWeightRows)
-        notes.push(
-          isZh
-            ? `${parsed.defaultWeightRows} 列無重量，暫以 1 lb 計`
-            : `${parsed.defaultWeightRows} row${parsed.defaultWeightRows === 1 ? "" : "s"} had no weight; 1 lb assumed`
-        );
-      applyImportedOrders(
-        parsed.orders,
-        `${files[0].name} (${parsed.orders.length.toLocaleString()})${notes.length ? " · " + notes.join(" · ") : ""}`
+      const files = await Promise.all(
+        fileList.map(async (f) => ({ name: f.name, text: await f.text() }))
       );
+      const res = await importOrderFiles(files, loadDimModel, isZh);
+      if (!res.ok) {
+        setCsvError(res.error);
+        return;
+      }
+      applyImportedOrders(res.orders, res.summary);
+      setShopifyNotes(res.shopifyNotes);
     } catch (err) {
       console.error("Order import failed:", err);
       setCsvError(
@@ -1269,49 +1204,7 @@ export default function BoxSuiteStudioPage() {
                       )}
 
                       {datasetMode === "custom" && shopifyNotes && (
-                        <div
-                          data-testid="shopify-import-notes"
-                          className="space-y-1.5 rounded-xl border border-hairline bg-stone p-3 text-[11px] leading-relaxed text-slate"
-                        >
-                          <p>
-                            <span className="font-semibold text-ink">
-                              {isZh ? "類型對應（ML 用）：" : "Type → size category (used by ML): "}
-                            </span>
-                            {shopifyNotes.typeMapping
-                              .map((m) => `${m.type} → ${m.category}`)
-                              .join(" · ")}
-                          </p>
-                          <p>
-                            <span className="font-semibold text-ink">
-                              {isZh ? "建議先實測：" : "Measure these first: "}
-                            </span>
-                            {shopifyNotes.measureFirst
-                              .slice(0, 5)
-                              .map(
-                                (m) =>
-                                  `${m.sku} (${m.units} ${isZh ? "件" : m.units === 1 ? "unit" : "units"}${
-                                    m.reason === "unknown-type"
-                                      ? isZh ? "，類型未知" : ", unknown type"
-                                      : m.reason === "few-neighbours"
-                                        ? isZh ? "，同類資料少" : ", few similar products"
-                                        : ""
-                                  })`
-                              )
-                              .join(" · ")}
-                          </p>
-                          {(shopifyNotes.cappedLineItems > 0 || shopifyNotes.heavySkus.length > 0) && (
-                            <p className="text-coral">
-                              {shopifyNotes.cappedLineItems > 0 &&
-                                (isZh
-                                  ? `${shopifyNotes.cappedLineItems} 筆明細數量超過 20，已以 20 計。`
-                                  : `${shopifyNotes.cappedLineItems} line item(s) had quantity >20 and were capped at 20. `)}
-                              {shopifyNotes.heavySkus.length > 0 &&
-                                (isZh
-                                  ? `超過 70 lb 的商品（${shopifyNotes.heavySkus.join("、")}）尺寸是外推值，請務必實測。`
-                                  : `Items over 70 lb (${shopifyNotes.heavySkus.join(", ")}) are far outside the training data; measure them.`)}
-                            </p>
-                          )}
-                        </div>
+                        <ShopifyImportNotes notes={shopifyNotes} isZh={isZh} />
                       )}
 
                       {csvError && (

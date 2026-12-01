@@ -113,6 +113,10 @@ export interface SuiteOptimizationOutput {
   telemetry: SolverTelemetry;
   sampleResultsBaseline: OrderPackingResult[];
   sampleResultsOptimized: OrderPackingResult[];
+  /** Per-order saving (baseline − BoxSuite cost) on matched orders; the mean is skewed by large parcels */
+  savingPerOrderUsd: { p25: number; median: number; p75: number };
+  /** Median shipping + packaging cost per order on matched orders */
+  medianCostPerOrderUsd: { baseline: number; optimized: number };
 }
 
 /**
@@ -400,7 +404,30 @@ export function optimizeBoxSuite(params: {
   );
 
   const matched = matchedComparison(baselineEval.results, chosenEval!.results);
+  const perOrderSavings: number[] = [];
+  const baseCosts: number[] = [];
+  const optCosts: number[] = [];
+  baselineEval.results.forEach((b, i) => {
+    const o = chosenEval!.results[i];
+    if (b.success && o.success) {
+      perOrderSavings.push(b.totalCostUsd - o.totalCostUsd);
+      baseCosts.push(b.totalCostUsd);
+      optCosts.push(o.totalCostUsd);
+    }
+  });
+  const median = (xs: number[]) => {
+    if (!xs.length) return 0;
+    const v = [...xs].sort((x, y) => x - y);
+    return Math.round(v[Math.floor((v.length - 1) / 2)] * 100) / 100;
+  };
+  perOrderSavings.sort((x, y) => x - y);
+  const qs = (p: number) =>
+    perOrderSavings.length
+      ? Math.round(perOrderSavings[Math.floor((perOrderSavings.length - 1) * p)] * 100) / 100
+      : 0;
   return {
+    savingPerOrderUsd: { p25: qs(0.25), median: qs(0.5), p75: qs(0.75) },
+    medianCostPerOrderUsd: { baseline: median(baseCosts), optimized: median(optCosts) },
     coverage: matched.coverage,
     baselineSuite,
     baselineMetrics: matched.baseline,

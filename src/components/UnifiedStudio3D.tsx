@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   OrbitControls,
@@ -608,6 +608,7 @@ function CogStressOverlay({
 function SingleCartonAssembly({
   carton,
   offsetX,
+  offsetZ = 0,
   scale,
   variant,
   kraftTex,
@@ -624,6 +625,7 @@ function SingleCartonAssembly({
 }: {
   carton: PackedCarton;
   offsetX: number;
+  offsetZ?: number;
   scale: number;
   variant: "baseline" | "optimized";
   kraftTex: THREE.CanvasTexture | null;
@@ -674,7 +676,7 @@ function SingleCartonAssembly({
   useFrame((_, delta) => {
     if (!assemblyRef.current) return;
     if (!dropActiveRef.current) {
-      assemblyRef.current.position.set(offsetX, 0, 0);
+      assemblyRef.current.position.set(offsetX, 0, offsetZ);
       assemblyRef.current.rotation.set(0, 0, 0);
       if (shockRingRef.current) shockRingRef.current.visible = false;
       return;
@@ -684,7 +686,7 @@ function SingleCartonAssembly({
     const maxTime = (dropSim.frames.length - 1) * 0.02;
     if (dropElapsedRef.current > maxTime + 0.5) {
       dropActiveRef.current = false;
-      assemblyRef.current.position.set(offsetX, 0, 0);
+      assemblyRef.current.position.set(offsetX, 0, offsetZ);
       assemblyRef.current.rotation.set(0, 0, 0);
       if (shockRingRef.current) shockRingRef.current.visible = false;
       return;
@@ -695,7 +697,7 @@ function SingleCartonAssembly({
       Math.floor(dropElapsedRef.current / 0.02)
     );
     const frame = dropSim.frames[fIdx];
-    assemblyRef.current.position.set(offsetX, frame.cartonY * scale, 0);
+    assemblyRef.current.position.set(offsetX, frame.cartonY * scale, offsetZ);
     assemblyRef.current.rotation.set(frame.cartonTiltX, 0, frame.cartonTiltZ);
 
     if (shockRingRef.current) {
@@ -724,7 +726,7 @@ function SingleCartonAssembly({
       {/* Floor Impact Shockwave Ring (visible during the drop illustration) */}
       <mesh
         ref={shockRingRef}
-        position={[offsetX, 0.04, 0]}
+        position={[offsetX, 0.04, offsetZ]}
         rotation={[-Math.PI / 2, 0, 0]}
         visible={false}
       >
@@ -738,7 +740,7 @@ function SingleCartonAssembly({
         />
       </mesh>
 
-      <group ref={assemblyRef} position={[offsetX, 0, 0]} scale={[scale, scale, scale]}>
+      <group ref={assemblyRef} position={[offsetX, 0, offsetZ]} scale={[scale, scale, scale]}>
         {/* Solid Carton Floor */}
         <mesh position={[0, 0.05, 0]} receiveShadow renderOrder={0}>
           <boxGeometry args={[l, 0.1, w]} />
@@ -900,12 +902,13 @@ function ResponsiveStudioCamera({ totalSpanX }: { totalSpanX: number }) {
   const { camera, size } = useThree();
 
   useEffect(() => {
-    const aspect = Math.max(0.55, size.width / Math.max(1, size.height));
+    const aspect = Math.max(0.3, size.width / Math.max(1, size.height));
     const vFovRad = (34 * Math.PI) / 180;
     const hFovHalfTan = Math.tan(vFovRad / 2) * aspect;
-    // Ensure both cartons + dimension rulers fit comfortably across narrow & wide viewports
-    const neededZ = (totalSpanX * 0.7) / hFovHalfTan;
-    const targetZ = Math.max(21.5, Math.min(36, neededZ));
+    // Fit both cartons plus their floor labels and dimension rulers (wider than the boxes)
+    // on narrow phone screens too; wide screens keep the closer framing.
+    const neededZ = (totalSpanX * 0.82) / hFovHalfTan;
+    const targetZ = Math.max(21.5, Math.min(aspect < 1 ? 90 : 36, neededZ));
     const targetY = targetZ * 0.44;
 
     camera.position.set(0, targetY, targetZ);
@@ -918,6 +921,17 @@ function ResponsiveStudioCamera({ totalSpanX }: { totalSpanX: number }) {
 
 export function UnifiedStudio3D(props: UnifiedStudio3DProps) {
   const kraftTex = useKraftTexture();
+
+  // Phones are too narrow for two cartons side by side: place them back-to-front instead
+  // (current box behind, BoxSuite box in front) so both stay large and their labels don't collide.
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 639px)");
+    const update = () => setNarrow(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
 
   const maxDim = Math.max(
     props.baselineCarton.effectiveInnerDims.l,
@@ -932,7 +946,17 @@ export function UnifiedStudio3D(props: UnifiedStudio3DProps) {
   const gap = 2.8;
   const leftX = -(baseHalfL + gap / 2);
   const rightX = optHalfL + gap / 2;
-  const totalSpanX = baseHalfL * 2 + optHalfL * 2 + gap;
+  const sideBySideSpanX = baseHalfL * 2 + optHalfL * 2 + gap;
+  const maxHalfW =
+    (Math.max(
+      props.baselineCarton.effectiveInnerDims.w,
+      props.optimizedCarton.effectiveInnerDims.w
+    ) *
+      scale) /
+    2;
+  const stackZ = maxHalfW + 2.6;
+  // Stacked: the widest thing on screen is one carton plus its floor label (~5 units)
+  const totalSpanX = narrow ? Math.max(baseHalfL, optHalfL) * 2 + 3.2 : sideBySideSpanX;
 
   return (
     <div className="h-full w-full">
@@ -944,7 +968,7 @@ export function UnifiedStudio3D(props: UnifiedStudio3DProps) {
       >
         <ResponsiveStudioCamera totalSpanX={totalSpanX} />
         <color attach="background" args={["#EEF1F5"]} />
-        <fog attach="fog" args={["#EEF1F5", 40, 74]} />
+        <fog attach="fog" args={["#EEF1F5", narrow ? 90 : 40, narrow ? 160 : 74]} />
         <ambientLight intensity={0.62} />
         <directionalLight
           position={[12, 18, 12]}
@@ -965,7 +989,8 @@ export function UnifiedStudio3D(props: UnifiedStudio3DProps) {
 
         <SingleCartonAssembly
           carton={props.baselineCarton}
-          offsetX={leftX}
+          offsetX={narrow ? 0 : leftX}
+          offsetZ={narrow ? -stackZ : 0}
           scale={scale}
           variant="baseline"
           kraftTex={kraftTex}
@@ -983,7 +1008,8 @@ export function UnifiedStudio3D(props: UnifiedStudio3DProps) {
 
         <SingleCartonAssembly
           carton={props.optimizedCarton}
-          offsetX={rightX}
+          offsetX={narrow ? 0 : rightX}
+          offsetZ={narrow ? stackZ : 0}
           scale={scale}
           variant="optimized"
           kraftTex={kraftTex}
@@ -1002,7 +1028,7 @@ export function UnifiedStudio3D(props: UnifiedStudio3DProps) {
         <OrbitControls
           enablePan={false}
           minDistance={10}
-          maxDistance={46}
+          maxDistance={100} // narrow phones need the camera further back to fit both cartons
           maxPolarAngle={Math.PI / 2 - 0.05}
           target={[0, 1.8, 0]}
         />

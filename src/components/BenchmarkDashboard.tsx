@@ -305,11 +305,15 @@ export function BenchmarkDashboard({
           ) : (
             <>
               <div className="mt-1.5 font-mono text-lg font-semibold text-slate tabular-nums">
-                ${Math.round(impact.totalSavedUsd).toLocaleString()}
+                ${Math.round((output?.savingPerOrderUsd.median ?? 0) * annualVolume).toLocaleString()}
               </div>
-              <div className="mt-1 font-mono text-[11px] text-steel tabular-nums">
-                {t.step2.kpiMoneyFloor}: $
-                {Math.round(impact.conservativeSavedUsd).toLocaleString()}
+              <div className="mt-1 font-mono text-[11px] leading-relaxed text-steel tabular-nums">
+                {isZh
+                  ? `中位數 $${(output?.savingPerOrderUsd.median ?? 0).toFixed(2)}／單 × ${annualVolume.toLocaleString()} 單`
+                  : `median $${(output?.savingPerOrderUsd.median ?? 0).toFixed(2)}/order × ${annualVolume.toLocaleString()}`}
+                <br />
+                {isZh ? "平均值（含大件）" : "mean (incl. large parcels)"}: $
+                {Math.round(impact.totalSavedUsd).toLocaleString()}
               </div>
             </>
           )}
@@ -350,6 +354,8 @@ export function BenchmarkDashboard({
         const baseCost = perOrder(output.baselineMetrics);
         const optCost = perOrder(output.optimizedMetrics);
         const saved = baseCost - optCost;
+        const med = output.medianCostPerOrderUsd;
+        const medSaved = output.savingPerOrderUsd.median;
         const extraSizes = Math.max(
           0,
           output.optimizedSuite.length - output.baselineSuite.length
@@ -358,24 +364,24 @@ export function BenchmarkDashboard({
           <div className="studio-card flex flex-wrap items-center justify-between gap-4 px-5 py-3.5">
             <div className="max-w-xl">
               <div className="font-mono text-[10px] font-semibold tracking-wider text-cobalt uppercase">
-                {isZh ? "平均每單成本（運費＋包材；大件拉高平均）" : "Average cost per order (shipping + packaging; large parcels pull the mean up)"}
+                {isZh ? "每單成本中位數（運費＋包材）" : "Median cost per order (shipping + packaging)"}
               </div>
               <div className="mt-0.5 text-xs text-slate">
                 {isZh
-                  ? `以 Zone 5 地面運費近似（校準至 UPS 2027 最低收費 $12.70）× ${options.carrierRateDiscount} 計算；大客戶合約價會讓差額縮小，所以另列 ${Math.round(CONSERVATIVE_SAVINGS_FACTOR * 100)}% 保守值。多備 ${extraSizes} 種箱型。`
-                  : `Zone-5 ground rate approximation (calibrated to the UPS 2027 $12.70 minimum) × ${options.carrierRateDiscount}; deeper negotiated contracts shrink the gap, so a ${Math.round(CONSERVATIVE_SAVINGS_FACTOR * 100)}% conservative value is shown too. Stocks ${extraSizes} more box size${extraSizes === 1 ? "" : "s"}.`}
+                  ? `以 Zone 5 地面運費近似（校準至 UPS 2027 最低收費 $12.70）× ${options.carrierRateDiscount} 計算；大客戶合約價會讓差額縮小，所以另列 ${Math.round(CONSERVATIVE_SAVINGS_FACTOR * 100)}% 保守值。多備 ${extraSizes} 種箱型。平均值（大件拉高）：$${baseCost.toFixed(2)} → $${optCost.toFixed(2)}，省 $${saved.toFixed(2)}。`
+                  : `Zone-5 ground rate approximation (calibrated to the UPS 2027 $12.70 minimum) × ${options.carrierRateDiscount}; deeper negotiated contracts shrink the gap, so a ${Math.round(CONSERVATIVE_SAVINGS_FACTOR * 100)}% conservative value is shown too. Stocks ${extraSizes} more box size${extraSizes === 1 ? "" : "s"}. Mean (pulled up by large parcels): $${baseCost.toFixed(2)} → $${optCost.toFixed(2)}, saves $${saved.toFixed(2)}.`}
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums">
               <span className="rounded-lg border border-hairline bg-stone px-2.5 py-1 text-ink">
-                ${baseCost.toFixed(2)} → <strong>${optCost.toFixed(2)}</strong>
+                ${med.baseline.toFixed(2)} → <strong>${med.optimized.toFixed(2)}</strong>
               </span>
               <span className="rounded-lg border border-sage-border bg-sage-soft px-2.5 py-1 font-semibold text-sage">
-                {isZh ? "平均每單省" : "Avg saves"} ${saved.toFixed(2)}
+                {isZh ? "每單省（中位數）" : "Median saves"} ${medSaved.toFixed(2)}
               </span>
               <span className="rounded-lg border border-hairline bg-stone px-2.5 py-1 text-slate">
                 {isZh ? "保守" : "Conservative"} $
-                {(saved * CONSERVATIVE_SAVINGS_FACTOR).toFixed(2)}
+                {(medSaved * CONSERVATIVE_SAVINGS_FACTOR).toFixed(2)}
               </span>
             </div>
           </div>
