@@ -1,5 +1,5 @@
 /**
- * SHA-256 integrity checksum for exported EU PPWR Art. 24 compliance passports.
+ * SHA-256 integrity checksum for exported empty-space self-assessment reports (detects edits; not a signature).
  * Detects edits made after export when compared with the published digest; it is computed
  * client-side, so anyone can recompute it — it is not a signature or proof of origin.
  *

@@ -111,8 +111,8 @@ export function SolverArenaCard({
             </div>
             <p className="mt-0.5 text-xs text-slate">
               {isZh
-                ? `用同一批 ${arena.ordersEvaluated} 筆真實訂單與固定種子 #${arena.seed}，直接實測「傳統經驗選箱」、「2020 學術論文 K-Medoids」與「BoxSuite AI 退火引擎」，證明我們的演算法真的能砍掉更多運費與紙板浪費。`
-                : `Same ${arena.ordersEvaluated} real Kaggle Olist orders (seed #${arena.seed}): Volume-Quantile Greedy vs. K-Medoids (Singh & Ardjmand 2020) vs. BoxSuite Multi-Objective SA — proving real cost & waste gains.`}
+                ? `用同一批 ${arena.ordersEvaluated} 筆訂單（目前資料集）與固定種子 #${arena.seed}，比較「體積分位數貪婪法」、「K-Medoids（Singh & Ardjmand 2020）」與 BoxSuite 模擬退火。`
+                : `Same ${arena.ordersEvaluated} orders from the current dataset (seed #${arena.seed}): Volume-Quantile Greedy vs. K-Medoids (Singh & Ardjmand 2020) vs. BoxSuite simulated annealing.`}
             </p>
           </div>
         </div>

@@ -223,8 +223,8 @@ export function PackingSlipModal({
             <span>
               {geo.valid
                 ? isZh
-                  ? "幾何驗證器通過：0 重疊 · 0 越界 · 每件底面支撐 ≥60%"
-                  : "Geometry Verifier Passed: 0 overlaps · 0 out of bounds · every item ≥60% base support"
+                  ? `幾何驗證器通過：0 重疊 · 0 越界 · ${geo.flexiblePackaging ? "紙袋不適用支撐檢查" : "每件底面支撐 ≥60%"}`
+                  : `Geometry Verifier Passed: 0 overlaps · 0 out of bounds · ${geo.flexiblePackaging ? "support n/a (flexible mailer)" : "every item ≥60% base support"}`
                 : isZh
                   ? `幾何驗證器發現問題：${geo.overlapErrors.length} 重疊 · ${geo.outOfBoundsErrors.length} 越界 · ${geo.supportErrors.length} 支撐不足`
                   : `Geometry Verifier found issues: ${geo.overlapErrors.length} overlaps · ${geo.outOfBoundsErrors.length} out of bounds · ${geo.supportErrors.length} under-supported`}

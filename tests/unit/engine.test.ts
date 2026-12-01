@@ -365,6 +365,25 @@ describe("Box-Suite Optimizer, EPA Impact & CSV Parser", () => {
     expect(verifyOrderPacking(order, shrunk, padIn).sizeErrors.length).toBe(1);
   });
 
+  it("rejects bad quantities, reads thousands separators and semicolons, and flags unclosed quotes", () => {
+    const csv = [
+      "order_id;sku;length_cm;width_cm;height_cm;weight_g;quantity",
+      'A;X;20;15;10;"1,200";2',
+      "B;Y;20;15;10;300;0",
+      "C;Z;20;15;10;300;abc",
+      "D;W;20;15;10;300;500",
+    ].join("\n");
+    const parsed = parseOrdersCsv(csv);
+    expect(parsed.error).toBeUndefined();
+    expect(parsed.orders.map((o) => o.orderId)).toEqual(["A", "D"]);
+    expect(parsed.orders[0].items[0].weightLb).toBeCloseTo(1.2 / 0.45359237, 1);
+    expect(parsed.invalidQuantityRows).toBe(2);
+    expect(parsed.cappedQuantityRows).toBe(1);
+    expect(parsed.orders[1].items).toHaveLength(50);
+    const broken = parseOrdersCsv('order_id,length_cm,width_cm,height_cm\n"A,20,15,10\n');
+    expect(broken.error).toMatch(/never closed/);
+  });
+
   it("handles quoted commas, missing weights and quantities in merchant CSVs", () => {
     const csv = [
       "order_id,sku,category,length_cm,width_cm,height_cm,quantity",

@@ -37,7 +37,7 @@ describe("Shopify CSV import (orders + products exports, sizes from the ML model
     expect(mapShopifyType("Bookcase")).toBe("furniture_decor");
     expect(mapShopifyType("Cardigan")).toBe("fashion_male_clothing"); // not "card"
     expect(mapShopifyType("Phone Cases")).toBe("telephony");
-    expect(mapShopifyType("Dog Toys")).toBe("toys");
+    expect(mapShopifyType("Dog Toys")).toBe("pet_shop");
     expect(mapShopifyType("Car Accessories")).toBe("auto");
     expect(mapShopifyType("Sheet Mask")).toBe("health_beauty");
     expect(mapShopifyType("Ring Light")).toBe("electronics");
@@ -103,6 +103,32 @@ describe("Shopify CSV import (orders + products exports, sizes from the ML model
     expect(res.skippedLineItems).toBe(1);
     expect(res.heavySkus).toEqual(["SOFA-1"]);
     expect(res.measureFirst[0]).toMatchObject({ sku: "SOFA-1", reason: "unknown-type" });
+  });
+
+  it("drops cancelled/refunded orders, counts bad quantities, and reads Variant Weight + unit", () => {
+    const products = [
+      "Handle,Title,Type,Variant SKU,Variant Weight,Variant Weight Unit",
+      "bed,Dog Bed,Dog Bed,BED-1,2.5,kg",
+      "binder,Ring Binder,Ring Binder,BIN-1,12,oz",
+    ].join("\n");
+    const orders = [
+      "Name,Financial Status,Cancelled at,Lineitem quantity,Lineitem name,Lineitem sku",
+      "#1,paid,,1,Dog Bed,BED-1",
+      "#1,,,1,Ring Binder,BIN-1",
+      "#2,refunded,,1,Dog Bed,BED-1",
+      "#3,paid,2026-11-01,1,Dog Bed,BED-1",
+      "#3,,,2,Ring Binder,BIN-1", // later row of a cancelled order
+      "#4,paid,,-3,Ring Binder,BIN-1",
+    ].join("\n");
+    const res = importShopifyExports(orders, products, model);
+    expect(res.error).toBeUndefined();
+    expect(res.orders.map((o) => o.orderId)).toEqual(["#1"]);
+    expect(res.excludedOrders).toBe(2);
+    expect(res.skippedLineItems).toBe(1); // the negative quantity
+    const [bed, binder] = res.orders[0].items;
+    expect(bed.category).toBe("pet_shop");
+    expect(bed.weightLb).toBeCloseTo(2500 / 453.59237, 3);
+    expect(binder.category).toBe("stationery");
   });
 
   it("rejects files that are not Shopify exports instead of guessing", () => {

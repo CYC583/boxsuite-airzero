@@ -176,7 +176,7 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       method: "How We Calculate",
     },
     step1: {
-      headline: "You are paying to ship air.",
+      headline: "You are shipping air — and plastic to fill it.",
       subhead:
         "Most online stores ship small orders inside oversized boxes stuffed with plastic air pillows. Pick an example below to see the 3D difference in 3 seconds.",
       pickExample: "Try an example order:",
@@ -236,7 +236,7 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       splitLabel: "Split Huge Orders into 2 Small Boxes",
       sippLabel: "Ship Sturdy Single Items in Own Box (SIPP)",
       mailerLabel: "Soft Clothes & Bags",
-      mailerPaper: "100% Recyclable Paper Mailer",
+      mailerPaper: "Paper Mailer (curbside recyclable)",
       mailerPoly: "Thin Plastic Poly Mailer",
       mailerDisabled: "Cardboard Boxes Only",
       kpiWaste: "Packaging Avoided / Year",
@@ -407,7 +407,7 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       splitLabel: "超大訂單自動拆成 2 個小箱",
       sippLabel: "堅固單品直接原箱寄出（不加外箱）",
       mailerLabel: "服飾與柔軟商品",
-      mailerPaper: "改用 100% 可回收無塑紙袋",
+      mailerPaper: "改用紙袋（可隨紙類回收）",
       mailerPoly: "改用輕量塑膠破壞袋",
       mailerDisabled: "全部使用瓦楞紙箱",
       kpiWaste: "每年少用的包材",

@@ -11,7 +11,7 @@ import {
 } from "./types";
 import { getCandidateCatalog, getSmbBaselineSuite } from "./boxCatalog";
 import { packOrderWithSuite } from "./packer3d";
-import { parseCsvRows } from "./csv";
+import { detectDelimiter, hasUnclosedQuote, parseCsvRows, parseLooseNumber } from "./csv";
 import { aggregateSuiteMetrics, computeImpactDelta } from "./impactCalculator";
 
 /**
@@ -384,7 +384,9 @@ export function optimizeBoxSuite(params: {
         Math.round(matchedS.optimized.ppwrComplianceRate * 1000) / 10,
       ppwrGainPp: deltaS.ppwrComplianceGainPp,
       wasteSavedKg: Math.round(deltaS.totalPhysicalWasteSavedKg),
-      co2eSavedMT: Math.round(deltaS.totalCo2eSavedMT * 100) / 100,
+      // Materials only, like the dashboard headline (freight is an upper-bound side estimate)
+      co2eSavedMT:
+        Math.round((deltaS.corrugatedCo2eSavedMT + deltaS.ldpeCo2eSavedMT) * 100) / 100,
       costSavedUsd: Math.round(deltaS.totalSavedUsd),
     };
   });
@@ -443,18 +445,28 @@ export function parseOrdersCsv(csvText: string): {
   oversizeRows: number;
   /** Item rows with no usable weight; 1 lb was assumed */
   defaultWeightRows: number;
+  /** Rows dropped because quantity was zero, negative or not a number */
+  invalidQuantityRows: number;
+  /** Rows whose quantity was above 50 and was capped at 50 */
+  cappedQuantityRows: number;
   error?: string;
 } {
-  const lines = parseCsvRows(csvText);
+  const empty = (error: string) => ({
+    orders: [],
+    droppedRows: 0,
+    oversizeRows: 0,
+    defaultWeightRows: 0,
+    invalidQuantityRows: 0,
+    cappedQuantityRows: 0,
+    error,
+  });
+  if (hasUnclosedQuote(csvText)) {
+    return empty("The CSV has a quoted field that is never closed (an odd number of \" characters).");
+  }
+  const lines = parseCsvRows(csvText, detectDelimiter(csvText));
 
   if (lines.length < 2) {
-    return {
-      orders: [],
-      droppedRows: 0,
-      oversizeRows: 0,
-      defaultWeightRows: 0,
-      error: "CSV must include a header row and at least one order row.",
-    };
+    return empty("CSV must include a header row and at least one order row.");
   }
 
   const headers = lines[0].map((h) => h.trim().toLowerCase());
@@ -481,20 +493,17 @@ export function parseOrdersCsv(csvText: string): {
   const useImperial = lInCol >= 0 && wInCol >= 0 && hInCol >= 0;
 
   if (orderCol < 0 || (!useMetric && !useImperial)) {
-    return {
-      orders: [],
-      droppedRows: 0,
-      oversizeRows: 0,
-      defaultWeightRows: 0,
-      error:
-        "Missing required columns. Expected: order_id, length_cm/width_cm/height_cm (or length_in/width_in/height_in), weight_g (or weight_lb).",
-    };
+    return empty(
+      "Missing required columns. Expected: order_id, length_cm/width_cm/height_cm (or length_in/width_in/height_in), weight_g (or weight_lb)."
+    );
   }
 
   const orderMap = new Map<string, OrderItem[]>();
   let droppedRows = 0;
   let oversizeRows = 0;
   let defaultWeightRows = 0;
+  let invalidQuantityRows = 0;
+  let cappedQuantityRows = 0;
 
   for (let i = 1; i < lines.length; i++) {
     const cols = lines[i].map((c) => c.trim());
@@ -504,11 +513,11 @@ export function parseOrdersCsv(csvText: string): {
       continue;
     }
 
-    const rawL = parseFloat(cols[useMetric ? lCmCol : lInCol]);
-    const rawW = parseFloat(cols[useMetric ? wCmCol : wInCol]);
-    const rawH = parseFloat(cols[useMetric ? hCmCol : hInCol]);
+    const rawL = parseLooseNumber(cols[useMetric ? lCmCol : lInCol]);
+    const rawW = parseLooseNumber(cols[useMetric ? wCmCol : wInCol]);
+    const rawH = parseLooseNumber(cols[useMetric ? hCmCol : hInCol]);
     const rawWt =
-      wtGCol >= 0 ? parseFloat(cols[wtGCol]) : wtLbCol >= 0 ? parseFloat(cols[wtLbCol]) : NaN;
+      wtGCol >= 0 ? parseLooseNumber(cols[wtGCol]) : wtLbCol >= 0 ? parseLooseNumber(cols[wtLbCol]) : NaN;
 
     if (
       !Number.isFinite(rawL) ||
@@ -538,9 +547,17 @@ export function parseOrdersCsv(csvText: string): {
       oversizeRows++;
       continue;
     }
+    // Blank quantity means 1; zero, negative or non-numeric quantities are dropped and counted
+    const qtyText = qtyCol >= 0 ? (cols[qtyCol] ?? "").trim() : "";
+    const rawQty = qtyText === "" ? 1 : Math.floor(parseLooseNumber(qtyText));
+    if (!Number.isFinite(rawQty) || rawQty <= 0) {
+      droppedRows++;
+      invalidQuantityRows++;
+      continue;
+    }
+    if (rawQty > 50) cappedQuantityRows++;
+    const qty = Math.min(rawQty, 50);
     if (!hasWeight) defaultWeightRows++;
-    const rawQty = qtyCol >= 0 ? Math.floor(parseFloat(cols[qtyCol])) : 1;
-    const qty = Number.isFinite(rawQty) && rawQty > 0 ? Math.min(rawQty, 50) : 1;
 
     const item: OrderItem = {
       sku: skuCol >= 0 && cols[skuCol] ? cols[skuCol] : `SKU-${i}`,
@@ -566,9 +583,11 @@ export function parseOrdersCsv(csvText: string): {
       droppedRows,
       oversizeRows,
       defaultWeightRows,
+      invalidQuantityRows,
+      cappedQuantityRows,
       error: "No valid order rows remained after dimension validation.",
     };
   }
 
-  return { orders, droppedRows, oversizeRows, defaultWeightRows };
+  return { orders, droppedRows, oversizeRows, defaultWeightRows, invalidQuantityRows, cappedQuantityRows };
 }

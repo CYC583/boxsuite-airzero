@@ -26,7 +26,7 @@ const notoSansTc = Noto_Sans_TC({
 export const metadata: Metadata = {
   title: "BoxSuite — 3D Box Optimizer & Packaging Waste Studio",
   description:
-    "Stop paying to ship air. Compare 3D box packing, find the right box sizes from real orders, get ready for the EU PPWR 50% empty-space cap (enforced from 2030), and download 1:1 factory DXF box cut files.",
+    "Cut cardboard and plastic void fill: pick right-sized box sets from your real orders, measured against the EU PPWR 50% empty-space cap (applies from 2030 at the earliest), with 1:1 factory DXF cut files.",
 };
 
 export default function RootLayout({

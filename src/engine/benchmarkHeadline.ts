@@ -65,6 +65,8 @@ export interface HeadlineResult {
     baselineAhsShare: number;
     optimizedAhsShare: number;
   };
+  /** Optimized orders that need a multi-depth cut-down at the packing bench, per 1,000 matched orders */
+  multiDepthCutsPerThousand: number;
   /** Orders still above the 50% cap after optimization, 0..1 */
   stillOverCapRate: number;
   annual: ImpactDelta;
@@ -119,6 +121,7 @@ export function computeHeadline(
   const optCosts: number[] = [];
   let baseAhs = 0;
   let optAhs = 0;
+  let cuts = 0;
   base.results.forEach((b, i) => {
     const o = full.results[i];
     if (b.success && o.success) {
@@ -127,6 +130,7 @@ export function computeHeadline(
       optCosts.push(o.totalCostUsd);
       if (b.ahsTriggered) baseAhs++;
       if (o.ahsTriggered) optAhs++;
+      if (o.usedMultiDepthCut) cuts++;
     }
   });
   const med = (xs: number[]) => {
@@ -169,6 +173,7 @@ export function computeHeadline(
       baseline: perOrderCost(matched.baseline),
       optimized: perOrderCost(matched.optimized),
     },
+    multiDepthCutsPerThousand: Math.round((cuts / Math.max(1, optCosts.length)) * 1000),
     costDetail: {
       medianBaselineUsd: med(baseCosts),
       medianOptimizedUsd: med(optCosts),

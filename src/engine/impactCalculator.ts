@@ -9,9 +9,11 @@ import {
 /**
  * Official US EPA WARM Version 16 (Dec 2023) & EPA GHG Emission Factors Hub (2025/2026)
  *
- * - Corrugated Containers: 3.32 MTCO2e / short ton = WARM's recycling (−3.14) vs landfill
- *   (+0.18) difference. This is NOT WARM's source-reduction factor (5.58 for the current
- *   input mix); we use the smaller number as a lower bound and report 5.58 as the upper end.
+ * - Corrugated Containers (WARM v16 Exhibit 1-1, MTCO2e / short ton): source reduction −5.58
+ *   (current input mix), recycling −3.14, landfilling +0.18. Avoiding a box saves the
+ *   difference between what that box would have caused and source reduction:
+ *     box would have been recycled  → −3.14 − (−5.58) = 2.44  (used: conservative)
+ *     box would have been landfilled → 0.18 − (−5.58) = 5.76  (reported as the upper end)
  * - LDPE Void Fill Film: Source reduction (-1.80) vs Landfill (+0.02) -> 1.82 MTCO2e / short ton
  *   (WARM v16 marks LDPE film recycling as NA / not viable).
  * - Medium/Heavy-Duty Freight Truck: 1.309 kg CO2e / vehicle-mile; 53-ft trailer usable volume
@@ -25,7 +27,8 @@ import {
 export const CONSERVATIVE_SAVINGS_FACTOR = 0.65;
 
 export const EPA_FACTORS = {
-  corrugatedAvoidedMTPerShortTon: 3.32,
+  corrugatedAvoidedMTPerShortTon: 2.44,
+  corrugatedAvoidedUpperMTPerShortTon: 5.76,
   ldpeAvoidedMTPerShortTon: 1.82,
   truckKgCo2ePerVehicleMile: 1.309,
   trailerUsableVolumeFt3: 3000,

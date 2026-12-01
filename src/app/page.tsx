@@ -456,8 +456,8 @@ export default function BoxSuiteStudioPage() {
         applyImportedOrders(
           res.orders,
           isZh
-            ? `Shopify · ${res.orders.length.toLocaleString()} 筆訂單 · ${res.skusEstimated} 個 SKU 尺寸為 ML 預估${res.skippedLineItems ? ` · 略過 ${res.skippedLineItems} 筆找不到商品的明細` : ""}`
-            : `Shopify · ${res.orders.length.toLocaleString()} orders · ${res.skusEstimated} SKU sizes estimated by ML${res.skippedLineItems ? ` · ${res.skippedLineItems} line item${res.skippedLineItems === 1 ? "" : "s"} skipped (no product match)` : ""}`
+            ? `Shopify · ${res.orders.length.toLocaleString()} 筆訂單 · ${res.skusEstimated} 個 SKU 尺寸為 ML 預估${res.skippedLineItems ? ` · 略過 ${res.skippedLineItems} 筆無法對應或數量無效的明細` : ""}${res.excludedOrders ? ` · 排除 ${res.excludedOrders} 筆已取消／退款訂單` : ""}`
+            : `Shopify · ${res.orders.length.toLocaleString()} orders · ${res.skusEstimated} SKU sizes estimated by ML${res.skippedLineItems ? ` · ${res.skippedLineItems} line item${res.skippedLineItems === 1 ? "" : "s"} skipped (no product match or invalid quantity)` : ""}${res.excludedOrders ? ` · ${res.excludedOrders} cancelled/refunded order${res.excludedOrders === 1 ? "" : "s"} excluded` : ""}`
         );
         setShopifyNotes({
           typeMapping: res.typeMapping,
@@ -479,6 +479,18 @@ export default function BoxSuiteStudioPage() {
           isZh
             ? `略過 ${parsed.droppedRows} 列（缺尺寸或單邊 >48 in：${parsed.oversizeRows}）`
             : `${parsed.droppedRows} row${parsed.droppedRows === 1 ? "" : "s"} skipped (missing size, or a side >48 in: ${parsed.oversizeRows})`
+        );
+      if (parsed.invalidQuantityRows)
+        notes.push(
+          isZh
+            ? `${parsed.invalidQuantityRows} 列數量無效（0、負數或非數字），已略過`
+            : `${parsed.invalidQuantityRows} row(s) with an invalid quantity (0, negative or not a number) skipped`
+        );
+      if (parsed.cappedQuantityRows)
+        notes.push(
+          isZh
+            ? `${parsed.cappedQuantityRows} 列數量超過 50，已以 50 計`
+            : `${parsed.cappedQuantityRows} row(s) had quantity >50 and were capped at 50`
         );
       if (parsed.defaultWeightRows)
         notes.push(
@@ -582,7 +594,8 @@ export default function BoxSuiteStudioPage() {
   const handleExportPassportJson = () => {
     if (!optOutput || !impact) return;
     const passport = {
-      schema: "EU-PPWR-2025-40-ART-24-COMPLIANCE-PASSPORT/v2.0",
+      schema: "boxsuite-empty-space-self-assessment/v3",
+      notice: "Self-assessment against the EU PPWR Art. 24 50% empty-space cap; not a compliance certificate.",
       generatedAt: new Date().toISOString(),
       dataset: datasetLabel,
       annualizedOrderVolume: annualVolume,
@@ -712,8 +725,8 @@ export default function BoxSuiteStudioPage() {
               >
                 <h1 className="text-lg font-bold tracking-tight text-ink sm:text-2xl">
                   {isZh
-                    ? `你正在花錢寄送 ${baseAirPct}% 的空氣。`
-                    : `You are paying to ship ${baseAirPct}% air.`}
+                    ? `這個箱子有 ${baseAirPct}% 是空氣，塞的是塑膠。`
+                    : `This box is ${baseAirPct}% air, filled with plastic.`}
                 </h1>
                 <p className="mt-1 hidden text-xs leading-relaxed text-slate lg:block">
                   {t.step1.subhead}
@@ -724,9 +737,14 @@ export default function BoxSuiteStudioPage() {
                   <span className="rounded-full border border-sage-border bg-sage-soft px-2.5 py-1 font-semibold text-sage tabular-nums">
                     {baseAirPct}% → {optAirPct}% {isZh ? "空箱率" : "air"}
                   </span>
-                  <span className="rounded-full border border-cobalt-border bg-cobalt-soft px-2.5 py-1 font-semibold text-cobalt tabular-nums">
-                    -${parcelSaveUsd.toFixed(2)}/{isZh ? "單" : "box"}
-                  </span>
+                  {heroComparison.baselineCarton && heroComparison.optimizedCarton && (
+                    <span className="rounded-full border border-sage-border bg-sage-soft px-2.5 py-1 font-semibold text-sage tabular-nums">
+                      {isZh ? "塑膠 " : "plastic "}
+                      {Math.round(heroComparison.baselineCarton.voidFill.ldpeMassKg * 1000)}
+                      {" → "}
+                      {Math.round(heroComparison.optimizedCarton.voidFill.ldpeMassKg * 1000)} g
+                    </span>
+                  )}
                   {heroComparison.optimizedCarton && (
                     <span
                       className={`rounded-full border px-2.5 py-1 font-semibold ${
@@ -744,6 +762,9 @@ export default function BoxSuiteStudioPage() {
                           : "OVER 2030 CAP"}
                     </span>
                   )}
+                  <span className="rounded-full border border-hairline bg-stone px-2.5 py-1 text-slate tabular-nums">
+                    -${parcelSaveUsd.toFixed(2)}/{isZh ? "單運費" : "box shipping"}
+                  </span>
                 </div>
 
                 {/* Preset Switcher */}
@@ -787,13 +808,23 @@ export default function BoxSuiteStudioPage() {
 
               {/* TOP-RIGHT: Geometry Stamp + Slide-Over Inspector Toggle */}
               <div className="pointer-events-auto flex flex-wrap items-center gap-2">
-                {geoCheck && geoCheck.valid && (
-                  <div className="hidden items-center gap-1.5 rounded-full border border-white/80 bg-sheet/88 px-3 py-1.5 font-mono text-[11px] font-medium text-sage shadow-sm backdrop-blur-md sm:inline-flex">
-                    <CheckCircle2 className="h-3.5 w-3.5" />
+                {geoCheck && (
+                  <div
+                    className={`hidden items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-[11px] font-medium shadow-sm backdrop-blur-md sm:inline-flex ${
+                      geoCheck.valid
+                        ? "border-white/80 bg-sheet/88 text-sage"
+                        : "border-coral-border bg-coral-soft text-coral"
+                    }`}
+                  >
+                    {geoCheck.valid ? <CheckCircle2 className="h-3.5 w-3.5" /> : <AlertCircle className="h-3.5 w-3.5" />}
                     <span>
-                      {isZh
-                        ? "0 穿模 · 底面支撐皆 ≥60%"
-                        : "0 overlaps · all items ≥60% supported"}
+                      {geoCheck.valid
+                        ? isZh
+                          ? "0 穿模 · 底面支撐皆 ≥60%"
+                          : "0 overlaps · all items ≥60% supported"
+                        : isZh
+                          ? `檢查：${geoCheck.overlapErrors.length} 穿模 · ${geoCheck.outOfBoundsErrors.length} 越界 · ${geoCheck.supportErrors.length} 支撐不足`
+                          : `CHECK: ${geoCheck.overlapErrors.length} overlaps · ${geoCheck.outOfBoundsErrors.length} out of bounds · ${geoCheck.supportErrors.length} under-supported`}
                     </span>
                   </div>
                 )}
@@ -1006,8 +1037,8 @@ export default function BoxSuiteStudioPage() {
                   data-tour="drop-test"
                   title={
                     isZh
-                      ? "ISTA-3A 多高度空腔衝擊物理模型（46/76/91/122cm；v₀=√2gh，6輪成對碰撞 0 穿模）"
-                      : "ISTA-3A Multi-Height Cavity Impulse Model (46/76/91/122cm; v₀=√2gh, 0-overlap AABB)"
+                      ? "掉落示意（非 ISTA 認證測試）：採 ISTA-3A 的 46/76/91/122 cm 掉落高度，v₀=√2gh"
+                      : "Drop illustration (not an ISTA test): ISTA-3A drop heights 46/76/91/122 cm, v₀=√2gh"
                   }
                   onClick={() => {
                     setFlapsOpen(false);

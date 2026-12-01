@@ -19,14 +19,14 @@ Shops that stock a few standard boxes ship mostly air and fill it with plastic a
 | **Total packaging** | **727.3 kg** | **617.4 kg** | **−15.1%** |
 | Orders within the EU 2030 50% empty-space cap | 5.3% | 25.4% | ×4.8 |
 
-Same number of sizes on both sides: 6 vs. 6 stock sizes −9.6%; vs. 10 common stock sizes −8.0% (10 tailored sizes: −13.1%).
+The 4-box set is an assumption; the saving depends on the shop's current boxes: 6 vs. 6 stock sizes −9.6%; vs. 10 common stock sizes −8.0% (10 tailored sizes: −13.1%). LDPE is derived from the void volume (1.5 g/L, if fully filled with air pillows).
 
 - Right-sized boxes alone give −13.1%; multi-depth (pre-scored, cut-down) boxes halve the remaining plastic and double cap compliance.
 - Out of sample (design on half the orders, score on the other half): −15.2%. Same features on both sides: −13.5%. A 6-size stock baseline: −9.6%.
 - Plain standard stock sizes only (no custom insets, no multi-depth): −13.0%, within cap 11.5%.
 - 74.6% of orders are still over the cap; 12 sizes reach 36.1%, plus shipping sturdy single items in their own packaging 63.9% (upper bound).
 
-Full results, the attribution table, assumptions and sources: [`docs/DEVPOST_SUBMISSION.md`](docs/DEVPOST_SUBMISSION.md). The 50% cap is Regulation (EU) 2025/40 (PPWR) Art. 24: all void fill counts as empty space; it applies from 1 January 2030 (or 36 months after the Commission's calculation-method act, if later).
+Writeup: [`docs/DEVPOST_SUBMISSION.md`](docs/DEVPOST_SUBMISSION.md) · attribution, every robustness check and ML details: [`docs/RESULTS_DETAIL.md`](docs/RESULTS_DETAIL.md). The 50% cap is Regulation (EU) 2025/40 (PPWR) Art. 24: all void fill counts as empty space; it applies from 1 January 2030 (or 36 months after the Commission's calculation-method act, if later).
 
 ## How it works
 
@@ -62,7 +62,7 @@ npm install
 npm run dev            # http://localhost:3000
 npm run lint           # ESLint
 npm run typecheck      # strict TypeScript
-npm test               # 33 Vitest tests, incl. headline snapshot, ML metrics, Shopify import
+npm test               # 35 Vitest tests, incl. headline snapshot, ML metrics, Shopify import
 npm run benchmark      # reprints every published number from the raw order data
 npm run train:dims     # retrains the size estimator and rewrites public/data/dim-model.json
 npm run test:e2e       # Playwright end-to-end tests

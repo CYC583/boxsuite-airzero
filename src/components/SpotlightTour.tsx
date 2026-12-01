@@ -28,20 +28,20 @@ const TOUR_STEPS: TourStepDef[] = [
     tab: "step1",
     badgeEn: "1 / 5 · Live 3D Comparison",
     badgeZh: "1 / 5 · 3D 即時雙箱對比",
-    titleEn: "Pick any order & see the air tax",
+    titleEn: "See the empty space in a real order",
     titleZh: "一秒切換範例或抽真實訂單",
     bodyEn:
-      "Compare a typical oversized box (left) against BoxSuite's tight fit (right). Switch presets or draw a real Kaggle Olist order right here.",
+      "Compare a stock box (left) with a right-sized one (right): the blue pillows are the plastic void fill BoxSuite removes. Switch presets or draw a real Kaggle Olist order.",
     bodyZh:
-      "這裡可以切換不同訂單範例或抽取真實 Kaggle Olist 訂單，背景 3D 舞台會即時呈現左邊公版大箱 vs 右邊最佳化貼合箱的體積與運費差距。",
+      "左邊是庫存箱、右邊是合身箱，藍色氣泡就是 BoxSuite 要減掉的塑膠填充。可以切換範例或抽一筆真實 Kaggle Olist 訂單。",
   },
   {
     selector: '[data-tour="drop-test"]',
     tab: "step1",
     badgeEn: "2 / 5 · Drop Visualization",
     badgeZh: "2 / 5 · 摔落示意",
-    titleEn: "Run real 46–122 cm drop tests",
-    titleZh: "實測 46–122cm 剛體摔落與 G 值",
+    titleEn: "Visualize 46–122 cm drops",
+    titleZh: "示意 46–122 cm 摔落",
     bodyEn:
       "Click here to visualize a parcel dropped from ISTA-3A heights: items collide without overlapping, and you see impact velocity v₀, kinetic energy (J) and the moving center of gravity. Illustrative only — not a certified drop test.",
     bodyZh:
@@ -50,26 +50,26 @@ const TOUR_STEPS: TourStepDef[] = [
   {
     selector: '[data-tour="vision-scan"]',
     tab: "step1",
-    badgeEn: "3 / 5 · Zero-API Vision",
-    badgeZh: "3 / 5 · 零 API 視覺掃描",
-    titleEn: "Snap-to-3D A4 Vision Scanner",
-    titleZh: "拿 A4 紙拍出商品真實毫米尺寸",
+    badgeEn: "3 / 5 · Photo Scanner (experimental)",
+    badgeZh: "3 / 5 · 拍照量測（實驗功能）",
+    titleEn: "Measure a footprint on an A4 sheet",
+    titleZh: "用 A4 紙量出商品底面尺寸",
     bodyEn:
-      "Use your webcam or upload a photo on an ISO A4 sheet. Pure 8×8 projective homography measures exact mm dimensions and injects the object into 3D.",
+      "Photograph an item on an A4 sheet: a homography flattens the sheet to estimate length and width (accuracy depends on the photo); you enter the height, then drop it into the 3D box.",
     bodyZh:
-      "支援開啟鏡頭或上傳實拍照，用純線性代數 8×8 單應性矩陣攤平 A4 紙，精準量出實體商品長寬高並一鍵丟進 3D 紙箱測試。",
+      "把商品放在 A4 紙上拍照，用單應性矩陣攤平紙張來估長和寬（準確度取決於照片），高度自行輸入，再放進 3D 紙箱。",
   },
   {
     selector: '[data-tour="step2-tab"]',
     tab: "step2",
     badgeEn: "4 / 5 · 10k-Order Optimizer",
     badgeZh: "4 / 5 · 萬單最佳紙箱套件",
-    titleEn: "Optimize K boxes across 10,000 orders",
-    titleZh: "算出最省錢的 K 種紙箱＋3D 棧板",
+    titleEn: "Find the box sizes that waste least",
+    titleZh: "找出最少浪費的 K 種紙箱",
     bodyEn:
-      "Switch across UPS, FedEx, USPS & DHL, 4 corrugated grades, and custom annual volume to compute Pareto-optimal boxes, 3D GMA pallet loads, CFO payback, and a live 3-algorithm race.",
+      "Replay 10,000 real orders (or your own) to see kg of cardboard and plastic per 1,000 orders and the share within the EU 2030 cap. Try carriers, board grades and annual volume.",
     bodyZh:
-      "這頁整合 4 家物流商、4 種瓦楞板與自訂年出貨量，跑出帕累托最佳箱型、3D 棧板裝載模擬、CFO 回本期與三大演算法即時競速。",
+      "重跑 1 萬筆真實訂單（或你的訂單），看每千單用了幾公斤紙板和塑膠、有多少比例符合歐盟 2030 上限；可切換物流商、紙板等級與年出貨量。",
   },
   {
     selector: '[data-tour="step3-tab"]',
@@ -79,9 +79,9 @@ const TOUR_STEPS: TourStepDef[] = [
     titleEn: "Download 1:1 .DXF & verify SHA-256",
     titleZh: "下載 1:1 工廠刀模與完整性校驗",
     bodyEn:
-      "Audit 6 Uline/USPS benchmark boxes, fold the 3D dieline, download 1:1 AutoCAD R12 .DXF cut files, and check the SHA-256 integrity checksum of the exported passport.",
+      "Check common benchmark boxes, fold the 3D dieline, download 1:1 .DXF cut files for your supplier, and verify the SHA-256 checksum of the exported report (detects edits; not a signature).",
     bodyZh:
-      "這頁可體檢 6 款常見基準箱、拉動 3D 摺箱動畫、下載 1:1 工廠 .DXF 刀模，並用 Web Crypto SHA-256 校驗匯出報告是否被改動。",
+      "這頁可體檢常見基準箱、拉動 3D 摺箱動畫、下載給紙箱廠的 1:1 .DXF 刀模，並用 SHA-256 檢查匯出報告是否被改動（非數位簽章）。",
   },
 ];
 

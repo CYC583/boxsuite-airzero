@@ -247,8 +247,13 @@ export function BenchmarkDashboard({
         </div>
       )}
 
-      {/* Unified 4-Metric Savings Strip (single clean card with hairline dividers, not 4 cluttered boxes) */}
-      <div className="studio-card grid grid-cols-1 divide-y divide-hairline sm:grid-cols-2 sm:divide-x sm:divide-y-0 xl:grid-cols-4">
+      {/* Unified 4-Metric Savings Strip; dimmed when the sample is too small to project a year */}
+      <div
+        className={`studio-card grid grid-cols-1 divide-y divide-hairline sm:grid-cols-2 sm:divide-x sm:divide-y-0 xl:grid-cols-4 ${
+          perThousand && perThousand.measuredOrders < 200 ? "opacity-45" : ""
+        }`}
+        aria-label={perThousand && perThousand.measuredOrders < 200 ? "Illustrative only: sample too small" : undefined}
+      >
         <div className="p-5">
           <div className="text-xs font-medium text-slate">
             {t.step2.kpiWaste}

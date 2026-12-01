@@ -14,7 +14,7 @@ test.describe("BoxSuite V4 Full Button, Workflow & Responsive Audit", () => {
 
     // 1. Step 1 Full-Bleed 3D Studio + Floating HUD + Drop Test + CoG + Vision Scanner
     await expect(page.getByRole("heading", { level: 1 })).toContainText(
-      "You are paying to ship"
+      "% air, filled with plastic"
     );
     await expect(page.getByRole("button", { name: /Flaps/i })).toBeVisible();
     await page.getByRole("button", { name: /Flaps/i }).click();
@@ -41,7 +41,7 @@ test.describe("BoxSuite V4 Full Button, Workflow & Responsive Audit", () => {
     // 2. Bilingual Switch (zh-TW -> EN)
     await page.getByRole("button", { name: "繁中", exact: true }).click();
     await expect(page.getByRole("heading", { level: 1 })).toContainText(
-      "你正在花錢寄送"
+      "是空氣，塞的是塑膠"
     );
     await page.getByRole("button", { name: "EN", exact: true }).click();
 

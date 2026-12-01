@@ -10,6 +10,7 @@
 import fs from "fs";
 import path from "path";
 import { APP_DEFAULT_OPTIONS, computeHeadline } from "../src/engine/benchmarkHeadline";
+import { EPA_FACTORS } from "../src/engine/impactCalculator";
 import { getSmbBaselineSuite } from "../src/engine/boxCatalog";
 import { Order } from "../src/engine/types";
 
@@ -64,13 +65,14 @@ function report(label: string, orders: Order[], k = 6) {
     `Cost model detail (Zone-5 approximation): median cost/order ${usd(cd.medianBaselineUsd)} -> ${usd(cd.medianOptimizedUsd)} · ` +
       `orders hitting the Additional Handling Surcharge ${pct(cd.baselineAhsShare)} -> ${pct(cd.optimizedAhsShare)}`
   );
-  // CO2e range: WARM v16 corrugated recycling-vs-landfill difference (3.32, used) as the
-  // lower bound; WARM v16 corrugated source-reduction factor (5.58, current mix) as upper.
-  const boardUpper = a.corrugatedCo2eSavedMT * (5.58 / 3.32);
+  // CO2e range for board: avoided box would otherwise be recycled (2.44, used) or landfilled (5.76)
+  const boardUpper = a.corrugatedCo2eSavedMT * (EPA_FACTORS.corrugatedAvoidedUpperMTPerShortTon / EPA_FACTORS.corrugatedAvoidedMTPerShortTon);
   console.log(
-    `Materials CO2e range: ${materialCo2.toFixed(1)} t (WARM recycling-vs-landfill, used) to ` +
-      `${(boardUpper + a.ldpeCo2eSavedMT).toFixed(1)} t (WARM source-reduction factor for board)`
+    `Materials CO2e range: ${materialCo2.toFixed(1)} t (avoided boxes would have been recycled, used) to ` +
+      `${(boardUpper + a.ldpeCo2eSavedMT).toFixed(1)} t (would have been landfilled)`
   );
+  const cuts = h.multiDepthCutsPerThousand;
+  console.log(`Multi-depth cut-downs: ${cuts} per 1,000 orders → at 20 s each, ${(cuts * 20 / 3600).toFixed(1)} labour hours per 1,000 orders`);
   console.log(`Geometry audit: ${h.geometry.cartonsChecked} cartons, ${h.geometry.cartonsInvalid} invalid · ${h.geometry.ordersChecked} orders checked for item conservation + size, ${h.geometry.ordersInvalid} invalid · suite: ${h.suite.join(", ")}`);
   return h;
 }

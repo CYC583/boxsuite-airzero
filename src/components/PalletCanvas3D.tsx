@@ -155,8 +155,8 @@ export function PalletCanvas3D({
           </h3>
           <p className="mt-0.5 text-xs text-slate">
             {isZh
-              ? "直接看懂為什麼縮小紙箱能減少貨運卡車趟次與 Scope 3 碳排。"
-              : "See why right-sized cartons slash freight trailer trips and Scope 3 diesel emissions."}
+              ? "看懂縮小紙箱如何減少棧板與貨車空間；實際卡車趟次不一定等比例下降。"
+              : "See how right-sized cartons take less pallet and trailer space; real truck trips do not shrink one-for-one."}
           </p>
         </div>
         {basePallets !== null && optPallets !== null ? (

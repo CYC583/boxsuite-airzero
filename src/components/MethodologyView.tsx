@@ -64,11 +64,11 @@ export function MethodologyView({
     {
       name: isZh
         ? "美國 EPA WARM v16 減碳係數"
-        : "US EPA WARM v16 & Freight Scope 3",
-      expr: "Corrugated: 3.32 MTCO₂e/short ton  |  LDPE Film: 1.82 MTCO₂e/short ton  |  Truck: 1.309 kg/mi",
+        : "US EPA WARM v16 (materials)",
+      expr: "Board avoided: 2.44 MTCO₂e/short ton (−3.14 recycled − −5.58 source reduction; 5.76 if it would have been landfilled)  |  LDPE film: 1.82",
       note: isZh
-        ? "EPA WARM v16 明載 LDPE 緩衝膜回收不可行（NA），源頭減量是唯一有效減廢方式。"
-        : "WARM v16 marks LDPE void-fill film recycling as NA; source reduction is the only viable path.",
+        ? "少用一個紙箱的效益 = 這個箱子原本的處理方式 − 源頭減量。保守假設它原本會被回收（2.44），若原本會被掩埋則為 5.76。WARM v16 標示 LDPE 緩衝膜回收不可行（NA）。貨運減碳（每車英里 1.309 kg）只當上限估計，不計入主數字。"
+        : "Avoiding a box saves the difference between its end of life and source reduction. We assume it would have been recycled (2.44); if landfilled, 5.76. WARM v16 marks LDPE film recycling as NA. Freight (1.309 kg/truck-mile) is an upper-bound side estimate, not in the headline.",
     },
     {
       name: isZh
@@ -103,8 +103,8 @@ export function MethodologyView({
         : "Web Crypto SHA-256 Integrity Checksum (not a signature)",
       expr: "Digest = SHA-256( CanonicalSortedJSON(seed, live_verifyCartonGeometry(), PPWR_metrics) )",
       note: isZh
-        ? "對實際執行 verifyCartonGeometry() 掃描的箱數、0 穿模證明與減碳指標做標準化排序序列化並計算 SHA-256，改動任何一位數字即作廢。"
-        : "Hashes live verifyCartonGeometry() counts, solver seed, and PPWR metrics via canonical sorted-key JSON; any 1-digit edit invalidates the digest.",
+        ? "對驗證過的箱數、種子與指標做排序後的 JSON 序列化並計算 SHA-256，可偵測匯出後的意外改動；沒有金鑰，任何人改完都能重算，所以不是防偽簽章。"
+        : "Hashes verified carton counts, solver seed and metrics as canonical sorted-key JSON. It detects accidental edits after export; there is no key, so anyone can recompute it — not a tamper-proof signature.",
     },
   ];
 

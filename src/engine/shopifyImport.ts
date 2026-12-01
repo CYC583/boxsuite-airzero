@@ -22,8 +22,13 @@ export function isShopifyOrdersExport(headers: string[]): boolean {
 
 export function isShopifyProductsExport(headers: string[]): boolean {
   const h = headers.map(norm);
-  return h.includes("variant sku") && h.includes("variant grams");
+  return (
+    h.includes("variant sku") &&
+    (h.includes("variant grams") || (h.includes("variant weight") && h.includes("variant weight unit")))
+  );
 }
+
+const GRAMS_PER_UNIT: Record<string, number> = { g: 1, kg: 1000, lb: 453.59237, oz: 28.349523125 };
 
 /**
  * Shopify free-text product Type → closest Olist category the size model knows.
@@ -33,6 +38,10 @@ export function isShopifyProductsExport(headers: string[]): boolean {
  */
 const CATEGORY_KEYWORDS: Array<[string[], string]> = [
   // Specific phrases first, so a generic word inside them doesn't win
+  [["dog bed", "cat bed", "pet bed", "pet bowl", "dog bowl", "cat bowl", "dog toy", "cat toy", "pet toy", "leash", "collar"], "pet_shop"],
+  [["ring binder", "binder"], "stationery"],
+  [["laptop bag", "laptop sleeve", "camera bag"], "fashion_bags_accessories"],
+  [["car charger", "phone charger"], "electronics"],
   [["sheet mask", "face mask"], "health_beauty"],
   [["ring light"], "electronics"],
   [["shoe rack", "coat rack"], "furniture_decor"],
@@ -100,6 +109,8 @@ export interface ShopifyImportResult {
   cappedLineItems: number;
   /** SKUs heavier than 70 lb: the size estimate extrapolates far beyond the training data */
   heavySkus: string[];
+  /** Orders left out because they were cancelled, refunded or voided */
+  excludedOrders: number;
   error?: string;
 }
 
@@ -119,6 +130,7 @@ export function importShopifyExports(
     measureFirst: [],
     cappedLineItems: 0,
     heavySkus: [],
+    excludedOrders: 0,
     error,
   });
   const oRows = parseCsvRows(ordersCsv);
@@ -137,6 +149,15 @@ export function importShopifyExports(
   const oQty = oh.indexOf("lineitem quantity");
   const pSku = ph.indexOf("variant sku");
   const pGrams = ph.indexOf("variant grams");
+  const pWeight = ph.indexOf("variant weight");
+  const pWeightUnit = ph.indexOf("variant weight unit");
+  const gramsOf = (r: string[]) => {
+    const g = pGrams >= 0 ? parseFloat(r[pGrams]) : NaN;
+    if (Number.isFinite(g) && g > 0) return g;
+    const w = pWeight >= 0 ? parseFloat(r[pWeight]) : NaN;
+    const unit = pWeightUnit >= 0 ? (r[pWeightUnit] ?? "").trim().toLowerCase() : "";
+    return Number.isFinite(w) && w > 0 && GRAMS_PER_UNIT[unit] ? w * GRAMS_PER_UNIT[unit] : NaN;
+  };
   const pType = ph.includes("type") ? ph.indexOf("type") : ph.indexOf("product category");
 
   // Shopify lists extra variants as extra rows of the same Handle; Type and Title are only
@@ -158,7 +179,7 @@ export function importShopifyExports(
     const ownTitle = pTitle >= 0 ? r[pTitle]?.trim() : "";
     if (ownTitle && !titleByHandle.has(handle)) titleByHandle.set(handle, ownTitle);
     const type = typeByHandle.get(handle) ?? "";
-    const grams = parseFloat(r[pGrams]);
+    const grams = gramsOf(r);
     if (!Number.isFinite(grams) || grams <= 0) continue;
     const category = mapShopifyType(type);
     if (type) typeMapping.set(type, category);
@@ -168,6 +189,17 @@ export function importShopifyExports(
     if (title && !byTitle.has(title)) byTitle.set(title, { key: sku || handle, grams, category });
   }
   const oItemName = oh.indexOf("lineitem name");
+  // Order-level fields (Financial Status, Cancelled at) are only on an order's first row
+  const oFin = oh.indexOf("financial status");
+  const oCancelled = oh.indexOf("cancelled at");
+  const excludedOrders = new Set<string>();
+  for (const r of oRows.slice(1)) {
+    const id = r[oName]?.trim();
+    if (!id) continue;
+    const fin = oFin >= 0 ? (r[oFin] ?? "").trim().toLowerCase() : "";
+    const cancelled = oCancelled >= 0 ? (r[oCancelled] ?? "").trim() : "";
+    if (cancelled || fin === "refunded" || fin === "voided") excludedOrders.add(id);
+  }
 
   const byOrder = new Map<string, OrderItem[]>();
   const estimated = new Set<string>();
@@ -177,8 +209,12 @@ export function importShopifyExports(
   const heavy = new Set<string>();
   for (const r of oRows.slice(1)) {
     const orderId = r[oName]?.trim();
-    const rawQty = Math.max(0, Math.floor(parseFloat(r[oQty])));
-    if (!orderId || !rawQty) continue;
+    if (!orderId || excludedOrders.has(orderId)) continue;
+    const rawQty = Math.floor(parseFloat(r[oQty]));
+    if (!Number.isFinite(rawQty) || rawQty <= 0) {
+      skipped++; // zero, negative or missing quantity
+      continue;
+    }
     if (rawQty > MAX_UNITS_PER_LINE) capped++;
     const qty = Math.min(MAX_UNITS_PER_LINE, rawQty);
     let sku = r[oSku]?.trim() ?? "";
@@ -239,5 +275,6 @@ export function importShopifyExports(
     measureFirst,
     cappedLineItems: capped,
     heavySkus: [...heavy],
+    excludedOrders: excludedOrders.size,
   };
 }
