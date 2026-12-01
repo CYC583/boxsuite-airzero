@@ -1,7 +1,7 @@
 # BoxSuite — right-size your boxes, drop the plastic
 
 > **Arbiter Hacks V1 — Theme Track: Rethinking Waste**
-> **Live demo:** _(added at deployment)_
+> **Live demo:** https://boxsuite-airzero.vercel.app
 
 Shops that stock a few standard boxes ship mostly air and fill it with plastic air pillows. BoxSuite replays a shop's real orders (Olist sample data, any CSV, or a **Shopify export**), picks the box sizes that waste the least cardboard and plastic, estimates missing product sizes with a small ML model, and exports factory-ready `.DXF` dielines. Everything runs in the browser — no backend, no data leaves the device.
 

@@ -55,7 +55,7 @@
 
 ## 5 · 2:25–2:40 — Close
 
-**Visual:** Return to the Step 2 per-1,000-orders strip; end card with the live URL and GitHub repo.
+**Visual:** Return to the Step 2 per-1,000-orders strip; end card with the live URL (boxsuite-airzero.vercel.app) and GitHub repo (github.com/CYC583/boxsuite-airzero).
 
 **EN:**
 > "BoxSuite: measured on real orders, honest about what's left, and free in any browser. Less plastic, less cardboard — starting with the next order."

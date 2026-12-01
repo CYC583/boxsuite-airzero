@@ -1,7 +1,7 @@
 # Devpost Submission — BoxSuite
 
 **Track:** Arbiter Hacks V1 — Theme Track: *Rethinking Waste*
-**Live demo:** _(added at deployment)_ · **Code:** https://github.com/CYC583/boxsuite-airzero
+**Live demo:** https://boxsuite-airzero.vercel.app · **Code:** https://github.com/CYC583/boxsuite-airzero
 **Tagline:** Pick the right box sizes from your real orders — and stop filling boxes with plastic.
 
 **TL;DR** — On 10,000 real orders, BoxSuite's 6 box sizes cut the empty space that gets filled with plastic by **51%** and total packaging by **15%** vs. a 4-box stock set (**−9.6%** against 6 stock sizes, **−8.0%** against 10), and raise the share of orders within the EU 2030 50% empty-space cap from **5% to 25%**. Most orders are still over the cap; we show why and what closes more of it.
