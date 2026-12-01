@@ -107,13 +107,14 @@ function shuffled<T>(arr: T[], seed: number): T[] {
 export function evaluateFold(
   allOrders: CompactOrder[],
   evalRaw: CompactOrder[],
-  k: number
+  k: number,
+  weightScaling = true
 ): FoldResult {
   const evalSkus = new Set(evalRaw.flatMap((o) => o.items.map((i) => i[0])));
   const trainRows = rowsFromCompactOrders(allOrders)
     .filter((r) => !evalSkus.has(r.sku))
     .map((r) => r.row);
-  const model = fitDimModel(trainRows, k);
+  const model = fitDimModel(trainRows, k, weightScaling);
 
   // Naive comparison: every SKU gets its category's median dims (global median if unseen)
   const median = (rs: DimRow[], i: number) => {
@@ -218,6 +219,10 @@ export function evaluateFold(
  * Decision-level evaluation over several disjoint, randomly sampled folds of held-out
  * multi-item orders, reported as mean with a 95% t-interval and a paired comparison
  * against the category-median baseline.
+ *
+ * The folds' *evaluation* orders are disjoint, but their training sets overlap heavily
+ * (each removes only its own 400 orders' SKUs), so the folds are not fully independent
+ * and the t-intervals should be read as somewhat optimistic.
  */
 export function decisionLevelEval(
   mixed: CompactOrder[],
@@ -225,13 +230,14 @@ export function decisionLevelEval(
   k = 9,
   ordersPerFold = 400,
   folds = 5,
-  seed = 20261201
+  seed = 20261201,
+  weightScaling = true
 ): DecisionLevelMetrics {
   const pool = shuffled(multi, seed);
   const all = [...mixed, ...multi];
   const foldResults: FoldResult[] = [];
   for (let f = 0; f < folds; f++) {
-    foldResults.push(evaluateFold(all, pool.slice(f * ordersPerFold, (f + 1) * ordersPerFold), k));
+    foldResults.push(evaluateFold(all, pool.slice(f * ordersPerFold, (f + 1) * ordersPerFold), k, weightScaling));
   }
   return {
     folds,

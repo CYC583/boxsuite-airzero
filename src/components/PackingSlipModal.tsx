@@ -215,11 +215,19 @@ export function PackingSlipModal({
           </div>
 
           {/* Geometry Verification Stamp */}
-          <div className="flex items-center justify-between rounded-xl border border-sage-border bg-sage-soft px-4 py-2.5 font-mono text-xs text-sage">
+          <div
+            className={`flex items-center justify-between rounded-xl border px-4 py-2.5 font-mono text-xs ${
+              geo.valid ? "border-sage-border bg-sage-soft text-sage" : "border-coral-border bg-coral-soft text-coral"
+            }`}
+          >
             <span>
-              {isZh
-                ? "幾何驗證器通過：0 重疊 · 0 越界 · 全底面支撐"
-                : "Geometry Verifier Passed: 0 overlaps · 0 OOB · 100% supported"}
+              {geo.valid
+                ? isZh
+                  ? "幾何驗證器通過：0 重疊 · 0 越界 · 每件底面支撐 ≥60%"
+                  : "Geometry Verifier Passed: 0 overlaps · 0 out of bounds · every item ≥60% base support"
+                : isZh
+                  ? `幾何驗證器發現問題：${geo.overlapErrors.length} 重疊 · ${geo.outOfBoundsErrors.length} 越界 · ${geo.supportErrors.length} 支撐不足`
+                  : `Geometry Verifier found issues: ${geo.overlapErrors.length} overlaps · ${geo.outOfBoundsErrors.length} out of bounds · ${geo.supportErrors.length} under-supported`}
             </span>
             <span>{geo.valid ? "PASS" : "CHECK"}</span>
           </div>

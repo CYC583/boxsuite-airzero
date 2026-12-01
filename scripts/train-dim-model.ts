@@ -37,12 +37,20 @@ function main() {
   const skuLevel = evaluateDimModel(all, getCandidateCatalog({}));
 
   // 2. Decision level: 7 disjoint random folds of 400 held-out orders, 95% t-intervals
-  const decisionLevel = decisionLevelEval(mixed, multi, skuLevel.selectedK, 400, 7);
+  const decisionLevel = decisionLevelEval(
+    mixed,
+    multi,
+    skuLevel.selectedK,
+    400,
+    7,
+    undefined,
+    skuLevel.selectedWeightScaling
+  );
 
   // 3. Served model: all SKUs, selected k, conformal scale from the validation split.
   //    1-decimal points (~0.05" rounding) keep the lazily loaded payload small; the
   //    global pool is rebuilt in the browser from byCategory (see globalPool).
-  const fitted = fitDimModel(all.map((r) => r.row), skuLevel.selectedK);
+  const fitted = fitDimModel(all.map((r) => r.row), skuLevel.selectedK, skuLevel.selectedWeightScaling);
   const r1 = (pts: DimModel["global"]) =>
     pts.map((p) => p.map((x) => Math.round(x * 10) / 10) as [number, number, number, number]);
   const finalModel: DimModel = {

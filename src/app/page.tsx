@@ -48,6 +48,7 @@ import {
   isShopifyOrdersExport,
   isShopifyProductsExport,
   parseCsvRows,
+  type ShopifyImportResult,
 } from "@/engine/shopifyImport";
 import type { DimModel } from "@/engine/dimensionPredictor";
 import { computeImpactDelta } from "@/engine/impactCalculator";
@@ -207,6 +208,10 @@ export default function BoxSuiteStudioPage() {
   // Dataset & Worker State
   const [datasetMode, setDatasetMode] = useState<DatasetMode>("olist-10k"); // mixed single + multi-item orders: the representative default
   const [customCsvInfo, setCustomCsvInfo] = useState<string | null>(null);
+  const [shopifyNotes, setShopifyNotes] = useState<Pick<
+    ShopifyImportResult,
+    "typeMapping" | "measureFirst"
+  > | null>(null);
   const [csvError, setCsvError] = useState<string | null>(null);
   const [cleaningReport, setCleaningReport] = useState<CleaningReport | null>(
     null
@@ -415,6 +420,7 @@ export default function BoxSuiteStudioPage() {
     setDataError(null);
     setOrders(imported);
     setCustomCsvInfo(info);
+    setShopifyNotes(null);
   };
 
   // One BoxSuite/Olist CSV, or a Shopify orders export + products export selected together
@@ -451,8 +457,9 @@ export default function BoxSuiteStudioPage() {
           res.orders,
           isZh
             ? `Shopify · ${res.orders.length.toLocaleString()} 筆訂單 · ${res.skusEstimated} 個 SKU 尺寸為 ML 預估${res.skippedLineItems ? ` · 略過 ${res.skippedLineItems} 筆找不到商品的明細` : ""}`
-            : `Shopify · ${res.orders.length.toLocaleString()} orders · ${res.skusEstimated} SKU sizes estimated by ML${res.skippedLineItems ? ` · ${res.skippedLineItems} line items skipped (no product match)` : ""}`
+            : `Shopify · ${res.orders.length.toLocaleString()} orders · ${res.skusEstimated} SKU sizes estimated by ML${res.skippedLineItems ? ` · ${res.skippedLineItems} line item${res.skippedLineItems === 1 ? "" : "s"} skipped (no product match)` : ""}`
         );
+        setShopifyNotes({ typeMapping: res.typeMapping, measureFirst: res.measureFirst });
         return;
       }
 
@@ -767,8 +774,8 @@ export default function BoxSuiteStudioPage() {
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     <span>
                       {isZh
-                        ? "0 穿模 · 100% 支撐"
-                        : "0 overlaps · 100% supported"}
+                        ? "0 穿模 · 底面支撐皆 ≥60%"
+                        : "0 overlaps · all items ≥60% supported"}
                     </span>
                   </div>
                 )}
@@ -1202,6 +1209,7 @@ export default function BoxSuiteStudioPage() {
                           onClick={() => {
                             setDatasetMode("olist-10k");
                             setCustomCsvInfo(null);
+                            setShopifyNotes(null);
                             setCsvError(null);
                           }}
                           className="flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-xl border border-hairline bg-stone text-xs text-slate hover:text-ink"
@@ -1209,6 +1217,40 @@ export default function BoxSuiteStudioPage() {
                           <RotateCcw className="h-3 w-3" />
                           <span>{t.step2.resetData}</span>
                         </button>
+                      )}
+
+                      {datasetMode === "custom" && shopifyNotes && (
+                        <div
+                          data-testid="shopify-import-notes"
+                          className="space-y-1.5 rounded-xl border border-hairline bg-stone p-3 text-[11px] leading-relaxed text-slate"
+                        >
+                          <p>
+                            <span className="font-semibold text-ink">
+                              {isZh ? "類型對應（ML 用）：" : "Type → size category (used by ML): "}
+                            </span>
+                            {shopifyNotes.typeMapping
+                              .map((m) => `${m.type} → ${m.category}`)
+                              .join(" · ")}
+                          </p>
+                          <p>
+                            <span className="font-semibold text-ink">
+                              {isZh ? "建議先實測：" : "Measure these first: "}
+                            </span>
+                            {shopifyNotes.measureFirst
+                              .slice(0, 5)
+                              .map(
+                                (m) =>
+                                  `${m.sku} (${m.units} ${isZh ? "件" : m.units === 1 ? "unit" : "units"}${
+                                    m.reason === "unknown-type"
+                                      ? isZh ? "，類型未知" : ", unknown type"
+                                      : m.reason === "few-neighbours"
+                                        ? isZh ? "，同類資料少" : ", few similar products"
+                                        : ""
+                                  })`
+                              )
+                              .join(" · ")}
+                          </p>
+                        </div>
                       )}
 
                       {csvError && (

@@ -31,19 +31,19 @@
 
 ## 3 · 1:15–1:50 — ML: "Never measured your products?"
 
-**Visual:** Step 2 → **Upload Your CSV** → select the two sample Shopify files (`sample-shopify-orders.csv` + `sample-shopify-products.csv`): the sidebar shows "Shopify · 4 orders · 6 SKU sizes estimated by ML" and the dashboard re-computes. Then Step 1 → **Edit / Build Custom Order** → **Predict all sizes** (items get **ML EST.** badges). Cut to **How We Calculate** → the Machine Learning card (hold 3 s).
+**Visual:** Step 2 → **Upload Your CSV** → select the two sample Shopify files (`sample-shopify-orders.csv` + `sample-shopify-products.csv`): the sidebar shows "Shopify · 4 orders · 6 SKU sizes estimated by ML", the type mapping and "Measure these first", and the dashboard re-computes. Then Step 1 → **Edit / Build Custom Order** → **Predict all sizes** (items get **ML EST.** badges). Cut to **How We Calculate** → the Machine Learning card (hold 3 s).
 
 **EN:**
-> "A Shopify export has weights and product types, but no sizes. A nearest-neighbour model trained on eighty-five hundred real products estimates them, so a shop can import its order history as-is — and on orders it never saw, the box set it designs still keeps about eighty percent of the waste saving. Estimates plan the box set; you still measure before you pack."
+> "A Shopify export has weights and product types, but no sizes. A nearest-neighbour model trained on eighty-five hundred real products estimates them, so a shop can import its order history as-is — and on orders it never saw, the box set it designs still keeps about eighty percent of the waste saving. It plans the box set, and tells you which products to measure first."
 
 **繁中：**
-> 「Shopify 匯出檔有重量和商品類型，但沒有尺寸。用 8,500 筆真實商品訓練的最近鄰模型來預估，店家的訂單紀錄可以直接匯入；在沒看過的訂單上，設計出的箱組仍保有約八成減廢效果。預估值用來規劃箱組，打包前仍請實測。」
+> 「Shopify 匯出檔有重量和商品類型，但沒有尺寸。用 8,500 筆真實商品訓練的最近鄰模型來預估，店家的訂單紀錄可以直接匯入；在沒看過的訂單上，設計出的箱組仍保有約八成減廢效果。預估值用來規劃箱組，並列出哪些商品該先實測。」
 
 ---
 
 ## 4 · 1:50–2:25 — From plan to boxes
 
-**Visual:** Step 2 → **Export Spec .CSV** (procurement list with quantities per 1,000 orders). Step 3 → drag the **3D fold preview** slider, click **Download 1:1 Factory .DXF**. Flash a terminal: `npm run benchmark` output, then `npm test` → **29 passed**.
+**Visual:** Step 2 → **Export Spec .CSV** (procurement list with quantities per 1,000 orders). Step 3 → drag the **3D fold preview** slider, click **Download 1:1 Factory .DXF**. Flash a terminal: `npm run benchmark` output, then `npm test` → **30 passed**.
 
 **EN:**
 > "The output is something a shop can act on Monday: which box sizes to order and how many per thousand orders — even with off-the-shelf stock sizes only, packaging still drops fourteen percent — plus factory-ready cut files. And because boxes now fit, the median order also ships almost seven dollars cheaper — that's why a shop would actually switch."

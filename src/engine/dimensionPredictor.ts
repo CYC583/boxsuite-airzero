@@ -114,7 +114,7 @@ export function isValidationSku(sku: string, valShare = 0.2): boolean {
   return hashUnit(`${sku}#validation`) < valShare;
 }
 
-export function fitDimModel(rows: DimRow[], k = 9): DimModel {
+export function fitDimModel(rows: DimRow[], k = 9, weightScaling = true): DimModel {
   const byCategory: Record<string, ModelPoint[]> = {};
   const global: ModelPoint[] = [];
   for (const [cat, wt, a, b, c] of rows) {
@@ -124,7 +124,7 @@ export function fitDimModel(rows: DimRow[], k = 9): DimModel {
   }
   for (const pts of Object.values(byCategory)) pts.sort((x, y) => x[0] - y[0]);
   global.sort((x, y) => x[0] - y[0]);
-  return { version: 1, k, byCategory, global };
+  return { version: 1, k, byCategory, global, weightScaling };
 }
 
 /** k nearest points by |Δ log weight| in a list already sorted by log weight */

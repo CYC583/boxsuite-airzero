@@ -19,6 +19,7 @@ Reproduce every number with `npm run benchmark`; the headline, like-for-like and
 | Per 1,000 orders | 4 stock boxes | BoxSuite | Change |
 |---|---|---|---|
 | Void to fill (any material) | 44,584 L | 21,842 L | **−51%** |
+| Corrugated board | 660.4 kg | 584.8 kg | −11.5% |
 | LDPE air-pillow film (if the void is filled with pillows) | 66.9 kg | 32.6 kg | −51% |
 | **Total packaging (board + film)** | **727.3 kg** | **617.4 kg** | **−15.1%** |
 | Orders within the 2030 50% cap | 5.3% | 25.4% | ×4.8 |
@@ -32,7 +33,7 @@ Reproduce every number with `npm run benchmark`; the headline, like-for-like and
 | 3. + paper mailers for soft goods | −15.0% | 32.7 | 25.4% |
 | 4. + diagonal placement of long items | −15.1% | 32.6 | 25.4% |
 
-Choosing sizes does most of the board saving; **multi-depth boxes halve the remaining plastic and double cap compliance**. They are a standard commercial box type: the packer cuts the four corners down to a pre-scored line and folds. Our `.DXF` dielines include that score layer, but **packing time is not costed** — the pilot would measure it.
+Choosing sizes does most of the board saving; **multi-depth boxes halve the remaining plastic and double cap compliance**. Step 3 trades a little cap compliance (−0.4 pp) for less board: the box set is re-optimized with much lighter paper mailers available, and a soft item in a mailer can still be more than half empty space. They are a standard commercial box type: the packer cuts the four corners down to a pre-scored line and folds. Our `.DXF` dielines include that score layer, but **packing time is not costed** — the pilot would measure it.
 
 **Robustness checks:**
 - **Standard stock sizes only** (5 of the 6 default sizes are custom "DIM-safe" insets that need a supplier quote): −13.9%, within cap 5.3% → 22.4%. Without multi-depth as well: −13.0%, 11.5%.
@@ -44,7 +45,7 @@ Choosing sizes does most of the board saving; **multi-depth boxes halve the rema
 
 **What it does not solve:**
 - **74.6% of orders are still over the 2030 cap.** 90% of orders are a single item, where a fixed box set has a ceiling; the main remaining lever is shipping sturdy items in their own packaging. 12 sizes → 36.1%; 12 sizes + shipping sturdy single items in their own packaging (an Art. 24 exemption) → 63.9% (upper bound: assumes every non-fragile single item qualifies). Thicker cushioning keeps the material savings but sharply lowers cap compliance — fragile goods need a different fix.
-- Per 50,000 orders/yr: ≈5.5 t packaging avoided; CO₂e ≈17.3 t from materials (US EPA WARM v16, conservative recycling-based factor) + ≈13.9 t from fewer freight trailers (our least certain estimate: parcel networks do not shrink truck trips one-for-one).
+- Per 50,000 orders/yr: ≈5.5 t packaging avoided and ≈17.3 t CO₂e from materials (US EPA WARM v16, conservative recycling-based factor). Freight CO₂e is left out of the headline: parcel networks do not shrink truck trips one-for-one, so our ≈13.9 t trailer estimate is only an upper bound.
 - **Money** is the adoption incentive, not the goal: median saving $6.74 per order (IQR $3.19–$15.94) using a Zone-5 ground rate approximation calibrated to the UPS 2027 $12.70 minimum, × 0.75; 3.5% of orders cost more.
 - **All of this is simulation on real order data**, not yet a live merchant pilot.
 
@@ -52,16 +53,22 @@ Choosing sizes does most of the board saving; **multi-depth boxes halve the rema
 
 Shopify's order and product exports have weights and product types but **no dimensions**, which blocks any box-sizing tool. BoxSuite ships a category-conditioned **k-nearest-neighbour regressor** (log weight, cube-root weight scaling) trained on 8,525 real Olist products, and uses it to size every SKU of an imported Shopify catalog.
 
-- **Protocol.** Test = 20% of SKUs by hash (1,739; 1,730 fit some stock box), scored once. On a separate validation split we searched k ∈ {5, 9, 15, 25, 40, 60} × cube-root scaling on/off: k = 25 with scaling won (validation error ×1.59 vs. ×1.63 without scaling).
-- **Accuracy on test SKUs:** median volume error ×1.56 vs. ×1.92 (category median) and ×2.38 (global median); exact smallest stock box 17.5% vs. 9.2%; box too small 53.6% vs. 58.8%. Olist dims are seller-declared package dims, so single-SKU box choice is genuinely hard.
-- **Split-conformal calibration (an honest negative result).** Covering 90% of real items requires scaling every side ×2.04 (test coverage 92.4%; 80–100% across the 18 categories with ≥30 test SKUs), after which 25% of estimates exceed every stock box. So estimates are used only to *plan the box set*, and the app tells users to measure before packing.
-- **Decision-level test.** 7 disjoint random folds × 400 held-out orders (their SKUs removed from training): a 6-box set designed from *estimated* dims, scored on *true* dims, keeps **81.9% of the waste saving (95% CI 75.0–88.8%)** and 98.9% of the cost saving. The category-median baseline keeps 68.2% (CI 51.1–85.2%); the paired difference (+13.7 pp, CI −5.9 to +33.3 pp) is **not yet statistically significant**. k is chosen on SKU-level validation data that can overlap these folds; the error curve is flat (×1.59–1.68 for k = 5–60), so we expect little effect.
-- Code: `src/engine/dimensionPredictor.ts`, `dimModelEval.ts`; `npm run train:dims` retrains deterministically; `tests/unit/dimensionPredictor.test.ts` asserts the published metrics equal what the code produces.
+**Headline:** a box set designed from *estimated* sizes, scored on the *true* sizes of orders the model never saw, keeps **81.9% of the waste saving** (95% CI 75.0–88.8%).
+
+| Held-out evaluation | k-NN | Category median |
+|---|---|---|
+| Median volume error, test SKUs (lower is better) | ×1.56 | ×1.92 |
+| Waste saving kept by the designed box set | 81.9% | 68.2% |
+
+- **Protocol.** 20% of SKUs held out by hash and scored once; k = 25 and cube-root weight scaling chosen on a separate validation split. Decision-level test: 7 random folds × 400 held-out orders, their SKUs removed from training.
+- **What we can't claim yet.** The gain over the category median (+13.7 pp) is not statistically significant (CI −5.9 to +33.3 pp), and the folds share most of their training data, so the intervals are somewhat optimistic. Single-item box choice from an estimate is unreliable (53.6% of estimates pick a box that is too small; covering 90% of items needs every side ×2.04), so estimates only *plan* the box set.
+- **In the product.** The Shopify import shows how each product type was mapped and lists the SKUs to measure first (unknown type or few similar products, then most units shipped).
+- Code: `dimensionPredictor.ts`, `dimModelEval.ts`; `npm run train:dims` retrains deterministically and a test asserts the published metrics equal what the code produces.
 
 ## What it does
 
 1. **See the waste (3D).** A real order in a stock box vs. a right-sized one, with the plastic void fill, live geometry checks, and an illustrative drop view of how items move in the void.
-2. **Import orders.** Olist sample data, any CSV with dimensions, or a **Shopify orders export + products export** — sizes estimated by the ML model and marked as estimates.
+2. **Import orders.** Olist sample data, any CSV with dimensions, or a **Shopify orders export + products export** — sizes estimated by the ML model, with the type mapping and a "measure these first" list shown.
 3. **Find the box set.** Simulated annealing picks K sizes; the dashboard shows kg of board and plastic per 1,000 orders, cap compliance, a K = 3…12 trade-off curve, a padding stress test and a procurement CSV (quantities per 1,000 orders).
 4. **Order the boxes.** 1:1 FEFCO 0201 `.DXF` dielines with CUT, CREASE and multi-depth SCORE layers.
 5. **Check the work.** "How We Calculate" lists formulas, the dataset cleaning log, the ML hold-out results, limitations and sources.
@@ -70,7 +77,7 @@ Shopify's order and product exports have weights and product types but **no dime
 
 - **Engine (`src/engine/`, pure TypeScript, in a Web Worker):** extreme-point 3D packer; independent geometry verifier run on every carton of all 10,000 orders (0 invalid); FEFCO 0201 board area and McKee compression check; seeded greedy + simulated-annealing box-set search; carrier dimensional-weight rules (UPS/FedEx round every side up; USPS applies DIM above 1,728 in³); matched-order comparison so neither side benefits from dropping hard orders.
 - **Frontend:** Next.js 15, React 19, Tailwind CSS v4, Three.js (react-three-fiber), Recharts; English / 繁體中文.
-- **Quality:** strict TypeScript, ESLint, 29 Vitest tests, 2 Playwright end-to-end tests (incl. the Shopify import), GitHub Actions CI. No backend; no data leaves the browser.
+- **Quality:** strict TypeScript, ESLint, 30 Vitest tests, 2 Playwright end-to-end tests (incl. the Shopify import), GitHub Actions CI. No backend; no data leaves the browser.
 
 ## What's next
 

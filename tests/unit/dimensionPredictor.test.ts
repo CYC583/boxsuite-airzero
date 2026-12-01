@@ -54,7 +54,15 @@ describe("SKU Dimension Predictor (category + weight -> L×W×H)", () => {
   });
 
   it("keeps most of the box-suite saving across random held-out folds", () => {
-    const d = decisionLevelEval(mixed, multi, served.metrics!.selectedK, 400, 7);
+    const d = decisionLevelEval(
+      mixed,
+      multi,
+      served.metrics!.selectedK,
+      400,
+      7,
+      undefined,
+      served.metrics!.selectedWeightScaling
+    );
     expect(d.folds).toBe(7);
     for (const f of d.foldResults) {
       expect(f.knnPredictedDims.packedOrders).toBe(f.oracleTrueDims.packedOrders);

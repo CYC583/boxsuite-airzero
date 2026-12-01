@@ -61,34 +61,46 @@ export function isShopifyProductsExport(headers: string[]): boolean {
   return h.includes("variant sku") && h.includes("variant grams");
 }
 
-/** Shopify free-text product Type → closest Olist category the size model knows */
-const CATEGORY_KEYWORDS: Array<[RegExp, string]> = [
-  [/bed|bath|towel|sheet|pillow|blanket|linen/, "bed_bath_table"],
-  [/perfume|fragrance|cologne/, "perfumery"],
-  [/beauty|skin|cosmetic|makeup|hair|soap|lotion|serum/, "health_beauty"],
-  [/kitchen|mug|cup|plate|bowl|cook|bottle|tumbler/, "housewares"],
-  [/decor|candle|vase|frame|poster|art print/, "furniture_decor"],
-  [/sport|fitness|yoga|gym|outdoor|camping|bike/, "sports_leisure"],
-  [/laptop|keyboard|mouse|cable|charger|usb|computer/, "computers_accessories"],
-  [/phone|case/, "telephony"],
-  [/watch|jewel|necklace|ring|bracelet|earring|gift/, "watches_gifts"],
-  [/toy|puzzle|plush|game/, "toys"],
-  [/baby|infant|toddler/, "baby"],
-  [/stationery|notebook|journal|pen|sticker|card/, "stationery"],
-  [/bag|wallet|backpack|purse|tote/, "fashion_bags_accessories"],
-  [/shoe|sneaker|boot|sandal/, "fashion_shoes"],
-  [/shirt|tee|t-shirt|apparel|clothing|dress|hoodie|sock|pants/, "fashion_male_clothing"],
-  [/garden|plant|seed/, "garden_tools"],
-  [/speaker|headphone|earbud|audio|electronic/, "electronics"],
-  [/pet|dog|cat/, "pet_shop"],
-  [/book/, "books_general_interest"],
-  [/coffee|tea|snack|food|chocolate|spice/, "food_drink"],
-  [/car|auto/, "auto"],
+/**
+ * Shopify free-text product Type → closest Olist category the size model knows.
+ * Whole-word matching (optional plural "s"/"es"), so "Office Chair" is not "hair",
+ * "Carpet" is not "pet" and "Scarf" is not "car". Order matters: more specific
+ * phrases ("phone case", "pencil case", "bookcase") come before generic words.
+ */
+const CATEGORY_KEYWORDS: Array<[string[], string]> = [
+  [["phone case", "phone cases", "phone", "smartphone"], "telephony"],
+  [["pencil case", "pencil cases"], "stationery"],
+  [["car", "auto", "automotive"], "auto"],
+  [["bookcase", "bookshelf", "shelf", "chair", "table", "desk", "furniture", "lamp", "rug", "carpet", "mirror", "decor", "candle", "vase", "frame", "poster", "art print"], "furniture_decor"],
+  [["bed", "bedding", "bath", "towel", "sheet", "pillow", "blanket", "linen", "duvet"], "bed_bath_table"],
+  [["perfume", "fragrance", "cologne"], "perfumery"],
+  [["beauty", "skin care", "skincare", "skin", "cosmetic", "makeup", "hair", "hair care", "soap", "lotion", "serum", "shampoo"], "health_beauty"],
+  [["kitchen", "mug", "cup", "plate", "bowl", "cookware", "bottle", "tumbler"], "housewares"],
+  [["sport", "sports", "fitness", "yoga", "gym", "outdoor", "camping", "bike"], "sports_leisure"],
+  [["laptop", "keyboard", "mouse", "cable", "charger", "usb", "computer"], "computers_accessories"],
+  [["watch", "jewelry", "jewellery", "necklace", "ring", "bracelet", "earring", "gift"], "watches_gifts"],
+  [["toy", "puzzle", "plush", "board game", "game"], "toys"],
+  [["baby", "infant", "toddler"], "baby"],
+  [["stationery", "notebook", "journal", "pen", "pencil", "sticker", "greeting card", "card"], "stationery"],
+  [["bag", "wallet", "backpack", "purse", "tote", "scarf", "hat", "accessory", "accessories"], "fashion_bags_accessories"],
+  [["shoe", "sneaker", "boot", "sandal"], "fashion_shoes"],
+  [["shirt", "tee", "t-shirt", "apparel", "clothing", "dress", "hoodie", "sock", "pants", "cardigan", "sweater", "jacket"], "fashion_male_clothing"],
+  [["garden", "plant", "seed"], "garden_tools"],
+  [["speaker", "headphone", "earbud", "audio", "electronics", "electronic"], "electronics"],
+  [["pet", "dog", "cat"], "pet_shop"],
+  [["book", "books"], "books_general_interest"],
+  [["coffee", "tea", "snack", "food", "chocolate", "spice"], "food_drink"],
 ];
+
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const CATEGORY_MATCHERS: Array<[RegExp, string]> = CATEGORY_KEYWORDS.map(([words, cat]) => [
+  new RegExp(`(^|[^a-z])(${words.map(escapeRe).join("|")})(s|es)?(?![a-z])`),
+  cat,
+]);
 
 export function mapShopifyType(productType: string): string {
   const t = productType.trim().toLowerCase();
-  for (const [re, cat] of CATEGORY_KEYWORDS) if (re.test(t)) return cat;
+  for (const [re, cat] of CATEGORY_MATCHERS) if (re.test(t)) return cat;
   return "other";
 }
 
@@ -98,6 +110,13 @@ export interface ShopifyImportResult {
   skusEstimated: number;
   /** Line items skipped: SKU not in the products export or weight missing */
   skippedLineItems: number;
+  /** How each Shopify product Type was mapped (shown to the user so a wrong guess is visible) */
+  typeMapping: Array<{ type: string; category: string }>;
+  /**
+   * SKUs to measure first: the most-shipped units whose size estimate is weakest
+   * (type not recognised, or too few same-category neighbours), then by units shipped.
+   */
+  measureFirst: Array<{ sku: string; units: number; reason: "unknown-type" | "few-neighbours" | "volume" }>;
   error?: string;
 }
 
@@ -113,6 +132,8 @@ export function importShopifyExports(
     orders: [],
     skusEstimated: 0,
     skippedLineItems: 0,
+    typeMapping: [],
+    measureFirst: [],
     error,
   });
   const oRows = parseCsvRows(ordersCsv);
@@ -135,17 +156,21 @@ export function importShopifyExports(
 
   // Shopify lists extra variants as extra rows; Type is only on the product's first row
   const products = new Map<string, { grams: number; category: string }>();
+  const typeMapping = new Map<string, string>();
   let lastType = "";
   for (const r of pRows.slice(1)) {
     if (pType >= 0 && r[pType]?.trim()) lastType = r[pType];
     const sku = r[pSku]?.trim();
     const grams = parseFloat(r[pGrams]);
     if (!sku || !Number.isFinite(grams) || grams <= 0) continue;
-    products.set(sku, { grams, category: mapShopifyType(lastType) });
+    const category = mapShopifyType(lastType);
+    if (lastType.trim()) typeMapping.set(lastType.trim(), category);
+    products.set(sku, { grams, category });
   }
 
   const byOrder = new Map<string, OrderItem[]>();
   const estimated = new Set<string>();
+  const units = new Map<string, { units: number; fallback: boolean; category: string }>();
   let skipped = 0;
   for (const r of oRows.slice(1)) {
     const orderId = r[oName]?.trim();
@@ -158,8 +183,12 @@ export function importShopifyExports(
       continue;
     }
     const weightLb = p.grams / 453.59237;
-    const d = predictDims(model, p.category, weightLb, "median").dims;
+    const pred = predictDims(model, p.category, weightLb, "median");
+    const d = pred.dims;
     estimated.add(sku);
+    const u = units.get(sku) ?? { units: 0, fallback: pred.usedFallback, category: p.category };
+    u.units += qty;
+    units.set(sku, u);
     const items = byOrder.get(orderId) ?? [];
     for (let u = 0; u < qty; u++) {
       items.push({ sku, category: p.category, lIn: d.l, wIn: d.w, hIn: d.h, weightLb });
@@ -171,5 +200,26 @@ export function importShopifyExports(
   if (orders.length === 0) {
     return { ...empty("No order line could be matched to a product with a weight."), skippedLineItems: skipped };
   }
-  return { orders, skusEstimated: estimated.size, skippedLineItems: skipped };
+  const rank = (x: { fallback: boolean; category: string }) =>
+    x.category === "other" ? 0 : x.fallback ? 1 : 2;
+  const measureFirst = [...units.entries()]
+    .sort(([, a], [, b]) => rank(a) - rank(b) || b.units - a.units)
+    .slice(0, 10)
+    .map(([sku, x]) => ({
+      sku,
+      units: x.units,
+      reason:
+        x.category === "other"
+          ? ("unknown-type" as const)
+          : x.fallback
+            ? ("few-neighbours" as const)
+            : ("volume" as const),
+    }));
+  return {
+    orders,
+    skusEstimated: estimated.size,
+    skippedLineItems: skipped,
+    typeMapping: [...typeMapping.entries()].map(([type, category]) => ({ type, category })),
+    measureFirst,
+  };
 }

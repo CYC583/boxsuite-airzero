@@ -14,6 +14,7 @@ Shops that stock a few standard boxes ship mostly air and fill it with plastic a
 | Per 1,000 orders | 4 stock boxes | BoxSuite | Change |
 |---|---|---|---|
 | Void to fill (any material) | 44,584 L | 21,842 L | −51% |
+| Corrugated board | 660.4 kg | 584.8 kg | −11.5% |
 | LDPE air-pillow film (if filled with pillows) | 66.9 kg | 32.6 kg | −51% |
 | **Total packaging** | **727.3 kg** | **617.4 kg** | **−15.1%** |
 | Orders within the EU 2030 50% empty-space cap | 5.3% | 25.4% | ×4.8 |
@@ -43,10 +44,14 @@ procurement CSV · FEFCO 0201 .DXF (CUT / CREASE / multi-depth SCORE) · packing
 - **Geometry verifier** (`geometryVerifier.ts`): no overlaps, in bounds, supported — checked on every carton of all 10,000 orders (0 invalid).
 - **Box-set optimizer** (`suiteOptimizer.ts`): seeded greedy + simulated annealing; baseline and BoxSuite are compared only on orders both can pack.
 - **ML size estimator** (`dimensionPredictor.ts`, `dimModelEval.ts`): k and weight scaling chosen on a validation split; on held-out SKUs the median volume error is ×1.56 (vs. ×1.92 category median); a box set designed from estimated sizes keeps 81.9% of the waste saving (95% CI 75.0–88.8%, 7 folds).
-- **Shopify import** (`shopifyImport.ts`): joins the orders export with the products export (weights, types) and sizes every SKU with the ML model. Try it with `public/data/sample-shopify-*.csv`.
+- **Shopify import** (`shopifyImport.ts`): joins the orders export with the products export (weights, types), sizes every SKU with the ML model, and shows the type mapping plus which SKUs to measure first. Try it with `public/data/sample-shopify-*.csv`.
 - **Board & dieline** (`corrugatedPhysics.ts`, `dxfGenerator.ts`): C-flute inside/outside dims, FEFCO 0201 blank area, McKee compression check, AutoCAD R12 `.DXF`.
 
 ![Step 1: stock box vs. right-sized box in 3D](docs/screenshots/step1-3d-studio.png)
+
+![Shopify import: type mapping and which SKUs to measure first](docs/screenshots/shopify-import.png)
+
+![ML size estimator: held-out and decision-level results](docs/screenshots/ml-size-estimator.png)
 
 ## Run and verify
 
@@ -55,7 +60,7 @@ npm install
 npm run dev            # http://localhost:3000
 npm run lint           # ESLint
 npm run typecheck      # strict TypeScript
-npm test               # 29 Vitest tests, incl. headline snapshot, ML metrics, Shopify import
+npm test               # 30 Vitest tests, incl. headline snapshot, ML metrics, Shopify import
 npm run benchmark      # reprints every published number from the raw order data
 npm run train:dims     # retrains the size estimator and rewrites public/data/dim-model.json
 npm run test:e2e       # Playwright end-to-end tests

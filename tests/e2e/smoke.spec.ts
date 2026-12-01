@@ -119,6 +119,9 @@ test.describe("BoxSuite V4 Full Button, Workflow & Responsive Audit", () => {
       timeout: 15000,
     });
     await expect(page.getByText(/measured on 4 orders \(Shopify/i)).toBeVisible({ timeout: 30000 });
+    const notes = page.getByTestId("shopify-import-notes");
+    await expect(notes).toContainText("Kitchen → housewares");
+    await expect(notes).toContainText(/Measure these first/);
 
     expect(errors).toEqual([]);
   });

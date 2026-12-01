@@ -442,8 +442,8 @@ function DimModelCard({ isZh }: { isZh: boolean }) {
                 </dl>
                 <p className="mt-2.5 text-[11px] leading-relaxed text-steel">
                   {isZh
-                    ? `kNN 比類別中位數平均多保留 ${pct(d.knnMinusCategoryMedian.mean)}，而且各組結果穩定得多；但 5 組下的成對差異 95% CI（${pct(d.knnMinusCategoryMedian.lo)}–${pct(d.knnMinusCategoryMedian.hi)}）跨過 0，尚未達統計顯著。`
-                    : `kNN keeps ${pct(d.knnMinusCategoryMedian.mean)} more on average and is far more stable across folds, but with 5 folds the paired 95% CI (${pct(d.knnMinusCategoryMedian.lo)} to ${pct(d.knnMinusCategoryMedian.hi)}) still crosses zero — not yet statistically significant.`}
+                    ? `kNN 比類別中位數平均多保留 ${pct(d.knnMinusCategoryMedian.mean)}，而且各組結果穩定得多；但 ${d.folds} 組下的成對差異 95% CI（${pct(d.knnMinusCategoryMedian.lo)}–${pct(d.knnMinusCategoryMedian.hi)}）跨過 0，尚未達統計顯著。各組訓練資料大多重疊，因此區間略為樂觀。`
+                    : `kNN keeps ${pct(d.knnMinusCategoryMedian.mean)} more on average and is far more stable across folds, but with ${d.folds} folds the paired 95% CI (${pct(d.knnMinusCategoryMedian.lo)} to ${pct(d.knnMinusCategoryMedian.hi)}) still crosses zero — not yet statistically significant. The folds share most of their training data, so these intervals are somewhat optimistic.`}
                 </p>
               </div>
             )}

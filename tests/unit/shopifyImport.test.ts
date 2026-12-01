@@ -29,6 +29,18 @@ describe("Shopify CSV import (orders + products exports, sizes from the ML model
     expect(mapShopifyType("Something Odd")).toBe("other");
   });
 
+  it("matches whole words only, so near-miss substrings are not misclassified", () => {
+    expect(mapShopifyType("Office Chair")).toBe("furniture_decor"); // not "hair"
+    expect(mapShopifyType("Carpet")).toBe("furniture_decor"); // not "pet"
+    expect(mapShopifyType("Scarf")).toBe("fashion_bags_accessories"); // not "car"
+    expect(mapShopifyType("Pencil Case")).toBe("stationery"); // not a phone case
+    expect(mapShopifyType("Bookcase")).toBe("furniture_decor");
+    expect(mapShopifyType("Cardigan")).toBe("fashion_male_clothing"); // not "card"
+    expect(mapShopifyType("Phone Cases")).toBe("telephony");
+    expect(mapShopifyType("Dog Toys")).toBe("toys");
+    expect(mapShopifyType("Car Accessories")).toBe("auto");
+  });
+
   it("joins the sample exports, expands quantities and reports skipped SKUs", () => {
     const res = importShopifyExports(
       read("sample-shopify-orders.csv"),
@@ -42,6 +54,9 @@ describe("Shopify CSV import (orders + products exports, sizes from the ML model
     expect(res.orders[2].items.filter((i) => i.sku === "SOAP-LAV")).toHaveLength(3);
     expect(res.skippedLineItems).toBe(1); // OLD-SKU is not in the products export
     expect(res.skusEstimated).toBe(6);
+    expect(res.typeMapping).toContainEqual({ type: "Kitchen", category: "housewares" });
+    expect(res.measureFirst.length).toBeGreaterThan(0);
+    expect(res.measureFirst.length).toBeLessThanOrEqual(10);
     for (const o of res.orders) {
       for (const it of o.items) {
         expect(it.lIn).toBeGreaterThan(0);
