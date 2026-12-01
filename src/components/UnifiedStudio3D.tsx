@@ -721,7 +721,7 @@ function SingleCartonAssembly({
 
   return (
     <group>
-      {/* Floor Impact Shockwave Ring (visible during ISTA-3A Drop Test impact) */}
+      {/* Floor Impact Shockwave Ring (visible during the drop illustration) */}
       <mesh
         ref={shockRingRef}
         position={[offsetX, 0.04, 0]}

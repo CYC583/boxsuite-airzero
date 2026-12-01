@@ -69,7 +69,7 @@ import {
   IntegrityChecksumRecord,
 } from "@/engine/cryptoAudit";
 import {
-  ISTA_3A_DROP_PRESETS,
+  DROP_HEIGHT_PRESETS,
   simulateDropVisualization,
 } from "@/engine/dropPhysics";
 import {
@@ -595,7 +595,7 @@ export default function BoxSuiteStudioPage() {
     if (!optOutput || !impact) return;
     const passport = {
       schema: "boxsuite-empty-space-self-assessment/v3",
-      notice: "Self-assessment against the EU PPWR Art. 24 50% empty-space cap; not a compliance certificate.",
+      notice: "Empty-space ratio per order, as defined in EU PPWR Art. 24(3), on the inner box volume.",
       generatedAt: new Date().toISOString(),
       dataset: datasetLabel,
       annualizedOrderVolume: annualVolume,
@@ -755,11 +755,11 @@ export default function BoxSuiteStudioPage() {
                     >
                       {heroComparison.optimizedCarton.voidFill.ppwrCompliant
                         ? isZh
-                          ? "符合 2030 歐盟上限"
-                          : "PPWR 2030 READY"
+                          ? "空箱率 ≤50%"
+                          : "≤50% EMPTY SPACE"
                         : isZh
-                          ? "超出 2030 上限"
-                          : "OVER 2030 CAP"}
+                          ? "空箱率 >50%"
+                          : ">50% EMPTY SPACE"}
                     </span>
                   )}
                   <span className="rounded-full border border-hairline bg-stone px-2.5 py-1 text-slate tabular-nums">
@@ -850,7 +850,7 @@ export default function BoxSuiteStudioPage() {
               </div>
             </div>
 
-            {/* LIVE ISTA-3A DROP PHYSICS TELEMETRY HUD + DUAL-TRACE G-FORCE OSCILLOSCOPE */}
+            {/* Drop illustration HUD + dual-trace G-force trace */}
             {dropHudStats && (() => {
               const maxG = Math.max(
                 42,
@@ -870,15 +870,15 @@ export default function BoxSuiteStudioPage() {
               return (
                 <div className="pointer-events-none absolute right-3 bottom-20 left-3 z-10 flex justify-center sm:bottom-22 no-print">
                   <div className="pointer-events-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-hairline bg-sheet/96 px-3.5 py-2.5 shadow-lg backdrop-blur-md">
-                    {/* ISTA-3A Official Inch/cm Height Selector */}
+                    {/* Drop-height selector (common parcel drop heights, in and cm) */}
                     <div className="flex flex-wrap items-center gap-1">
                       <span
-                        title="ISTA-3A Table 1 / ASTM D4169 DC-13 standard parcel drop heights (exact inches converted to cm)"
+                        title={isZh ? "常見包裹摔落高度（英吋換算公分）" : "Common parcel drop heights (inches converted to cm)"}
                         className="mr-1 font-mono text-[10px] font-bold text-slate uppercase"
                       >
-                        ISTA-3A:
+                        {isZh ? "高度：" : "Height:"}
                       </span>
-                      {ISTA_3A_DROP_PRESETS.map((p) => (
+                      {DROP_HEIGHT_PRESETS.map((p) => (
                         <button
                           key={p.heightIn}
                           type="button"
@@ -1037,8 +1037,8 @@ export default function BoxSuiteStudioPage() {
                   data-tour="drop-test"
                   title={
                     isZh
-                      ? "掉落示意（非 ISTA 認證測試）：採 ISTA-3A 的 46/76/91/122 cm 掉落高度，v₀=√2gh"
-                      : "Drop illustration (not an ISTA test): ISTA-3A drop heights 46/76/91/122 cm, v₀=√2gh"
+                      ? "摔落示意：46/76/91/122 cm，v₀=√2gh"
+                      : "Drop illustration: 46/76/91/122 cm, v₀=√2gh"
                   }
                   onClick={() => {
                     setFlapsOpen(false);

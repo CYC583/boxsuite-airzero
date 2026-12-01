@@ -63,7 +63,7 @@ export function SensitivityMatrixCard({
                 {isZh ? "緩衝厚度情境" : "Padding Tier"}
               </th>
               <th className="px-4 py-2.5">
-                {isZh ? "2030 達標率" : "EU 2030 Ready"}
+                {isZh ? "空箱率 ≤50% 的訂單" : "Orders ≤50% empty"}
               </th>
               <th className="px-4 py-2.5">
                 {isZh ? "年度減廢 (kg)" : "Waste Cut (kg/yr)"}

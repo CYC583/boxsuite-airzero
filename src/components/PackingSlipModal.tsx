@@ -111,8 +111,8 @@ export function PackingSlipModal({
               >
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 {carton.voidFill.ppwrCompliant
-                  ? "PPWR 2030 READY (≤50%)"
-                  : "OVER PPWR 2030 CAP (>50%)"}
+                  ? "≤50% EMPTY SPACE"
+                  : ">50% EMPTY SPACE"}
               </span>
               <div className="mt-1 font-mono text-xs text-slate">
                 {isZh ? "空箱率" : "Empty Space"}:{" "}

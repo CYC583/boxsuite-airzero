@@ -41,10 +41,10 @@ export interface DropSimulationFrame {
   items: ItemDropKeyframe[];
 }
 
-export const ISTA_3A_DROP_PRESETS = [
+export const DROP_HEIGHT_PRESETS = [
   { heightCm: 46, heightIn: 18, labelEn: '18" (46cm) · Heavy >40lb', labelZh: '18" (46cm) · 重件平摔' },
   { heightCm: 76, heightIn: 30, labelEn: '30" (76cm) · Med 20-40lb', labelZh: '30" (76cm) · 中件標準' },
-  { heightCm: 91, heightIn: 36, labelEn: '36" (91cm) · Std <20lb', labelZh: '36" (91cm) · ISTA-3A 標準' },
+  { heightCm: 91, heightIn: 36, labelEn: '36" (91cm) · Std <20lb', labelZh: '36" (91cm) · 輕件標準' },
   { heightCm: 122, heightIn: 48, labelEn: '48" (122cm) · Chute Peak', labelZh: '48" (122cm) · 分揀滑槽極限' },
 ] as const;
 
@@ -126,8 +126,8 @@ export function computeCenterOfGravity(
 }
 
 /**
- * Deterministic drop visualization at ISTA-3A heights (default 36 in / 91.4 cm).
- * Illustrative rigid-body kinematics only — no cushioning model, not a certified ISTA test.
+ * Deterministic drop visualization at common parcel drop heights (default 36 in / 91.4 cm).
+ * Illustrative rigid-body kinematics only — no cushioning model, no breakage prediction.
  *
  * Models carton free-fall, corner/flat floor impact rebound, and internal rigid-body
  * item travel inside the carton cavity. Larger empty-space cavities allow higher
@@ -137,7 +137,7 @@ export function simulateDropVisualization(
   carton: PackedCarton,
   options?: { dropHeightIn?: number; airPillowsActive?: boolean }
 ): DropTestResult {
-  const dropHeightIn = options?.dropHeightIn ?? 36; // ISTA-3A standard 3ft (91.4 cm)
+  const dropHeightIn = options?.dropHeightIn ?? 36; // 3 ft (91.4 cm)
   const dropHeightCm = Math.round(dropHeightIn * 2.54);
   const dropHeightM = dropHeightIn * 0.0254;
   const gMs2 = 9.80665;
@@ -202,7 +202,7 @@ export function simulateDropVisualization(
 
   let cartonY = 10.0 + (dropHeightIn / 36) * 5.0; // Visual drop elevation scaled to drop height
   let cartonVy = 0;
-  let cartonTiltX = 0.14; // Slight corner-drop entry angle (ISTA-3A corner/edge impact)
+  let cartonTiltX = 0.14; // Slight corner-drop entry angle
   let cartonTiltZ = -0.11;
   let cartonVtiltX = 0;
   let cartonVtiltZ = 0;
@@ -500,7 +500,7 @@ export function simulateDropVisualization(
     });
   }
 
-  // Empirical breakage risk curve (ISTA-3A typical consumer goods fragility threshold ~20G warn / 28G+ crush)
+  // Illustrative G-level bands (~20 G warn / 28 G+ high); not a breakage model
   const breakageRiskPct = Math.min(
     96,
     Math.max(2, Math.round((peakGForce - 8) * 2.1 + maxInternalTravelIn * 4.0))

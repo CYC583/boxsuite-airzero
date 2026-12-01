@@ -21,7 +21,7 @@ Shops that stock a few standard boxes ship mostly air and fill it with plastic a
 
 The 4-box set is an assumption; the saving depends on the shop's current boxes: 6 vs. 6 stock sizes −9.6%; vs. 10 common stock sizes −8.0% (10 tailored sizes: −13.1%). LDPE is derived from the void volume (1.5 g/L, if fully filled with air pillows).
 
-- Right-sized boxes alone give −13.1%; multi-depth (pre-scored, cut-down) boxes halve the remaining plastic and double cap compliance.
+- Right-sized boxes alone give −13.1%; multi-depth (pre-scored, cut-down) boxes halve the remaining plastic and double the share within the cap.
 - Out of sample (design on half the orders, score on the other half): −15.2%. Same features on both sides: −13.5%. A 6-size stock baseline: −9.6%.
 - Plain standard stock sizes only (no custom insets, no multi-depth): −13.0%, within cap 11.5%.
 - 74.6% of orders are still over the cap; 12 sizes reach 36.1%, plus shipping sturdy single items in their own packaging 63.9% (upper bound).
@@ -37,7 +37,7 @@ orders (Olist JSON · CSV · Shopify orders + products export)
 box-set optimizer (greedy + simulated annealing, K = 3…12)   ← runs in a Web Worker
    │  packs every order with the 3D packer, both box sets, same orders
    ▼
-geometry verifier (every carton) → per-1,000-order waste, cap compliance, cost
+geometry verifier (every carton) → per-1,000-order waste, share within the 50% cap, cost
    ▼
 procurement CSV · FEFCO 0201 .DXF (CUT / CREASE / multi-depth SCORE) · packing guide
 ```

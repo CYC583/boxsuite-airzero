@@ -207,7 +207,7 @@ export function BenchmarkDashboard({
                 unit: "kg",
               },
               {
-                label: isZh ? "符合 PPWR 2030 空箱上限" : "Ready for PPWR 2030 cap",
+                label: isZh ? "空箱率 ≤50% 的訂單" : "Orders ≤50% empty space",
                 before: perThousand.baselinePpwrRate * 100,
                 after: perThousand.optimizedPpwrRate * 100,
                 unit: "%",

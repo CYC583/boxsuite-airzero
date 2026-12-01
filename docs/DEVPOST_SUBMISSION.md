@@ -12,7 +12,7 @@
 
 ## Theme Track paragraph: the waste problem and how we measure it
 
-Shops that stock a few standard boxes ship mostly air and fill it with plastic air pillows: replaying 10,000 real orders from the public Olist dataset through a 4-box stock set, the average box is **76% empty** and only **5%** of orders meet the EU Packaging Regulation's 50% empty-space cap (Reg. (EU) 2025/40, Art. 24 — all void fill counts as empty space; applies from 1 January 2030). BoxSuite cuts **corrugated board and LDPE void fill at the source** by choosing box sizes from a shop's own orders. We measure **kg of cardboard and plastic per 1,000 orders** and the **share of orders within the 50% cap**, comparing the shop's current boxes with BoxSuite's on the *same* orders. We use the EU cap as the strictest quantitative yardstick available — not as a compliance claim for these Brazilian orders. In a deployment we would run a 30-day before/after pilot tracking board purchased (kg), void-fill rolls used, and the share of measured parcels within the cap, per 1,000 shipped orders.
+Shops that stock a few standard boxes ship mostly air and fill it with plastic air pillows: replaying 10,000 real orders from the public Olist dataset through a 4-box stock set, the average box is **76% empty** and only **5%** of orders are within the EU Packaging Regulation's 50% empty-space cap (Reg. (EU) 2025/40, Art. 24 — all void fill counts as empty space; applies from 1 January 2030, or 36 months after the Commission's calculation-method act if later). BoxSuite cuts **corrugated board and LDPE void fill at the source** by choosing box sizes from a shop's own orders. We measure **kg of cardboard and plastic per 1,000 orders** and the **share of orders within the 50% cap**, comparing the shop's current boxes with BoxSuite's on the *same* orders. We compute each order's empty-space ratio with Art. 24(3)'s definition (box volume minus the items' own packaging volume, over box volume, on the inner volume), because it is the strictest quantitative waste yardstick in law; the Commission's official calculation method is due by 12 February 2028 and may differ in detail. In a deployment we would run a 30-day before/after pilot tracking board purchased (kg), void-fill rolls used, and the share of measured parcels within the cap, per 1,000 shipped orders.
 
 ## Measured results
 
@@ -30,7 +30,7 @@ Reproduce every number with `npm run benchmark`; the headline, like-for-like and
 
 **How much is the extra two sizes?** The 4-box set is our assumption of a typical small shop, not a measured one, and the saving depends on it: 6 vs. 6 stock sizes −9.6% (cap 10.3% → 25.4%); 4 vs. 4 −5.0%; vs. 10 common stock sizes, BoxSuite's 6 save −8.0% and 10 tailored sizes −13.1% (cap 12.6% → 33.1%).
 
-**Where it comes from:** choosing sizes does most of the board saving (−13.1% alone); multi-depth boxes (pre-scored, cut down to the item height at the packing bench) halve the remaining plastic and double cap compliance; paper mailers for soft goods save a little more board. Multi-depth cut-downs happen on **569 of every 1,000 orders** — at an assumed 20 s each, ≈3.2 labour hours per 1,000 orders, not in any cost figure.
+**Where it comes from:** choosing sizes does most of the board saving (−13.1% alone); multi-depth boxes (pre-scored, cut down to the item height at the packing bench) halve the remaining plastic and double the share within the cap; paper mailers for soft goods save a little more board. Multi-depth cut-downs happen on **569 of every 1,000 orders** — at an assumed 20 s each, ≈3.2 labour hours per 1,000 orders, not in any cost figure.
 
 **Robustness at a glance** (full list in [`docs/RESULTS_DETAIL.md`](RESULTS_DETAIL.md)): out of sample (designed on half the orders, scored on the other half) −15.2%; plain off-the-shelf sizes only −13.0%; 1 cm padding −11.2%; void filled only 60% −13.7%.
 
@@ -62,9 +62,9 @@ Enterprise cartonization and right-sizing (e.g. Paccurate's packing API, Packsiz
 
 ## What it does
 
-1. **See the waste (3D).** A real order in a stock box vs. a right-sized one, with the plastic void fill, live geometry checks, and an illustrative drop view of how items move in the void.
+1. **See the waste (3D).** A real order in a stock box vs. a right-sized one, with the plastic void fill, live geometry checks, and a drop view of how items move in the void.
 2. **Import orders.** Olist sample data, any CSV with dimensions, or a **Shopify orders export + products export** — sizes estimated by the ML model, with the type mapping and a "measure these first" list shown.
-3. **Find the box set.** Simulated annealing picks K sizes; the dashboard shows kg of board and plastic per 1,000 orders, cap compliance, a K = 3…12 trade-off curve, a padding stress test and a procurement CSV (quantities per 1,000 orders).
+3. **Find the box set.** Simulated annealing picks K sizes; the dashboard shows kg of board and plastic per 1,000 orders, the share of orders within the cap, a K = 3…12 trade-off curve, a padding stress test and a procurement CSV (quantities per 1,000 orders).
 4. **Order the boxes.** 1:1 FEFCO 0201 `.DXF` dielines with CUT, CREASE and multi-depth SCORE layers.
 5. **Check the work.** "How We Calculate" lists formulas, the dataset cleaning log, the ML hold-out results, limitations and sources.
 
@@ -76,7 +76,7 @@ Enterprise cartonization and right-sizing (e.g. Paccurate's packing API, Packsiz
 
 ## What's next
 
-- Run the 30-day merchant pilot above, including packing time for multi-depth boxes and physical drop tests (the in-app drop view is illustrative, not a certified ISTA test).
+- Run the 30-day merchant pilot above, including packing time for multi-depth boxes and physical drop tests of the new sizes.
 - Quote real minimum order quantities and unit prices for the custom DIM-safe sizes.
 - More ML features (product name, description and photo count from Olist) and more folds to settle the comparison with the category-median baseline.
 

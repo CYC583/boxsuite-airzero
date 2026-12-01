@@ -81,12 +81,12 @@ export function MethodologyView({
     },
     {
       name: isZh
-        ? "摔落運動學示意（取 ISTA-3A 的 46/76/91/122 cm 高度）"
-        : "Drop Kinematics Visualization (ISTA-3A heights 46/76/91/122 cm)",
+        ? "摔落運動學示意（46/76/91/122 cm）"
+        : "Drop Kinematics Visualization (46/76/91/122 cm)",
       expr: "v₀ = √(2gh) [3.00–4.89 m/s]  |  E_k = ½mv₀² (J)  |  J = mv₀ (N·s)  |  6-pass Gauss-Seidel MTV => 0 overlap",
       note: isZh
-        ? "採用 ISTA-3A 的摔落高度，逐幀（dt=0.02s）計算撞擊速度、動能、壁面反彈、商品間 3D AABB 碰撞與質心偏移，用來看「箱內留空多少、商品會怎麼晃」。這不是經認證的 ISTA-3A 測試：沒有緩衝材料模型，實際破損率要在試點中用實體摔箱驗證。"
-        : "Uses ISTA-3A drop heights and integrates impact velocity, kinetic energy, sub-stepped wall restitution, pairwise AABB separation and the moving center of gravity frame by frame (dt = 0.02 s) to show how items move in the void. It is not a certified ISTA-3A test — there is no cushioning model; real breakage must be verified with physical drops in a pilot.",
+        ? "逐幀（dt=0.02s）計算撞擊速度、動能、壁面反彈、商品間 3D AABB 碰撞與質心偏移，用來看「箱內留空多少、商品會怎麼晃」。沒有緩衝材料模型，不預測破損；實際破損要在試點中用實體摔箱量測。"
+        : "Integrates impact velocity, kinetic energy, sub-stepped wall restitution, pairwise AABB separation and the moving center of gravity frame by frame (dt = 0.02 s) to show how items move in the void. There is no cushioning model and it does not predict breakage; that is measured with physical drops in a pilot.",
     },
     {
       name: isZh

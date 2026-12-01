@@ -43,9 +43,9 @@ const TOUR_STEPS: TourStepDef[] = [
     titleEn: "Visualize 46–122 cm drops",
     titleZh: "示意 46–122 cm 摔落",
     bodyEn:
-      "Click here to visualize a parcel dropped from ISTA-3A heights: items collide without overlapping, and you see impact velocity v₀, kinetic energy (J) and the moving center of gravity. Illustrative only — not a certified drop test.",
+      "Click here to visualize a parcel dropped from 46–122 cm: items collide without overlapping, and you see impact velocity v₀, kinetic energy (J) and the moving center of gravity in the empty space.",
     bodyZh:
-      "點這裡可示意包裹從 ISTA-3A 高度（46/76/91/122 cm）摔落時，箱內商品如何碰撞，並顯示撞擊速度 v₀、動能（焦耳）與質心移動。僅為示意，不是經認證的摔落測試。",
+      "點這裡可示意包裹從 46–122 cm 摔落時，箱內商品如何在空隙中碰撞，並顯示撞擊速度 v₀、動能（焦耳）與質心移動。",
   },
   {
     selector: '[data-tour="vision-scan"]',

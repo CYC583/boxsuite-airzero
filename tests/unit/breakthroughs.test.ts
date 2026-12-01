@@ -38,7 +38,7 @@ import {
   verifyIntegrityChecksum,
 } from "../../src/engine/cryptoAudit";
 
-describe("Drop visualization (ISTA-3A heights, illustrative) & center of gravity", () => {
+describe("Drop visualization (46–122 cm, illustrative) & center of gravity", () => {
   it("shows more internal travel and higher simulated peak G in the high-air carton than in the right-sized one", () => {
     const baseline = packOrderWithSuite(
       HERO_SHOWCASE_ORDER,
