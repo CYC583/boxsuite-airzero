@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { beforeEach, describe, it, expect } from "vitest";
 import fs from "fs";
 import path from "path";
 import {
@@ -19,6 +19,10 @@ import {
   summarizeFolds,
 } from "@/engine/dimModelEval";
 import { getCandidateCatalog } from "@/engine/boxCatalog";
+
+// These tests are CPU-bound for long stretches. Yield one I/O turn before each test so the
+// Vitest worker can answer its RPC heartbeat (otherwise "Timeout calling onTaskUpdate").
+beforeEach(() => new Promise<void>((resolve) => setImmediate(resolve)));
 
 const load = (f: string): CompactOrder[] =>
   JSON.parse(fs.readFileSync(path.resolve(process.cwd(), "public/data", f), "utf8"));

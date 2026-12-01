@@ -1,8 +1,12 @@
-import { describe, it, expect } from "vitest";
+import { beforeEach, describe, it, expect } from "vitest";
 import fs from "fs";
 import path from "path";
 import { APP_DEFAULT_OPTIONS, computeHeadline } from "@/engine/benchmarkHeadline";
 import { Order } from "@/engine/types";
+
+// These tests are CPU-bound for long stretches. Yield one I/O turn before each test so the
+// Vitest worker can answer its RPC heartbeat (otherwise "Timeout calling onTaskUpdate").
+beforeEach(() => new Promise<void>((resolve) => setImmediate(resolve)));
 
 type Compact = { id: string; items: Array<[string, string, number, number, number, number]> };
 
