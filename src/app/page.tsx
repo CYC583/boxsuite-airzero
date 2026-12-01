@@ -1183,8 +1183,8 @@ export default function BoxSuiteStudioPage() {
                       </div>
                       <p className="text-[11px] leading-relaxed text-steel">
                         {isZh
-                          ? "Shopify 店家：同時選取「訂單匯出」與「商品匯出」CSV，尺寸由 ML 依類型＋重量預估。範例："
-                          : "Shopify shops: select your orders export and products export together; sizes are estimated by ML from type + weight. Samples: "}
+                          ? "Shopify 店家：同時選取「訂單匯出」與「商品匯出」CSV，尺寸由 ML 依類型、重量與標題／描述長度、照片數預估。範例："
+                          : "Shopify shops: select your orders export and products export together; sizes are estimated by ML from type, weight and title/description length and photo count. Samples: "}
                         <a
                           href="/data/sample-shopify-store-orders.csv"
                           download

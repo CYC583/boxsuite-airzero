@@ -155,6 +155,8 @@ const stock10 = s10dims.map(([l, w, hh, maxWeightLb]) => ({
 }));
 line("K = 6 vs 10 stock", computeHeadline(mixed, APP_DEFAULT_OPTIONS, 6, 50000, "status-quo", stock10));
 line("K = 10 vs 10 stock", computeHeadline(mixed, APP_DEFAULT_OPTIONS, 10, 50000, "status-quo", stock10));
+line("K = 6 vs 10 stock, same features (like-for-like)", computeHeadline(mixed, APP_DEFAULT_OPTIONS, 6, 50000, "same-features", stock10));
+line("K = 6 vs 6 stock, same features (like-for-like)", computeHeadline(mixed, APP_DEFAULT_OPTIONS, 6, 50000, "same-features", stock6));
 
 // Cushioning sensitivity: thicker padding for fragile goods
 console.log("\n## Padding sensitivity (10,000 mixed orders, K = 6)");

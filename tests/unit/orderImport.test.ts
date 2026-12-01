@@ -50,7 +50,7 @@ describe("Order import (file detection, Shopify join, summary for the UI)", () =
     if (!res.ok) return;
     expect(res.shopifyNotes).toBeNull();
     expect(res.summary).toBe(
-      "shop.csv (1) · 1 row skipped (missing size, or a side >48 in: 1) · 1 row had no weight; 1 lb assumed"
+      "shop.csv (1) · 1 row skipped (a side >48 in) · 1 row had no weight; 1 lb assumed"
     );
   });
 

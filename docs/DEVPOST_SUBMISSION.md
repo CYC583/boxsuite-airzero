@@ -4,7 +4,7 @@
 **Live demo:** https://boxsuite-airzero.vercel.app · **Code:** https://github.com/CYC583/boxsuite-airzero
 **Tagline:** Pick the right box sizes from your real orders — and stop filling boxes with plastic.
 
-**TL;DR** — On 10,000 real orders, BoxSuite's box sizes cut **total packaging by 8–15%** (depending on the shop's current boxes), **the void that gets filled by 51%**, and lift **orders within the EU 2030 50% empty-space cap from 5% to 25%**. Most orders are still over the cap; we show why.
+**TL;DR** — On 10,000 real orders, BoxSuite's box sizes cut **total packaging by about 7–15%** (depending on the shop's current boxes; like-for-like), cut **the empty space that needs filling by 51%**, and lift **orders within the EU 2030 50% empty-space cap from 5% to 25%**. Most orders are still over the cap; we show why.
 
 **Who it's for:** small online shops (e.g. Shopify) that pack e-commerce parcels for EU customers. Art. 24(1) puts the 50% cap on the economic operator that *fills* the e-commerce packaging — the shop, or its fulfilment partner. Olist's Brazilian orders are a public stand-in for their order mix. Shipping costs use a US model (UPS Ground), so the dollar figures apply to US shipping only — an EU shop should read the waste figures, which do not depend on the carrier.
 
@@ -28,7 +28,7 @@ Reproduce every number with `npm run benchmark`; the headline, like-for-like and
 | **Total packaging (board + film)** | **727.3 kg** | **617.4 kg** | **−15.1%** |
 | Orders within the 2030 50% cap | 5.3% | 25.4% | ×4.8 |
 
-**How much is the extra two sizes?** The 4-box set is our assumption of a typical small shop, not a measured one, and the saving depends on it: 6 vs. 6 stock sizes −9.6% (cap 10.3% → 25.4%); 4 vs. 4 −5.0%; vs. 10 common stock sizes, BoxSuite's 6 save −8.0% and 10 tailored sizes −13.1% (cap 12.6% → 33.1%).
+**How much is the extra two sizes?** The 4-box set is our assumption of a typical small shop, not a measured one, and the saving depends on it. Like-for-like (the stock sets get the same mailers, multi-depth and diagonal packing): vs. 4 stock sizes −13.5%, vs. 6 −8.2%, vs. 10 common stock sizes −6.6%; with the same number of sizes (4 vs. 4) only −3.1%. Without giving the stock sets those features: vs. 6 −9.6%, vs. 10 −8.0%.
 
 **Where it comes from:** choosing sizes does most of the board saving (−13.1% alone); multi-depth boxes (pre-scored, cut down to the item height at the packing bench) halve the remaining plastic and double the share within the cap; paper mailers for soft goods save a little more board. Multi-depth cut-downs happen on **569 of every 1,000 orders** — at an assumed 20 s each, ≈3.2 labour hours per 1,000 orders, not in any cost figure.
 
@@ -38,22 +38,22 @@ Reproduce every number with `npm run benchmark`; the headline, like-for-like and
 - **74.6% of orders are still over the 2030 cap.** 90% of orders are a single item, where a fixed box set has a ceiling; the main remaining lever is shipping sturdy items in their own packaging. 12 sizes → 36.1%; 12 sizes + shipping sturdy single items in their own packaging (an Art. 24 exemption) → 63.9% (upper bound: assumes every non-fragile single item qualifies). Thicker cushioning keeps the material savings but sharply lowers cap compliance — fragile goods need a different fix.
 - Per 50,000 orders/yr: ≈5.5 t packaging avoided and **≈13.6 t CO₂e from materials** (US EPA WARM v16, Exhibit 1-1: avoiding a box saves the gap between its end of life and source reduction, −5.58 t/short ton — 2.44 if it would have been recycled (−3.14), 5.76 if landfilled (+0.18); LDPE film 1.82). We assume every avoided box would have been recycled; weighting by the US corrugated-box recycling rate (96.5% in 2018, US EPA) gives ≈14.1 t. These are US end-of-life factors; EU figures would differ and we have not computed them. Freight CO₂e is left out: parcel networks do not shrink truck trips one-for-one, so our ≈13.9 t trailer estimate is only an upper bound.
 - **Scale (hypothetical):** the saving is ≈0.11 kg of packaging per order. If 1,000 shops of this size switched (an assumption, not a forecast), that is ≈5,500 t of packaging a year.
-- **Money** is the adoption incentive, not the goal: in our Zone-5 ground rate approximation (calibrated to the UPS 2027 $12.70 minimum, × 0.75), the median order costs $28.04 → $23.24, and the median *per-order* saving is $6.74 (IQR $3.19–$15.94 — a median of differences, so not $28.04 − $23.24); 3.5% of orders cost more. Part of the gap is large boxes: 9.6% of orders hit the Additional Handling Surcharge in the stock set vs. 4.1%. Averages are pulled up by those parcels, so we quote medians.
+- **Money** is the adoption incentive, not the goal: in our Zone-5 ground rate approximation (calibrated to the UPS 2027 $12.70 minimum, × 0.75), the median order costs $28.04 → $23.24, and the median *per-order* saving is $6.74 (IQR $3.19–$15.94 — a median of differences, so not $28.04 − $23.24); 3.5% of orders cost more. Part of the gap is large boxes: 9.6% of orders hit the Additional Handling Surcharge in the stock set vs. 4.1%. We lead with the per-order median; the app also shows the yearly sum, which those large parcels pull up.
 - **All of this is simulation on real order data**, not yet a live merchant pilot.
 
 ## Machine learning: "Never measured your products?"
 
 Shopify's order and product exports have weights, product types and listing text but **no dimensions**, which blocks any box-sizing tool. BoxSuite ships a category-conditioned **k-nearest-neighbour regressor** trained on 8,525 real Olist products. Its distance uses log weight plus three currency-free listing features that a Shopify products export also has — **name length, description length and photo count** — and it sizes every SKU of an imported Shopify catalog.
 
-**Headline:** a box set designed from *estimated* sizes, scored on the *true* sizes of orders the model never saw, keeps **100.6% of the waste saving** (95% CI 97.7–103.5%, 25 folds), vs. 48.7% for a category-median baseline — a **significant +51.9 pp** (CI +45.2 to +58.6). On the harder multi-item-only orders it keeps 88.9% (up from 81.9% with weight alone).
+**Headline:** a box set designed from *estimated* sizes, scored on the *true* sizes of orders whose products the model never saw, keeps **103.4% of the waste saving** (95% CI 100.6–106.3%, 25 folds) — i.e. no measurable loss — vs. 52.7% for a category-median baseline: a **significant +50.7 pp** (CI +43.6 to +57.8). Test and validation are split by *product group* (category + weight + dims), so a variant listing never has an identical twin in training.
 
-| Held-out test SKUs (1,730) | Volume error | Same box | Box too small |
+| Held-out test SKUs (1,717) | Volume error | Same box | Box too small |
 |---|---|---|---|
-| Category median | ×1.92 | 9.2% | 58.8% |
-| k-NN, weight only | ×1.56 | 17.5% | 53.6% |
-| **k-NN + listing features** | **×1.50** | **22.4%** | **44.0%** |
+| Category median | ×1.98 | 8.2% | 58.8% |
+| k-NN, weight only | ×1.64 | 14.1% | 54.6% |
+| **k-NN + listing features** | **×1.54** | **21.4%** | **48.2%** |
 
-- **Honest limits:** listing features make single-item box choice clearly better, but the *box set* designed from them is no better than weight-only k-NN (−1.0 pp, CI −4.6 to +2.6); on multi-item orders only, the gain over the category median (+20.7 pp) just touches zero (CI −0.2 to +41.6). 44% of single-item estimates still pick too small a box, so estimates only *plan* the box set. Olist names and descriptions are Portuguese and its sizes are package dimensions with a size floor — both domain shifts for an English-language shop.
+- **Honest limits:** listing features (lengths and counts, not text or image understanding) make single-item box choice better, but the *box set* designed from them is not measurably better than weight-only k-NN (+2.9 pp, CI −1.6 to +7.3). On multi-item orders only it keeps 82.4% (CI 71.5–93.3%), and the gain over the category median (+8.7 pp, CI −6.7 to +24.2) is not significant. 48% of single-item estimates still pick too small a box, so estimates only *plan* the box set. Olist names and descriptions are Portuguese and its sizes are package dimensions with a size floor — domain shifts for an English-language shop.
 - **In the product:** the Shopify import shows how each product type was mapped and lists the SKUs to measure first.
 - Protocol, conformal calibration and per-fold results: [`docs/RESULTS_DETAIL.md`](RESULTS_DETAIL.md). `npm run train:dims` retrains deterministically; a test asserts the published metrics.
 
@@ -80,13 +80,13 @@ Enterprise cartonization and right-sizing (e.g. Paccurate's packing API, Packsiz
 
 - **Engine (`src/engine/`, pure TypeScript, in a Web Worker):** extreme-point 3D packer; geometry verifier run on every carton of all 10,000 orders, plus item-conservation and size checks per order (0 invalid); FEFCO 0201 board area and McKee compression check; seeded greedy + simulated-annealing box-set search; carrier dimensional-weight rules (UPS/FedEx round every side up; USPS applies DIM above 1,728 in³); matched-order comparison so neither side benefits from dropping hard orders.
 - **Frontend:** Next.js 15, React 19, Tailwind CSS v4, Three.js (react-three-fiber), Recharts; English / 繁體中文.
-- **Quality:** strict TypeScript, ESLint, 49 Vitest tests, 2 Playwright end-to-end tests (incl. the Shopify import), GitHub Actions CI. No backend; no data leaves the browser.
+- **Quality:** strict TypeScript, ESLint, 50 Vitest tests, 2 Playwright end-to-end tests (incl. the Shopify import), GitHub Actions CI. No backend; no data leaves the browser.
 
 ## What's next
 
 - Run the 30-day merchant pilot above, including packing time for multi-depth boxes and physical drop tests of the new sizes.
 - Quote real minimum order quantities and unit prices for the custom DIM-safe sizes.
-- More ML features (product name, description and photo count from Olist) and more folds to settle the comparison with the category-median baseline.
+- Validate the size estimator on a real English-language Shopify catalog with measured dimensions, and gather more multi-item orders to settle the multi-item comparison.
 
 ## Sources
 

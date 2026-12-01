@@ -190,7 +190,9 @@ export function BenchmarkDashboard({
             <Recycle className="h-3.5 w-3.5" />
             {isZh
               ? `每出貨 1,000 單 · 實測 ${perThousand.measuredOrders.toLocaleString()} 筆訂單（${datasetLabel}）`
-              : `Per 1,000 orders shipped · measured on ${perThousand.measuredOrders.toLocaleString()} orders (${datasetLabel})`}
+              : datasetLabel.startsWith("Shopify")
+                ? `Per 1,000 orders shipped · ML-estimated sizes on ${perThousand.measuredOrders.toLocaleString()} orders (${datasetLabel})`
+                : `Per 1,000 orders shipped · measured on ${perThousand.measuredOrders.toLocaleString()} orders (${datasetLabel})`}
           </div>
           <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-3">
             {[

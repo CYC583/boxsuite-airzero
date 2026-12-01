@@ -33,10 +33,10 @@ Shops that stock a few standard boxes ship mostly air and fill it with plastic a
 | Void to fill (any material) | 44,584 L | 21,842 L | −51% |
 | Corrugated board | 660.4 kg | 584.8 kg | −11.5% |
 | LDPE air-pillow film (derived: 1.5 g/L of void, if filled with pillows) | 66.9 kg | 32.6 kg | −51% |
-| **Total packaging** | **727.3 kg** | **617.4 kg** | **−15.1%** (−8.0% vs. 10 stock sizes) |
+| **Total packaging** | **727.3 kg** | **617.4 kg** | **−15.1%** (like-for-like vs. 10 stock sizes: −6.6%) |
 | Orders with ≤50% empty space (EU PPWR Art. 24 cap, from 2030) | 5.3% | 25.4% | ×4.8 |
 
-- **The saving depends on the shop's current boxes.** The 4-box set is our assumption: vs. 6 stock sizes −9.6%; vs. 10 common stock sizes −8.0% (10 tailored sizes: −13.1%).
+- **The saving depends on the shop's current boxes.** The 4-box set is our assumption. Like-for-like (stock sets get the same packing features): vs. 6 stock sizes −8.2%, vs. 10 −6.6%; same number of sizes (4 vs. 4) −3.1%.
 - **Robust:** out of sample (designed on half the orders, scored on the other half) −15.2%; plain off-the-shelf sizes only −13.0%; 1 cm padding −11.2%.
 - **Honest about what's left:** 74.6% of orders are still over the cap — 90% are single items, where a fixed box set has a ceiling.
 - **CO₂e (materials, US EPA WARM v16):** ≈13.6 t per 50,000 orders a year if every avoided box would have been recycled (≈14.1 t at the US 96.5% box recycling rate).
@@ -84,7 +84,7 @@ flowchart LR
 |---|---|---|---|
 | 3D packer + verifier | [`packer3d.ts`](src/engine/packer3d.ts), [`geometryVerifier.ts`](src/engine/geometryVerifier.ts) | Extreme-point placement, 6 orthogonal rotations, diagonal fit for long items, multi-depth cut-down, 2-box splits, paper mailers | 0 overlaps, in bounds, ≥60% base support, every ordered unit placed once at its own size — **0 invalid on all 10,000 orders** (`npm run benchmark`) |
 | Box-set optimizer | [`suiteOptimizer.ts`](src/engine/suiteOptimizer.ts), [`solverArena.ts`](src/engine/solverArena.ts) | Seeded (Mulberry32) greedy + simulated annealing over K = 3…12 sizes; compares both box sets only on orders both can pack; side-by-side with greedy and K-medoids | Deterministic; out-of-sample −15.2% vs. in-sample −15.9% |
-| ML size estimator | [`dimensionPredictor.ts`](src/engine/dimensionPredictor.ts), [`dimModelEval.ts`](src/engine/dimModelEval.ts) | Category-conditioned k-NN on log weight + listing features (name / description length, photo count) for SKUs without dimensions (e.g. Shopify) | Held-out volume error ×1.50 (weight only ×1.56, category median ×1.92); box set from estimates keeps 100.6% of the waste saving (CI 97.7–103.5%, 25 folds), significantly above the category median |
+| ML size estimator | [`dimensionPredictor.ts`](src/engine/dimensionPredictor.ts), [`dimModelEval.ts`](src/engine/dimModelEval.ts) | Category-conditioned k-NN on log weight + listing features (name / description length, photo count) for SKUs without dimensions (e.g. Shopify) | Group-split held-out volume error ×1.54 (weight only ×1.64, category median ×1.98); box set from estimates keeps 103.4% of the waste saving (CI 100.6–106.3%, 25 folds), significantly above the category median |
 | Dieline generator | [`dxfGenerator.ts`](src/engine/dxfGenerator.ts), [`corrugatedPhysics.ts`](src/engine/corrugatedPhysics.ts) | 1:1 FEFCO 0201 AutoCAD R12 `.DXF` with CUT, CREASE and multi-depth SCORE layers; C-flute dims and McKee compression check | Layer table and score lines unit-tested |
 | Drop illustration | [`dropPhysics.ts`](src/engine/dropPhysics.ts) | Rigid-body drop from 46/76/91/122 cm: v₀ = √(2gh), kinetic energy, pairwise AABB separation, moving center of gravity | 0 item overlaps across all 90 frames (unit test); illustrative — no cushioning or breakage model |
 | A4 scanner (experimental) | [`homography.ts`](src/engine/homography.ts) | 3×3 homography from the 4 corners of an A4 sheet (8×8 Gaussian elimination) to estimate an item's footprint; height entered by hand | <0.01 mm corner error on a noise-free synthetic perspective test; real photos are less accurate |
@@ -105,7 +105,7 @@ npm install
 npm run dev            # http://localhost:3000
 npm run lint           # ESLint
 npm run typecheck      # strict TypeScript
-npm test               # 49 Vitest tests (headline snapshot, verifier, ML metrics, CSV + Shopify import)
+npm test               # 50 Vitest tests (headline snapshot, verifier, ML metrics, CSV + Shopify import)
 npm run build          # production build (static)
 npm run test:e2e       # Playwright end-to-end tests
 npm run benchmark      # reprints every published number from the raw order data

@@ -12,6 +12,7 @@ import {
   SkuFeatures,
   fitDimModel,
   predictDims,
+  productGroupKey,
   rowDim,
   rowsFromCompactOrders,
 } from "./dimensionPredictor";
@@ -138,7 +139,11 @@ export function evaluateFold(
   featuresBySku?: Record<string, SkuFeatures>
 ): FoldResult {
   const evalSkus = new Set(evalRaw.flatMap((o) => o.items.map((i) => i[0])));
-  const trainL = rowsFromCompactOrders(allOrders).filter((r) => !evalSkus.has(r.sku));
+  // Remove the fold's SKUs and any identical "twin" products (same group) from training
+  const evalGroups = new Set(rowsFromCompactOrders(evalRaw).map((r) => productGroupKey(r.row)));
+  const trainL = rowsFromCompactOrders(allOrders).filter(
+    (r) => !evalSkus.has(r.sku) && !evalGroups.has(productGroupKey(r.row))
+  );
   const trainRows = trainL.map((r) => r.row);
   const trainF = trainL.map((r) => featuresBySku?.[r.sku] ?? null);
   const model = fitDimModel(

@@ -119,19 +119,19 @@ export function MethodologyView({
     },
     {
       date: "2026-12-21",
-      badge: isZh ? "運費重罰" : "TARIFF CLIFF",
-      urgent: true,
+      badge: isZh ? "運費調整" : "RATE CHANGE",
+      urgent: false,
       detail: isZh
-        ? "UPS 2027 新費率上路：調漲 5.9%、AHS 保底計費重由 40 磅跳升至 50 磅。"
-        : "UPS 2027 GRI active: +5.9% rates, AHS minimum weight jumps 40 lb -> 50 lb.",
+        ? "UPS 2027 費率 2026-12-21 生效：平均調漲 5.9%，附加處理費（AHS）最低計費重量由 40 磅調為 50 磅。"
+        : "UPS 2027 rates effective Dec 21, 2026: +5.9% on average; Additional Handling minimum billable weight 40 lb → 50 lb.",
     },
     {
       date: "2028-02-12",
       badge: isZh ? "計算細則" : "STANDARD",
       urgent: false,
       detail: isZh
-        ? "歐盟執委會發布空箱率統一計算方法施行細則。"
-        : "EU Commission publishes standardized empty-space ratio calculation act.",
+        ? "歐盟執委會須於此日前通過空箱率計算方法（法定期限）。"
+        : "Deadline for the Commission to adopt the empty-space ratio calculation method.",
     },
     {
       date: "2030-01-01",
@@ -458,8 +458,8 @@ function DimModelCard({ isZh }: { isZh: boolean }) {
                 {state.model.decisionLevelMultiOnly && (
                   <p className="mt-2 rounded-lg border border-hairline bg-sheet p-2.5 text-[11px] leading-relaxed text-ink">
                     {isZh
-                      ? `只用多件訂單（較難，${state.model.decisionLevelMultiOnly.folds} 組）：保留 ${ci(state.model.decisionLevelMultiOnly.knnWasteSavingRecovered)}，只用重量 ${pct(state.model.decisionLevelMultiOnly.weightOnlyWasteSavingRecovered.mean)}，類別中位數 ${pct(state.model.decisionLevelMultiOnly.categoryMedianWasteSavingRecovered.mean)}；與類別中位數的差異 ${ci(state.model.decisionLevelMultiOnly.knnMinusCategoryMedian)}，剛好碰到 0，尚未達顯著。`
-                      : `Multi-item orders only (harder, ${state.model.decisionLevelMultiOnly.folds} folds): kept ${ci(state.model.decisionLevelMultiOnly.knnWasteSavingRecovered)}; weight only ${pct(state.model.decisionLevelMultiOnly.weightOnlyWasteSavingRecovered.mean)}, category median ${pct(state.model.decisionLevelMultiOnly.categoryMedianWasteSavingRecovered.mean)}; difference vs. category median ${ci(state.model.decisionLevelMultiOnly.knnMinusCategoryMedian)} — touches zero, not yet significant.`}
+                      ? `只用多件訂單（較難，${state.model.decisionLevelMultiOnly.folds} 組）：保留 ${ci(state.model.decisionLevelMultiOnly.knnWasteSavingRecovered)}，只用重量 ${pct(state.model.decisionLevelMultiOnly.weightOnlyWasteSavingRecovered.mean)}，類別中位數 ${pct(state.model.decisionLevelMultiOnly.categoryMedianWasteSavingRecovered.mean)}；與類別中位數的差異 ${ci(state.model.decisionLevelMultiOnly.knnMinusCategoryMedian)}，不顯著。`
+                      : `Multi-item orders only (harder, ${state.model.decisionLevelMultiOnly.folds} folds): kept ${ci(state.model.decisionLevelMultiOnly.knnWasteSavingRecovered)}; weight only ${pct(state.model.decisionLevelMultiOnly.weightOnlyWasteSavingRecovered.mean)}, category median ${pct(state.model.decisionLevelMultiOnly.categoryMedianWasteSavingRecovered.mean)}; difference vs. category median ${ci(state.model.decisionLevelMultiOnly.knnMinusCategoryMedian)} — not significant.`}
                   </p>
                 )}
               </div>

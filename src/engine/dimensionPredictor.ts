@@ -126,18 +126,29 @@ function hashUnit(key: string): number {
   return (h % 1000) / 1000;
 }
 
-/** Deterministic train/test split by SKU id, so the split never leaks */
-export function isTestSku(sku: string, testShare = 0.2): boolean {
-  return hashUnit(sku) < testShare;
+/**
+ * Product group of a training row: category + weight + sorted dims. Olist lists many variants
+ * of one product as separate SKUs with identical attributes; splitting by group (not SKU id)
+ * keeps such "twins" on the same side, so a test SKU never has an identical twin in training.
+ */
+export function productGroupKey(row: DimRow): string {
+  return row.join("|");
 }
 
-/** Second, independent split of the training SKUs into fit / validation */
-export function isValidationSku(sku: string, valShare = 0.2): boolean {
-  return hashUnit(`${sku}#validation`) < valShare;
+/** Deterministic train/test split by a key (the product group), so the split never leaks */
+export function isTestSku(key: string, testShare = 0.2): boolean {
+  return hashUnit(key) < testShare;
+}
+
+/** Second, independent split of the training groups into fit / validation */
+export function isValidationSku(key: string, valShare = 0.2): boolean {
+  return hashUnit(`${key}#validation`) < valShare;
 }
 
 const logW = (wt: number) => Math.log(Math.max(0.05, wt));
 const lf = (x: number) => Math.log1p(x);
+/** Standardised features are clamped to ±3 sd so an out-of-range value cannot dominate the distance */
+const clampZ = (z: number) => Math.max(-3, Math.min(3, z));
 
 function meanSd(xs: number[]): [number, number] {
   const n = Math.max(1, xs.length);
@@ -185,7 +196,7 @@ export function fitDimModel(
         pt.push(
           v === null || v === undefined
             ? 0
-            : round2((lf(v) - featureStats.mean[j]) / featureStats.sd[j])
+            : round2(clampZ((lf(v) - featureStats.mean[j]) / featureStats.sd[j]))
         );
       }
     }
@@ -278,9 +289,9 @@ export function predictDims(
   const zq =
     stats && model.featureWeight && features
       ? features.map((v, j) =>
-          v === null || v === undefined || !Number.isFinite(v)
+          v === null || v === undefined || !Number.isFinite(v) || v <= 0
             ? null
-            : (lf(Math.max(0, v)) - stats.mean[j]) / stats.sd[j]
+            : clampZ((lf(v) - stats.mean[j]) / stats.sd[j])
         )
       : null;
   const searchPool = usedFallback ? globalPool(model) : pool;
@@ -359,10 +370,11 @@ export function evaluateDimModel(
 ): DimModelMetrics {
   type L = { sku: string; row: DimRow };
   const feat = (xs: L[]) => xs.map((r) => featuresBySku?.[r.sku] ?? null);
-  const testL = labelled.filter((r) => isTestSku(r.sku));
-  const trainL = labelled.filter((r) => !isTestSku(r.sku));
-  const fitL = trainL.filter((r) => !isValidationSku(r.sku));
-  const valL = trainL.filter((r) => isValidationSku(r.sku));
+  const g = (r: L) => productGroupKey(r.row);
+  const testL = labelled.filter((r) => isTestSku(g(r)));
+  const trainL = labelled.filter((r) => !isTestSku(g(r)));
+  const fitL = trainL.filter((r) => !isValidationSku(g(r)));
+  const valL = trainL.filter((r) => isValidationSku(g(r)));
   const testRows = testL.map((r) => r.row);
   const fitRows = fitL.map((r) => r.row);
   const valRows = valL.map((r) => r.row);

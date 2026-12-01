@@ -150,6 +150,20 @@ describe("Shopify CSV import (orders + products exports, sizes from the ML model
     expect(res.skusWithListingFeatures).toBe(20);
   });
 
+  it("treats an empty description or no images as unknown, not as 0", () => {
+    const orders = "Name,Lineitem quantity,Lineitem name,Lineitem sku\n#1,1,Sofa,SOFA-1\n";
+    const products = (body: string, img: string) =>
+      `Handle,Title,Body (HTML),Type,Variant SKU,Variant Grams,Image Src\nsofa,Sofa,${body},Home Decor,SOFA-1,13600,${img}\n`;
+    const empty = importShopifyExports(orders, products("", ""), model).orders[0].items[0];
+    // Same result as a product with only a title: the empty fields are left out of the distance
+    const titleOnly = importShopifyExports(
+      orders,
+      "Handle,Title,Type,Variant SKU,Variant Grams\nsofa,Sofa,Home Decor,SOFA-1,13600\n",
+      model
+    ).orders[0].items[0];
+    expect([empty.lIn, empty.wIn, empty.hIn]).toEqual([titleOnly.lIn, titleOnly.wIn, titleOnly.hIn]);
+  });
+
   it("rejects files that are not Shopify exports instead of guessing", () => {
     const res = importShopifyExports("order_id,length_in\n1,2\n", read("sample-shopify-products.csv"), model);
     expect(res.orders).toHaveLength(0);

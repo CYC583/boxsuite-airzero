@@ -83,11 +83,19 @@ export async function importOrderFiles(
   const parsed = parseOrdersCsv(files[0].text);
   if (parsed.error) return { ok: false, error: parsed.error };
   const notes: string[] = [];
-  if (parsed.droppedRows)
+  const missingSize =
+    parsed.droppedRows - parsed.oversizeRows - parsed.invalidQuantityRows - parsed.malformedRows;
+  if (missingSize > 0)
     notes.push(
       isZh
-        ? `略過 ${parsed.droppedRows} 列（缺尺寸或單邊 >48 in：${parsed.oversizeRows}）`
-        : `${plural(parsed.droppedRows, "row")} skipped (missing size, or a side >48 in: ${parsed.oversizeRows})`
+        ? `略過 ${missingSize} 列缺訂單編號或尺寸`
+        : `${plural(missingSize, "row")} skipped (missing order id or size)`
+    );
+  if (parsed.oversizeRows)
+    notes.push(
+      isZh
+        ? `略過 ${parsed.oversizeRows} 列單邊 >48 in`
+        : `${plural(parsed.oversizeRows, "row")} skipped (a side >48 in)`
     );
   if (parsed.invalidQuantityRows)
     notes.push(

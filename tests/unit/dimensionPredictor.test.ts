@@ -9,6 +9,7 @@ import {
   isTestSku,
   isValidationSku,
   predictDims,
+  productGroupKey,
   rowsFromCompactOrders,
 } from "@/engine/dimensionPredictor";
 import {
@@ -39,15 +40,21 @@ describe("SKU Dimension Predictor (category + weight + listing features -> LÃ—WÃ
     fs.readFileSync(path.resolve(process.cwd(), "public/data/dim-model.json"), "utf8")
   );
 
-  it("uses leak-free test and validation splits", () => {
-    const test = all.filter((r) => isTestSku(r.sku));
-    const train = all.filter((r) => !isTestSku(r.sku));
-    const val = train.filter((r) => isValidationSku(r.sku));
+  it("splits by product group, so no test SKU has an identical twin in training", () => {
+    const g = (r: (typeof all)[number]) => productGroupKey(r.row);
+    const test = all.filter((r) => isTestSku(g(r)));
+    const train = all.filter((r) => !isTestSku(g(r)));
+    const val = train.filter((r) => isValidationSku(g(r)));
     expect(test.length / all.length).toBeGreaterThan(0.15);
     expect(test.length / all.length).toBeLessThan(0.25);
     expect(val.length / train.length).toBeGreaterThan(0.15);
     const testSkus = new Set(test.map((r) => r.sku));
     expect(train.some((r) => testSkus.has(r.sku))).toBe(false);
+    // Same category + weight + dims (variant listings) never straddle the split
+    const testGroups = new Set(test.map(g));
+    expect(train.some((r) => testGroups.has(g(r)))).toBe(false);
+    // ...and there are such twins in the data, so this matters
+    expect(all.length - new Set(all.map(g)).size).toBeGreaterThan(100);
   });
 
   it("selects hyper-parameters on validation and beats weight-only k-NN and both baselines on test", () => {
@@ -126,8 +133,8 @@ describe("SKU Dimension Predictor (category + weight + listing features -> LÃ—WÃ
     expect(d.knnMinusCategoryMedian.lo).toBeGreaterThan(0); // "significant at 95%"
     expect(d.knnMinusWeightOnly.lo).toBeLessThan(0); // "no measurable difference"
     expect(d.knnMinusWeightOnly.hi).toBeGreaterThan(0);
-    expect(mo.knnMinusCategoryMedian.lo).toBeLessThanOrEqual(0); // "touches zero, not yet significant"
-    expect(mo.knnMinusCategoryMedian.lo).toBeGreaterThan(-0.05);
+    expect(mo.knnMinusCategoryMedian.lo).toBeLessThanOrEqual(0); // "not significant"
+    expect(mo.knnMinusCategoryMedian.mean).toBeGreaterThan(0); // "+x pp on average"
   });
 
   it("serves a model whose predictions are sane and deterministic", () => {

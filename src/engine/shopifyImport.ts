@@ -213,11 +213,16 @@ export function importShopifyExports(
     const title = titleByHandle.get(handle)?.toLowerCase();
     if (title && !byTitle.has(title)) byTitle.set(title, { key: sku || handle, grams, category, handle });
   }
-  /** [title length, description length, image count]; null when the export lacks the column */
+  /**
+   * [title length, description length, image count]. Missing, empty or zero values are null
+   * ("unknown", left out of the neighbour distance): Olist always has a description and at
+   * least one photo, so a 0 would be far outside the training data and dominate the distance.
+   */
+  const positiveOrNull = (v: number | undefined) => (v && v > 0 ? v : null);
   const featuresOf = (handle: string): SkuFeatures => [
-    titleByHandle.get(handle)?.length ?? null,
-    pBody >= 0 ? (bodyLenByHandle.get(handle) ?? 0) : null,
-    pImage >= 0 ? (imagesByHandle.get(handle)?.size ?? 0) : null,
+    positiveOrNull(titleByHandle.get(handle)?.length),
+    positiveOrNull(bodyLenByHandle.get(handle)),
+    positiveOrNull(imagesByHandle.get(handle)?.size),
   ];
   const withFeatures = new Set<string>();
   const oItemName = oh.indexOf("lineitem name");
