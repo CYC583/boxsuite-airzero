@@ -69,7 +69,7 @@ const TOUR_STEPS: TourStepDef[] = [
     bodyEn:
       "Replay 10,000 real orders (or your own) to see kg of cardboard and plastic per 1,000 orders and the share within the EU 2030 cap. Try carriers, board grades and annual volume.",
     bodyZh:
-      "重跑 1 萬筆真實訂單（或你的訂單），看每千單用了幾公斤紙板和塑膠、有多少比例符合歐盟 2030 上限；可切換物流商、紙板等級與年出貨量。",
+      "重跑 1 萬筆真實訂單（或你的訂單），看每千單用了幾公斤紙板和塑膠、有多少比例的空箱率在歐盟 2030 年 50% 上限以內；可切換物流商、紙板等級與年出貨量。",
   },
   {
     selector: '[data-tour="step3-tab"]',

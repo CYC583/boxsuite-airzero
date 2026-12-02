@@ -503,7 +503,7 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       foldLine: "壓痕折線（虛線）",
       stackLimit: "倉庫安全堆疊承重",
       downloadDxf: "下載 1:1 工廠用 .DXF 刀模檔",
-      exportsTitle: "合規報告與倉庫打包指引",
+      exportsTitle: "空箱率報告與倉庫打包指引",
       exportsSub: "可匯出每筆訂單的空箱率（依歐盟 PPWR 第 24(3) 條定義），或列印給倉庫打包人員參考。",
       exportPassport: "下載空箱率報告（.JSON）",
       exportGuide: "列印倉庫打包指引卡（.PDF）",
