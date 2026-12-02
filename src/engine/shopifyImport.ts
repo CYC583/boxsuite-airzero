@@ -116,6 +116,8 @@ export interface ShopifyImportResult {
   excludedOrders: number;
   /** SKUs whose estimate also used listing features (title / description length, image count) */
   skusWithListingFeatures: number;
+  /** SKUs tagged "ships-in-own-packaging" (can ship in their sales packaging, no shipper box) */
+  sippTaggedSkus: number;
   error?: string;
 }
 
@@ -137,6 +139,7 @@ export function importShopifyExports(
     heavySkus: [],
     excludedOrders: 0,
     skusWithListingFeatures: 0,
+    sippTaggedSkus: 0,
     error,
   });
   const oRows = parseCsvRows(ordersCsv);
@@ -173,6 +176,9 @@ export function importShopifyExports(
   const pBody = ph.indexOf("body (html)");
   const pImage = ph.indexOf("image src");
   const products = new Map<string, { grams: number; category: string; handle: string }>();
+  // Product Tags (first row of a Handle): "ships-in-own-packaging" and "fragile"
+  const pTags = ph.indexOf("tags");
+  const tagsByHandle = new Map<string, string[]>();
   /** Fallback for line items without a SKU: product title → first variant with a weight */
   const byTitle = new Map<
     string,
@@ -203,6 +209,10 @@ export function importShopifyExports(
       set.add(img);
       imagesByHandle.set(handle, set);
     }
+    const ownTags = pTags >= 0 ? r[pTags]?.trim() : "";
+    if (ownTags && !tagsByHandle.has(handle)) {
+      tagsByHandle.set(handle, ownTags.split(",").map((t) => t.trim().toLowerCase()));
+    }
     const type = typeByHandle.get(handle) ?? "";
     const grams = gramsOf(r);
     if (!Number.isFinite(grams) || grams <= 0) continue;
@@ -225,6 +235,12 @@ export function importShopifyExports(
     positiveOrNull(imagesByHandle.get(handle)?.size),
   ];
   const withFeatures = new Set<string>();
+  const hasTag = (handle: string, ...names: string[]) =>
+    (tagsByHandle.get(handle) ?? []).some((t) => names.includes(t));
+  const anySippTag = [...tagsByHandle.values()].some((tags) =>
+    tags.some((t) => t === "ships-in-own-packaging" || t === "sipp")
+  );
+  const sippTagged = new Set<string>();
   const oItemName = oh.indexOf("lineitem name");
   // Order-level fields (Financial Status, Cancelled at) are only on an order's first row
   const oFin = oh.indexOf("financial status");
@@ -282,7 +298,14 @@ export function importShopifyExports(
     units.set(sku, u);
     const items = byOrder.get(orderId) ?? [];
     for (let u = 0; u < qty; u++) {
-      items.push({ sku, category: p.category, lIn: d.l, wIn: d.w, hIn: d.h, weightLb });
+      const item: OrderItem = { sku, category: p.category, lIn: d.l, wIn: d.w, hIn: d.h, weightLb };
+      if (anySippTag) {
+        // Once a shop tags products, untagged ones are "no" instead of guessed from estimated sizes
+        item.sippEligible = hasTag(p.handle, "ships-in-own-packaging", "sipp");
+        if (item.sippEligible) sippTagged.add(sku);
+      }
+      if (hasTag(p.handle, "fragile")) item.fragile = true;
+      items.push(item);
     }
     byOrder.set(orderId, items);
   }
@@ -316,5 +339,6 @@ export function importShopifyExports(
     heavySkus: [...heavy],
     excludedOrders: excludedOrders.size,
     skusWithListingFeatures: withFeatures.size,
+    sippTaggedSkus: sippTagged.size,
   };
 }

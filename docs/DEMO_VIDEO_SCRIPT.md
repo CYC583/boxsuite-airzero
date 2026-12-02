@@ -43,7 +43,7 @@
 
 ## 4 · 1:50–2:25 — From plan to boxes
 
-**Visual:** Step 2 → **Export Spec .CSV** (procurement list with quantities per 1,000 orders). Step 3 → drag the **3D fold preview** slider, click **Download 1:1 Factory .DXF**. Flash a terminal: `npm run benchmark` output, then `npm test` → **50 passed**.
+**Visual:** Step 2 → **Export Spec .CSV** (procurement list with quantities per 1,000 orders). Step 3 → drag the **3D fold preview** slider, click **Download 1:1 Factory .DXF**. Flash a terminal: `npm run benchmark` output, then `npm test` → **52 passed**.
 
 **EN:**
 > "The output is something a shop can act on Monday: which box sizes to order and how many per thousand orders — even with plain off-the-shelf sizes only, packaging still drops thirteen percent — plus factory-ready cut files. And in our rate model, smaller boxes also make the median order cheaper to ship — that's why a shop would actually switch."

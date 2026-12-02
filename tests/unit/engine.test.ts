@@ -384,6 +384,31 @@ describe("Box-Suite Optimizer, EPA Impact & CSV Parser", () => {
     expect(broken.error).toMatch(/never closed/);
   });
 
+  it("reads merchant 'ships in own packaging' and 'fragile' flags and routes only flagged items", () => {
+    const csv = [
+      "order_id,sku,length_in,width_in,height_in,weight_lb,ships_in_own_packaging,fragile",
+      "A,KETTLE,10,8,8,3,yes,",
+      "B,LAMP,10,8,8,3,,yes",
+      "C,BOOK,10,8,8,3,no,",
+    ].join("\n");
+    const parsed = parseOrdersCsv(csv);
+    expect(parsed.error).toBeUndefined();
+    expect(parsed.sippFlaggedRows).toBe(1);
+    const [a, b, c] = parsed.orders.map((o) => o.items[0]);
+    expect(a.sippEligible).toBe(true);
+    expect(b.sippEligible).toBe(false); // flag column present: blank means "no", not "guess"
+    expect(b.fragile).toBe(true);
+    expect(c.sippEligible).toBe(false);
+    const out = optimizeBoxSuite({
+      orders: parsed.orders,
+      targetK: 2,
+      options: { ...APP_DEFAULT_OPTIONS, enableSipp: true },
+      computeFullPareto: false,
+    });
+    const modes = out.sampleResultsOptimized.map((r) => r.zeroBoxMode);
+    expect(modes.filter((m) => m === "sipp")).toHaveLength(1);
+  });
+
   it("prefers the most specific column alias, reads decimal commas and unit-less weights", () => {
     // "order_id" must win over "id" wherever it appears; "weight" with cm means grams
     const csv = [

@@ -6,7 +6,7 @@
 
 **TL;DR** — On 10,000 real orders, BoxSuite's box sizes cut **total packaging by about 7–15%** (depending on the shop's current boxes; like-for-like), cut **the empty space that needs filling by 51%**, and lift **orders within the EU 2030 50% empty-space cap from 5% to 25%**. Most orders are still over the cap; we show why.
 
-**Who it's for:** small online shops (e.g. Shopify) that pack e-commerce parcels for EU customers. Art. 24(1) puts the 50% cap on the economic operator that *fills* the e-commerce packaging — the shop, or its fulfilment partner. Olist's Brazilian orders are a public stand-in for their order mix. Shipping costs use a US model (UPS Ground), so the dollar figures apply to US shipping only — an EU shop should read the waste figures, which do not depend on the carrier.
+**Who it's for:** small online shops (e.g. Shopify) that pack e-commerce parcels for EU customers. Art. 24(1) puts the 50% cap on the economic operator that *fills* the e-commerce packaging — the shop, or its fulfilment partner. Olist's Brazilian orders are a public stand-in for their order mix. Shipping costs use a US model (UPS Ground), so the dollar figures apply to US shipping only — an EU shop should read the waste figures, which do not depend on the carrier; the app's **EU mode** hides every dollar figure.
 
 ---
 
@@ -16,7 +16,7 @@ Shops that stock a few standard boxes ship mostly air and fill it with plastic a
 
 ## Measured results
 
-Reproduce every number with `npm run benchmark`; the headline, like-for-like and out-of-sample figures are locked by `tests/unit/headlineSnapshot.test.ts`.
+Reproduce every number with `npm run benchmark`; the headline, like-for-like and out-of-sample figures are locked by `tests/slow/headlineSnapshot.test.ts`.
 
 **Setup:** 10,000 real mixed Olist orders (90.3% single-item; 9,887 that both box sets can pack) · UPS Ground · 0.5 cm padding · 6 BoxSuite sizes vs. a 4-box stock set (12×10×8, 16×12×10, 22×18×14, 30×24×18 in — one small, medium, large and XL box, our assumption of a typical small shop).
 
@@ -71,7 +71,7 @@ Enterprise cartonization and right-sizing (e.g. Paccurate's packing API, Packsiz
 ## What it does
 
 1. **See the waste (3D).** A real order in a stock box vs. a right-sized one, with the plastic void fill, live geometry checks, and a drop view of how items move in the void.
-2. **Import orders.** Olist sample data, any CSV with dimensions, or a **Shopify orders export + products export** — sizes estimated by the ML model, with the type mapping and a "measure these first" list shown.
+2. **Import orders.** Olist sample data, any CSV with dimensions, or a **Shopify orders export + products export** — sizes estimated by the ML model, with the type mapping and a "measure these first" list shown. Shops can mark which products **ship in their own packaging** (a `ships_in_own_packaging` CSV column or a Shopify `ships-in-own-packaging` tag) instead of relying on a size rule.
 3. **Find the box set.** Simulated annealing picks K sizes; the dashboard shows kg of board and plastic per 1,000 orders, the share of orders within the cap, a K = 3…12 trade-off curve, a padding stress test and a procurement CSV (quantities per 1,000 orders).
 4. **Order the boxes.** 1:1 FEFCO 0201 `.DXF` dielines with CUT, CREASE and multi-depth SCORE layers.
 5. **Check the work.** "How We Calculate" lists formulas, the dataset cleaning log, the ML hold-out results, limitations and sources.
@@ -80,7 +80,7 @@ Enterprise cartonization and right-sizing (e.g. Paccurate's packing API, Packsiz
 
 - **Engine (`src/engine/`, pure TypeScript, in a Web Worker):** extreme-point 3D packer; geometry verifier run on every carton of all 10,000 orders, plus item-conservation and size checks per order (0 invalid); FEFCO 0201 board area and McKee compression check; seeded greedy + simulated-annealing box-set search; carrier dimensional-weight rules (UPS/FedEx round every side up; USPS applies DIM above 1,728 in³); matched-order comparison so neither side benefits from dropping hard orders.
 - **Frontend:** Next.js 15, React 19, Tailwind CSS v4, Three.js (react-three-fiber), Recharts; English / 繁體中文.
-- **Quality:** strict TypeScript, ESLint, 50 Vitest tests, 2 Playwright end-to-end tests (incl. the Shopify import), GitHub Actions CI. No backend; no data leaves the browser.
+- **Quality:** strict TypeScript, ESLint, 52 Vitest tests, 2 Playwright end-to-end tests (incl. the Shopify import), GitHub Actions CI. No backend; no data leaves the browser.
 
 ## What's next
 

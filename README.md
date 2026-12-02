@@ -105,7 +105,7 @@ npm install
 npm run dev            # http://localhost:3000
 npm run lint           # ESLint
 npm run typecheck      # strict TypeScript
-npm test               # 50 Vitest tests (headline snapshot, verifier, ML metrics, CSV + Shopify import)
+npm test               # all Vitest tests: npm run test:fast (unit) + npm run test:slow (headline + ML locks)
 npm run build          # production build (static)
 npm run test:e2e       # Playwright end-to-end tests
 npm run benchmark      # reprints every published number from the raw order data

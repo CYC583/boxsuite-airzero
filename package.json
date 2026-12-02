@@ -16,7 +16,9 @@
     "train:dims": "npx tsx scripts/train-dim-model.ts",
     "benchmark": "npx tsx scripts/benchmark-headline.ts",
     "sample:shopify": "npx tsx scripts/make-shopify-sample.ts",
-    "prepare:features": "npx tsx scripts/prepare-olist-features.ts"
+    "prepare:features": "npx tsx scripts/prepare-olist-features.ts",
+    "test:fast": "vitest run tests/unit",
+    "test:slow": "vitest run tests/slow"
   },
   "dependencies": {
     "lucide-react": "^0.475.0",

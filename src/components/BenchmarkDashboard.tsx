@@ -1,5 +1,7 @@
 "use client";
 
+import { useShowMoney } from "@/lib/market";
+
 import React from "react";
 import dynamic from "next/dynamic";
 import {
@@ -66,6 +68,7 @@ export function BenchmarkDashboard({
   locale,
   t,
 }: BenchmarkDashboardProps) {
+  const showMoney = useShowMoney();
   const isZh = locale === "zh-TW";
   const paretoData = React.useMemo(() => {
     if (!output) return [];
@@ -306,6 +309,12 @@ export function BenchmarkDashboard({
             <div className="mt-2 h-7 w-28 animate-pulse rounded-lg bg-mist" />
           ) : (
             <>
+              {!showMoney ? (
+                <p className="mt-1.5 text-[11px] leading-relaxed text-steel">
+                  {isZh ? "歐盟模式：不顯示美國運費模型的金額。" : "EU mode: amounts from the US rate model are hidden."}
+                </p>
+              ) : (
+              <>
               <div className="mt-1.5 font-mono text-lg font-semibold text-slate tabular-nums">
                 ${(output?.savingPerOrderUsd.median ?? 0).toFixed(2)}
                 <span className="ml-1 text-xs font-normal text-steel">{isZh ? "／典型單筆" : "/ typical order"}</span>
@@ -315,6 +324,8 @@ export function BenchmarkDashboard({
                   ? `年度合計 $${Math.round(impact.totalSavedUsd).toLocaleString()}（${annualVolume.toLocaleString()} 單加總，大件佔很多）`
                   : `yearly total $${Math.round(impact.totalSavedUsd).toLocaleString()} (sum over ${annualVolume.toLocaleString()} orders; large parcels add a lot)`}
               </div>
+              </>
+              )}
             </>
           )}
         </div>
@@ -348,7 +359,7 @@ export function BenchmarkDashboard({
       </div>
 
       {/* Unit economics per order (no tooling: RSC stock/custom sizes need no cutting die) */}
-      {output && impact && (() => {
+      {showMoney && output && impact && (() => {
         const perOrder = (m: typeof output.baselineMetrics) =>
           m.totalCostUsd / Math.max(1, m.packedCount);
         const baseCost = perOrder(output.baselineMetrics);

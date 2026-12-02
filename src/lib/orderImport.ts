@@ -60,13 +60,17 @@ export async function importOrderFiles(
       ? `Shopify · ${res.orders.length.toLocaleString()} 筆訂單 · ${res.skusEstimated} 個 SKU 尺寸為 ML 預估` +
         (res.skusWithListingFeatures ? `（其中 ${res.skusWithListingFeatures} 個也用了標題／描述／照片特徵）` : "") +
         (res.skippedLineItems ? ` · 略過 ${res.skippedLineItems} 筆無法對應或數量無效的明細` : "") +
-        (res.excludedOrders ? ` · 排除 ${res.excludedOrders} 筆已取消／退款訂單` : "")
+        (res.excludedOrders ? ` · 排除 ${res.excludedOrders} 筆已取消／退款訂單` : "") +
+        (res.sippTaggedSkus ? ` · ${res.sippTaggedSkus} 個 SKU 標記可原包裝出貨（到進階選項開啟）` : "")
       : `Shopify · ${res.orders.length.toLocaleString()} orders · ${res.skusEstimated} SKU sizes estimated by ML` +
         (res.skusWithListingFeatures ? ` (${res.skusWithListingFeatures} with title/description/photo features)` : "") +
         (res.skippedLineItems
           ? ` · ${plural(res.skippedLineItems, "line item")} skipped (no product match or invalid quantity)`
           : "") +
-        (res.excludedOrders ? ` · ${plural(res.excludedOrders, "cancelled/refunded order")} excluded` : "");
+        (res.excludedOrders ? ` · ${plural(res.excludedOrders, "cancelled/refunded order")} excluded` : "") +
+        (res.sippTaggedSkus
+          ? ` · ${plural(res.sippTaggedSkus, "SKU")} tagged to ship in own packaging (turn on in Advanced options)`
+          : "");
     return {
       ok: true,
       orders: res.orders,
@@ -114,6 +118,12 @@ export async function importOrderFiles(
       isZh
         ? `${parsed.malformedRows} 列欄位數比表頭多（可能有未加引號的分隔符），已略過`
         : `${plural(parsed.malformedRows, "row")} with more fields than the header (unquoted delimiter?) skipped`
+    );
+  if (parsed.sippFlaggedRows)
+    notes.push(
+      isZh
+        ? `${parsed.sippFlaggedRows} 列標記可原包裝出貨（到進階選項開啟）`
+        : `${plural(parsed.sippFlaggedRows, "row")} marked to ship in own packaging (turn on in Advanced options)`
     );
   if (parsed.defaultWeightRows)
     notes.push(

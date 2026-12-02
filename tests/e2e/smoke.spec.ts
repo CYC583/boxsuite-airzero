@@ -124,6 +124,14 @@ test.describe("BoxSuite V4 Full Button, Workflow & Responsive Audit", () => {
     await expect(notes).toContainText(/Measure these first/);
     await expect(page.getByTestId("small-sample-warning")).toBeVisible();
 
+    // EU mode hides every amount from the US rate model; waste figures stay
+    await page.getByRole("radio", { name: /EU \(waste only\)/ }).click();
+    await expect(page.getByText(/EU mode: amounts from the US rate model are hidden/)).toBeVisible();
+    await expect(page.getByText(/typical order/)).toHaveCount(0);
+    await expect(page.getByTestId("per-thousand-receipt")).toBeVisible();
+    await page.getByRole("radio", { name: /US \(with costs\)/ }).click();
+    await expect(page.getByText(/typical order/).first()).toBeVisible();
+
     expect(errors).toEqual([]);
   });
 });

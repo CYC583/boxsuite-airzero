@@ -164,6 +164,21 @@ describe("Shopify CSV import (orders + products exports, sizes from the ML model
     expect([empty.lIn, empty.wIn, empty.hIn]).toEqual([titleOnly.lIn, titleOnly.wIn, titleOnly.hIn]);
   });
 
+  it("reads 'ships-in-own-packaging' and 'fragile' product tags", () => {
+    const products = [
+      "Handle,Title,Type,Tags,Variant SKU,Variant Grams",
+      'kettle,Kettle,Kitchen,"ships-in-own-packaging, gift",KET-1,1400',
+      "vase,Glass Vase,Home Decor,fragile,VASE-1,900",
+    ].join("\n");
+    const orders = "Name,Lineitem quantity,Lineitem name,Lineitem sku\n#1,1,Kettle,KET-1\n#2,1,Glass Vase,VASE-1\n";
+    const res = importShopifyExports(orders, products, model);
+    expect(res.sippTaggedSkus).toBe(1);
+    const [kettle, vase] = res.orders.map((o) => o.items[0]);
+    expect(kettle.sippEligible).toBe(true);
+    expect(vase.sippEligible).toBe(false);
+    expect(vase.fragile).toBe(true);
+  });
+
   it("rejects files that are not Shopify exports instead of guessing", () => {
     const res = importShopifyExports("order_id,length_in\n1,2\n", read("sample-shopify-products.csv"), model);
     expect(res.orders).toHaveLength(0);

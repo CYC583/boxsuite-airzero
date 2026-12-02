@@ -1,5 +1,7 @@
 "use client";
 
+import { useShowMoney } from "@/lib/market";
+
 import React from "react";
 import { ShieldCheck } from "lucide-react";
 import { SensitivityRow } from "@/engine/suiteOptimizer";
@@ -18,6 +20,7 @@ export function SensitivityMatrixCard({
   onSelectPadding,
   locale,
 }: SensitivityMatrixCardProps) {
+  const showMoney = useShowMoney();
   const isZh = locale === "zh-TW";
   if (rows.length === 0) return null;
 
@@ -71,9 +74,11 @@ export function SensitivityMatrixCard({
               <th className="px-4 py-2.5">
                 {isZh ? "年度減碳 (MT)" : "CO₂e Cut (MT)"}
               </th>
-              <th className="px-6 py-2.5 text-right">
-                {isZh ? "每單省（中位數）" : "Saved / order (median)"}
-              </th>
+              {showMoney && (
+                <th className="px-6 py-2.5 text-right">
+                  {isZh ? "每單省（中位數）" : "Saved / order (median)"}
+                </th>
+              )}
             </tr>
           </thead>
           <tbody className="divide-y divide-hairline">
@@ -114,9 +119,11 @@ export function SensitivityMatrixCard({
                   <td className="px-4 py-3 font-mono text-sage tabular-nums">
                     {r.co2eSavedMT.toFixed(2)} MT
                   </td>
-                  <td className="px-6 py-3 text-right font-mono font-semibold text-cobalt tabular-nums">
-                    ${r.costSavedUsd.toFixed(2)}
-                  </td>
+                  {showMoney && (
+                    <td className="px-6 py-3 text-right font-mono font-semibold text-cobalt tabular-nums">
+                      ${r.costSavedUsd.toFixed(2)}
+                    </td>
+                  )}
                 </tr>
               );
             })}

@@ -912,7 +912,9 @@ function ResponsiveStudioCamera({ totalSpanX }: { totalSpanX: number }) {
     const targetY = targetZ * 0.44;
 
     camera.position.set(0, targetY, targetZ);
-    camera.lookAt(0, 1.8, 0);
+    // On narrow screens aim a little higher so the stacked cartons sit below the floating
+    // "Inspect, Rates & Edit" button instead of underneath it
+    camera.lookAt(0, aspect < 1 ? 5 : 1.8, 0);
     camera.updateProjectionMatrix();
   }, [camera, size.width, size.height, totalSpanX]);
 
@@ -1030,7 +1032,8 @@ export function UnifiedStudio3D(props: UnifiedStudio3DProps) {
           minDistance={10}
           maxDistance={100} // narrow phones need the camera further back to fit both cartons
           maxPolarAngle={Math.PI / 2 - 0.05}
-          target={[0, 1.8, 0]}
+          // Same aim as ResponsiveStudioCamera: higher on phones so the cartons clear the HUD
+          target={[0, narrow ? 5 : 1.8, 0]}
         />
       </Canvas>
     </div>

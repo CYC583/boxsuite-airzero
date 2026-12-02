@@ -485,6 +485,8 @@ export function parseOrdersCsv(csvText: string): {
   cappedQuantityRows: number;
   /** Rows with more fields than the header (misaligned), dropped */
   malformedRows: number;
+  /** Rows the merchant marked as able to ship in their own packaging (SIPP) */
+  sippFlaggedRows: number;
   error?: string;
 } {
   const empty = (error: string) => ({
@@ -495,6 +497,7 @@ export function parseOrdersCsv(csvText: string): {
     invalidQuantityRows: 0,
     cappedQuantityRows: 0,
     malformedRows: 0,
+    sippFlaggedRows: 0,
     error,
   });
   const delimiter = detectDelimiter(csvText);
@@ -531,6 +534,15 @@ export function parseOrdersCsv(csvText: string): {
   // A unit-less "weight" column follows the size units: grams with cm, pounds with inches
   const wtPlainCol = findCol(["weight"]);
   const qtyCol = findCol(["quantity", "qty", "units"]);
+  // Optional merchant flags: which items can ship in their own (sales) packaging, which are fragile
+  const sippCol = findCol(["ships_in_own_packaging", "ships_in_own_box", "sipp"]);
+  const fragileCol = findCol(["fragile"]);
+  const flag = (raw: string | undefined): boolean | undefined => {
+    const t = (raw ?? "").trim().toLowerCase();
+    if (["1", "y", "yes", "true", "x"].includes(t)) return true;
+    if (["0", "n", "no", "false"].includes(t)) return false;
+    return undefined;
+  };
 
   const useMetric = lCmCol >= 0 && wCmCol >= 0 && hCmCol >= 0;
   const useImperial = lInCol >= 0 && wInCol >= 0 && hInCol >= 0;
@@ -548,6 +560,7 @@ export function parseOrdersCsv(csvText: string): {
   let invalidQuantityRows = 0;
   let cappedQuantityRows = 0;
   let malformedRows = 0;
+  let sippFlaggedRows = 0;
 
   for (let i = 1; i < lines.length; i++) {
     const cols = lines[i].map((c) => c.trim());
@@ -625,6 +638,15 @@ export function parseOrdersCsv(csvText: string): {
       hIn: Math.round(hIn * 100) / 100,
       weightLb: Math.round(weightLb * 100) / 100,
     };
+    if (sippCol >= 0) {
+      // With a flag column, unflagged items are "no" rather than guessed by the size rule
+      item.sippEligible = flag(cols[sippCol]) ?? false;
+      if (item.sippEligible) sippFlaggedRows++;
+    }
+    if (fragileCol >= 0) {
+      const f = flag(cols[fragileCol]);
+      if (f !== undefined) item.fragile = f;
+    }
 
     const list = orderMap.get(orderId) ?? [];
     for (let u = 0; u < qty; u++) list.push({ ...item });
@@ -644,6 +666,7 @@ export function parseOrdersCsv(csvText: string): {
       invalidQuantityRows,
       cappedQuantityRows,
       malformedRows,
+      sippFlaggedRows,
       error: "No valid order rows remained after dimension validation.",
     };
   }
@@ -656,5 +679,6 @@ export function parseOrdersCsv(csvText: string): {
     invalidQuantityRows,
     cappedQuantityRows,
     malformedRows,
+    sippFlaggedRows,
   };
 }

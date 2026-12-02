@@ -43,6 +43,7 @@ import {
 import { packOrderWithSuite } from "@/engine/packer3d";
 import { verifyCartonGeometry } from "@/engine/geometryVerifier";
 import { importOrderFiles, type ShopifyNotes } from "@/lib/orderImport";
+import { MarketContext, type Market } from "@/lib/market";
 import { ShopifyImportNotes } from "@/components/ShopifyImportNotes";
 import type { DimModel } from "@/engine/dimensionPredictor";
 import { computeImpactDelta } from "@/engine/impactCalculator";
@@ -194,6 +195,7 @@ export default function BoxSuiteStudioPage() {
   const [mailerPolicy, setMailerPolicy] =
     useState<MailerPolicy>("curbside-paper");
   const [annualVolume, setAnnualVolume] = useState<number>(50000);
+  const [market, setMarket] = useState<Market>("us");
   const [slipModalOpen, setSlipModalOpen] = useState<boolean>(false);
   const [customBaseline, setCustomBaseline] = useState<BoxSpec[]>(() =>
     getSmbBaselineSuite("32-ECT-C")
@@ -626,6 +628,7 @@ export default function BoxSuiteStudioPage() {
   );
 
   return (
+    <MarketContext.Provider value={market}>
     <div className="min-h-[100dvh] bg-mist text-ink">
       <HeaderBar
         activeTab={activeTab}
@@ -704,9 +707,11 @@ export default function BoxSuiteStudioPage() {
                           : ">50% EMPTY SPACE"}
                     </span>
                   )}
-                  <span className="rounded-full border border-hairline bg-stone px-2.5 py-1 text-slate tabular-nums">
-                    -${parcelSaveUsd.toFixed(2)}/{isZh ? "單運費" : "box shipping"}
-                  </span>
+                  {market === "us" && (
+                    <span className="rounded-full border border-hairline bg-stone px-2.5 py-1 text-slate tabular-nums">
+                      -${parcelSaveUsd.toFixed(2)}/{isZh ? "單運費" : "box shipping"}
+                    </span>
+                  )}
                 </div>
                 {heroComparison.optimizedCarton &&
                   !heroComparison.optimizedCarton.voidFill.ppwrCompliant && (
@@ -1276,6 +1281,42 @@ export default function BoxSuiteStudioPage() {
 
                     <div>
                       <div className="mb-1.5 text-xs font-medium text-slate">
+                        {isZh ? "市場" : "Market"}
+                      </div>
+                      <div className="grid grid-cols-2 gap-1 rounded-xl border border-hairline bg-stone p-1" role="radiogroup" aria-label={isZh ? "市場" : "Market"}>
+                        {(
+                          [
+                            { id: "us", label: isZh ? "美國（含運費）" : "US (with costs)" },
+                            { id: "eu", label: isZh ? "歐盟（只看減廢）" : "EU (waste only)" },
+                          ] as const
+                        ).map((m) => (
+                          <button
+                            key={m.id}
+                            type="button"
+                            role="radio"
+                            aria-checked={market === m.id}
+                            onClick={() => setMarket(m.id)}
+                            className={`min-h-[36px] rounded-lg px-2 text-xs font-medium transition-all ${
+                              market === m.id
+                                ? "border border-cobalt-border bg-sheet text-cobalt shadow-sm"
+                                : "text-slate hover:text-ink"
+                            }`}
+                          >
+                            {m.label}
+                          </button>
+                        ))}
+                      </div>
+                      {market === "eu" && (
+                        <p className="mt-1.5 text-[11px] leading-relaxed text-steel">
+                          {isZh
+                            ? "運費模型只涵蓋美國物流商，所以歐盟模式隱藏所有金額；減廢數字與物流商無關，可直接參考。"
+                            : "The cost model only covers US carriers, so EU mode hides every dollar figure; the waste figures do not depend on the carrier."}
+                        </p>
+                      )}
+                    </div>
+
+                    <div>
+                      <div className="mb-1.5 text-xs font-medium text-slate">
                         {t.step2.carrierLabel}
                       </div>
                       <div className="grid grid-cols-4 gap-1 rounded-xl border border-hairline bg-stone p-1">
@@ -1686,5 +1727,6 @@ export default function BoxSuiteStudioPage() {
         isZh={isZh}
       />
     </div>
+    </MarketContext.Provider>
   );
 }

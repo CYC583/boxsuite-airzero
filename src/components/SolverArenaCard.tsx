@@ -1,5 +1,7 @@
 "use client";
 
+import { useShowMoney } from "@/lib/market";
+
 import React, { useEffect, useState } from "react";
 import {
   ResponsiveContainer,
@@ -28,6 +30,7 @@ export function SolverArenaCard({
   options,
   isZh,
 }: SolverArenaCardProps) {
+  const showMoney = useShowMoney();
   const [raceRunId, setRaceRunId] = useState(1);
   const [visibleIter, setVisibleIter] = useState(64);
   const [isRacing, setIsRacing] = useState(false);
@@ -98,11 +101,13 @@ export function SolverArenaCard({
                   ? "演算法比較：三種裝箱方法跑同一批訂單"
                   : "Solver Comparison: three packing methods on the same orders"}
               </h3>
+              {showMoney && (
               <span className="rounded-full border border-sage-border bg-sage-soft px-2 py-0.5 font-mono text-[10px] font-semibold text-sage">
                 {isZh
                   ? `比貪婪法每千單少 $${savePer1kOrders.toLocaleString()} 成本（平均，-${Math.max(0, arena.saVsGreedySavingsPct)}%）`
                   : `vs. greedy: $${savePer1kOrders.toLocaleString()} less cost per 1k orders (mean, -${Math.max(0, arena.saVsGreedySavingsPct)}%)`}
               </span>
+              )}
               <span className="rounded-full border border-hairline bg-stone px-2 py-0.5 font-mono text-[10px] text-slate">
                 {isZh
                   ? `${arena.ordersEvaluated} 單即時對照（含大型超重附加費）`

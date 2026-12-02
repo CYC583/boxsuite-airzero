@@ -18,12 +18,13 @@ Run the same checks CI runs, in this order:
 ```bash
 npm run lint
 npm run typecheck
-npm test           # Vitest unit tests
+npm run test:fast  # unit tests (seconds)
+npm run test:slow  # headline benchmark + ML metric locks (about a minute)
 npm run build
 npm run test:e2e   # Playwright (first time: npx playwright install chromium)
 ```
 
-If you change the engine (`src/engine/`), also run `npm run benchmark`. If a published number changes, update `docs/DEVPOST_SUBMISSION.md`, `docs/RESULTS_DETAIL.md`, `README.md` and the snapshot in `tests/unit/headlineSnapshot.test.ts` in the same pull request, and explain why it changed.
+If you change the engine (`src/engine/`), also run `npm run benchmark`. If a published number changes, update `docs/DEVPOST_SUBMISSION.md`, `docs/RESULTS_DETAIL.md`, `README.md` and the snapshot in `tests/slow/headlineSnapshot.test.ts` in the same pull request, and explain why it changed.
 
 If you change the size estimator, run `npm run train:dims` and commit the regenerated `public/data/dim-model.json`; the test suite checks that the published metrics match the code.
 

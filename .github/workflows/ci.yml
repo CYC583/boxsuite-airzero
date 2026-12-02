@@ -18,7 +18,10 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
-      - run: npm test
+      - name: Unit tests (fast)
+        run: npm run test:fast
+      - name: Benchmark and ML locks (slow, CPU-bound)
+        run: npm run test:slow
       # next/font downloads Google Fonts at build time; retry once on a transient network error
       - run: npm run build || (sleep 20 && npm run build)
       - run: npx playwright install --with-deps chromium
