@@ -356,7 +356,7 @@ export function conformalScale(
 }
 
 /**
- * Leak-free evaluation. Test SKUs (hash split) are scored once at the end; k and the
+ * Leak-free evaluation. Test SKUs (hash split by product group) are scored once at the end; k and the
  * conformal scale are chosen on a separate validation split of the training SKUs.
  * Compared against two naive baselines (global median dims, per-category median dims).
  */

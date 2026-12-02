@@ -22,10 +22,10 @@
 **Visual:** Click **02 Optimize Suite** (default: **10,000 Real Store Orders**). Hold on the green **"Per 1,000 orders shipped"** strip, then point at its footnote. Slide **How many box sizes** from 6 to 12 and back. Briefly show the **padding stress test** table.
 
 **EN:**
-> "BoxSuite picks six right-sized, height-adjustable box sizes for these orders. Per thousand orders, plastic film drops by half and total packaging by about seven to fifteen percent, depending on the boxes a shop uses today, and orders within the EU's 2030 fifty-percent empty-space cap go from five percent to twenty-five. Most orders are still over the cap — and the tool says so."
+> "BoxSuite picks six right-sized, height-adjustable box sizes for these orders. Per thousand orders, plastic film drops by half and total packaging by six and a half to thirteen and a half percent against the same kinds of stock boxes, depending on the boxes a shop uses today, and orders within the EU's 2030 fifty-percent empty-space cap go from five percent to twenty-five. Most orders are still over the cap — and the tool says so."
 
 **繁中：**
-> 「BoxSuite 為這些訂單挑出六種合身、可調高度的箱子。每一千單，塑膠膜少一半、包材總重少約 7–15%（視店家現有箱型而定），符合歐盟 2030 年空箱 50% 上限的訂單從 5% 提升到 25%。多數訂單仍然超標——工具會直接標出來。」
+> 「BoxSuite 為這些訂單挑出六種合身、可調高度的箱子。每一千單，塑膠膜少一半、包材總重在同條件比較下少 6.6–13.5%（視店家現有箱型而定），符合歐盟 2030 年空箱 50% 上限的訂單從 5% 提升到 25%。多數訂單仍然超標——工具會直接標出來。」
 
 ---
 
@@ -46,10 +46,10 @@
 **Visual:** Step 2 → **Export Spec .CSV** (procurement list with quantities per 1,000 orders). Step 3 → drag the **3D fold preview** slider, click **Download 1:1 Factory .DXF**. Flash a terminal: `npm run benchmark` output, then `npm test` → **52 passed**.
 
 **EN:**
-> "The output is something a shop can act on Monday: which box sizes to order and how many per thousand orders — even with plain off-the-shelf sizes only, packaging still drops thirteen percent — plus factory-ready cut files. And in our rate model, smaller boxes also make the median order cheaper to ship — that's why a shop would actually switch."
+> "The output is something a shop can act on Monday: which box sizes to order and how many per thousand orders — even with plain off-the-shelf sizes only, packaging still drops about thirteen percent against our assumed four-box set — plus factory-ready cut files. And in our rate model, smaller boxes also make the median order cheaper to ship — that's why a shop would actually switch."
 
 **繁中：**
-> 「產出的是店家週一就能用的東西：該訂哪些箱型、每千單要幾個——就算只用一般現成尺寸，包材也能少 13%——再加上工廠可直接用的刀模檔。而且在我們的運費模型裡，箱子變小也讓訂單運費中位數下降——這正是店家願意換的理由。」
+> 「產出的是店家週一就能用的東西：該訂哪些箱型、每千單要幾個——就算只用一般現成尺寸，對我們假設的四款箱組包材也能少約 13%——再加上工廠可直接用的刀模檔。而且在我們的運費模型裡，箱子變小也讓訂單運費中位數下降——這正是店家願意換的理由。」
 
 ---
 

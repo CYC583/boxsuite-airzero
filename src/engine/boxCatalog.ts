@@ -1,4 +1,4 @@
-import { BoardGrade, BoxSpec, DimensionsIn } from "./types";
+import { BoardGrade, BoxCatalogId, BoxSpec, DimensionsIn, MM_PER_INCH } from "./types";
 import { computeDimSafeInnerDims } from "./corrugatedPhysics";
 
 /**
@@ -37,6 +37,82 @@ export function getSmbBaselineSuite(grade: BoardGrade = "32-ECT-C"): BoxSpec[] {
       maxWeightLb: 85,
     },
   ];
+}
+
+/**
+ * EU equivalent of the assumed status quo, in metric stock sizes (mm, inner): the same four
+ * sizes rounded to common FEFCO 0201 dimensions — 300×250×200, 400×300×250, 550×450×350 and an
+ * 800×600×450 fallback.
+ */
+export function getEuBaselineSuite(grade: BoardGrade = "32-ECT-C"): BoxSpec[] {
+  const mk = (l: number, w: number, h: number, name: string, maxWeightLb: number, g: BoardGrade) => ({
+    id: `EU-BASE-${l}x${w}x${h}`,
+    name: `${name} (${l}×${w}×${h} mm)`,
+    innerDims: mmToInDims({ l, w, h }),
+    boardGrade: g,
+    maxWeightLb,
+  });
+  return [
+    mk(300, 250, 200, "Standard Small", 45, grade),
+    mk(400, 300, 250, "Standard Medium", 55, grade),
+    mk(550, 450, 350, "Standard Large", 65, grade),
+    mk(800, 600, 450, "Standard XL Fallback", 85, grade === "32-ECT-C" ? "44-ECT-C" : grade),
+  ];
+}
+
+/** The assumed status-quo box set for a catalog: inch sizes (US) or metric sizes (EU) */
+export function getBaselineSuiteFor(
+  catalog: BoxCatalogId | undefined,
+  grade: BoardGrade = "32-ECT-C"
+): BoxSpec[] {
+  return catalog === "eu-metric" ? getEuBaselineSuite(grade) : getSmbBaselineSuite(grade);
+}
+
+function mmToInDims(d: { l: number; w: number; h: number }): DimensionsIn {
+  const r = (mm: number) => Math.round((mm / MM_PER_INCH) * 10000) / 10000;
+  return { l: r(d.l), w: r(d.w), h: r(d.h) };
+}
+
+/**
+ * Common metric FEFCO 0201 stock sizes (inner, mm) as sold by European packaging suppliers,
+ * from small parcels to an 800×600×450 fallback. Boxes 150 mm or taller carry pre-scored
+ * fold-down heights in 50 mm steps (at least 40% of the full height).
+ */
+const RAW_METRIC_CATALOG_MM: Array<{ l: number; w: number; h: number }> = [
+  { l: 150, w: 100, h: 80 },
+  { l: 180, w: 130, h: 100 },
+  { l: 200, w: 150, h: 100 },
+  { l: 200, w: 150, h: 150 },
+  { l: 220, w: 160, h: 100 },
+  { l: 250, w: 150, h: 100 },
+  { l: 250, w: 200, h: 100 },
+  { l: 250, w: 200, h: 150 },
+  { l: 250, w: 250, h: 250 },
+  { l: 300, w: 200, h: 100 },
+  { l: 300, w: 200, h: 150 },
+  { l: 300, w: 200, h: 200 },
+  { l: 300, w: 250, h: 200 },
+  { l: 300, w: 300, h: 300 },
+  { l: 350, w: 250, h: 100 },
+  { l: 350, w: 250, h: 150 },
+  { l: 350, w: 250, h: 250 },
+  { l: 400, w: 300, h: 150 },
+  { l: 400, w: 300, h: 200 },
+  { l: 400, w: 300, h: 300 },
+  { l: 400, w: 400, h: 300 },
+  { l: 450, w: 300, h: 200 },
+  { l: 450, w: 350, h: 250 },
+  { l: 500, w: 350, h: 250 },
+  { l: 500, w: 400, h: 300 },
+  { l: 550, w: 400, h: 300 },
+  { l: 600, w: 400, h: 300 },
+  { l: 600, w: 400, h: 400 },
+  { l: 800, w: 600, h: 450 },
+];
+
+function metricScoreHeightsMm(h: number): number[] {
+  if (h < 150) return [];
+  return [100, 150, 200, 250, 300, 350].filter((s) => s >= h * 0.4 && s < h);
 }
 
 /**
@@ -92,8 +168,27 @@ export function getCandidateCatalog(params: {
   grade?: BoardGrade;
   dimSafe?: boolean;
   multiDepth?: boolean;
+  /** "eu-metric": metric FEFCO sizes in mm; DIM-safe insets never apply to them */
+  catalog?: BoxCatalogId;
 }): BoxSpec[] {
   const grade = params.grade ?? "32-ECT-C";
+  if (params.catalog === "eu-metric") {
+    const multiDepth = params.multiDepth ?? false;
+    return RAW_METRIC_CATALOG_MM.map((d) => {
+      const scoresMm = multiDepth ? metricScoreHeightsMm(d.h) : [];
+      const scoreHeights = scoresMm.map((s) => Math.round((s / MM_PER_INCH) * 10000) / 10000);
+      return {
+        id: `EU-${d.l}x${d.w}x${d.h}`,
+        name: `${d.l}×${d.w}×${d.h} mm${scoreHeights.length ? " [MD]" : ""}`,
+        innerDims: mmToInDims(d),
+        boardGrade: d.l >= 600 && grade === "32-ECT-C" ? "44-ECT-C" : grade,
+        maxWeightLb: d.l >= 600 ? 85 : 65,
+        isDimSafe: false,
+        isMultiDepth: scoreHeights.length > 0,
+        scoreHeightsIn: scoreHeights.length ? scoreHeights : undefined,
+      };
+    });
+  }
   const dimSafe = params.dimSafe ?? false;
   const multiDepth = params.multiDepth ?? false;
 

@@ -14,6 +14,7 @@ import { Order, OrderItem, PackedCarton } from "@/engine/types";
 import { verifyCartonGeometry } from "@/engine/geometryVerifier";
 import { STUDIO_ITEM_PALETTE as ITEM_PALETTE } from "@/components/studioPalette";
 import { Locale } from "@/i18n/translations";
+import { formatDims, useMarket } from "@/lib/market";
 
 interface OrderSandboxDrawerProps {
   order: Order;
@@ -40,6 +41,10 @@ export function OrderSandboxDrawer({
   hasRealOlistOrders,
   locale,
 }: OrderSandboxDrawerProps) {
+  const market = useMarket();
+  const isEu = market === "eu";
+  const displayFactor = (field: "lIn" | "wIn" | "hIn" | "weightLb") =>
+    isEu ? (field === "weightLb" ? 0.45359237 : 2.54) : 1;
   const [editorOpen, setEditorOpen] = React.useState(false);
   const isZh = locale === "zh-TW";
 
@@ -102,8 +107,12 @@ export function OrderSandboxDrawer({
     setNotice(
       clamped
         ? isZh
-          ? "部分預估值超出編輯器範圍（0.5–24 吋），已調整到最近的可用值。"
-          : "Some estimates fell outside the editor range (0.5–24 in) and were adjusted to the nearest allowed value."
+          ? isEu
+            ? "部分預估值超出編輯器範圍（1.3–61 cm），已調整到最近的可用值。"
+            : "部分預估值超出編輯器範圍（0.5–24 吋），已調整到最近的可用值。"
+          : isEu
+            ? "Some estimates fell outside the editor range (1.3–61 cm) and were adjusted to the nearest allowed value."
+            : "Some estimates fell outside the editor range (0.5–24 in) and were adjusted to the nearest allowed value."
         : null
     );
     setPredicted(new Map(next.map((it, i) => [i, { l: it.lIn, w: it.wIn, h: it.hIn }])));
@@ -121,13 +130,17 @@ export function OrderSandboxDrawer({
     field: "lIn" | "wIn" | "hIn" | "weightLb",
     raw: string
   ) => {
-    const parsed = parseFloat(raw);
+    // EU mode edits cm and kg; the engine works in inches and pounds
+    const factor = displayFactor(field);
+    const parsedDisplay = parseFloat(raw);
+    const parsed = parsedDisplay / factor;
     const val = Math.max(0.5, Math.min(24, Number.isFinite(parsed) ? parsed : 1));
+    const shown = (v: number) => Math.round(v * factor * 10) / 10;
     setNotice(
-      Number.isFinite(parsed) && parsed !== val
+      Number.isFinite(parsed) && Math.abs(parsed - val) > 1e-9
         ? isZh
-          ? `數值需介於 0.5 與 24 之間，已改為 ${val}。`
-          : `Values must be between 0.5 and 24; set to ${val}.`
+          ? `數值需介於 ${shown(0.5)} 與 ${shown(24)} 之間，已改為 ${shown(val)}。`
+          : `Values must be between ${shown(0.5)} and ${shown(24)}; set to ${shown(val)}.`
         : null
     );
     const next = order.items.map((it, i) =>
@@ -261,7 +274,7 @@ export function OrderSandboxDrawer({
                 />
                 <span className="font-semibold text-ink">#{p.stepOrder}</span>
                 <span>
-                  {p.origLIn}×{p.origWIn}×{p.origHIn}&quot;
+                  {formatDims({ l: p.origLIn, w: p.origWIn, h: p.origHIn }, market)}
                 </span>
                 <span className="text-steel">
                   ({p.stackedOnIndex === -1
@@ -284,9 +297,13 @@ export function OrderSandboxDrawer({
         <div className="border-t border-hairline bg-sheet px-5 py-4">
           <div className="mb-3 flex items-center justify-between">
             <span className="text-xs font-semibold text-ink">
-              {isZh
-                ? "直接修改商品長寬高（吋）與重量（磅），3D 紙箱即時重算"
-                : "Edit item dimensions (in) & weight (lb) to see live 3D re-packing"}
+              {isEu
+                ? isZh
+                  ? "直接修改商品長寬高（cm）與重量（kg），3D 紙箱即時重算"
+                  : "Edit item dimensions (cm) & weight (kg) to see live 3D re-packing"
+                : isZh
+                  ? "直接修改商品長寬高（吋）與重量（磅），3D 紙箱即時重算"
+                  : "Edit item dimensions (in) & weight (lb) to see live 3D re-packing"}
             </span>
             <button
               type="button"
@@ -390,7 +407,7 @@ export function OrderSandboxDrawer({
                         { key: "lIn", label: "L" },
                         { key: "wIn", label: "W" },
                         { key: "hIn", label: "H" },
-                        { key: "weightLb", label: "lb" },
+                        { key: "weightLb", label: isEu ? "kg" : "lb" },
                       ] as const
                     ).map((f) => (
                       <label key={f.key} className="block">
@@ -399,10 +416,10 @@ export function OrderSandboxDrawer({
                         </span>
                         <input
                           type="number"
-                          min={0.5}
-                          max={24}
-                          step={0.5}
-                          value={it[f.key]}
+                          min={isEu ? Math.round(0.5 * displayFactor(f.key) * 10) / 10 : 0.5}
+                          max={isEu ? Math.round(24 * displayFactor(f.key) * 10) / 10 : 24}
+                          step={isEu ? (f.key === "weightLb" ? 0.1 : 1) : 0.5}
+                          value={isEu ? Math.round(it[f.key] * displayFactor(f.key) * 10) / 10 : it[f.key]}
                           onChange={(e) =>
                             handleFieldChange(idx, f.key, e.target.value)
                           }

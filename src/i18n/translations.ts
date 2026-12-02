@@ -52,6 +52,11 @@ export interface Dictionary {
     boxCountLabel: string;
     boxCountHint: string;
     carrierLabel: string;
+    benchmarkLine: string;
+    benchmarkLineEu: string;
+    advancedHintEu: string;
+    kpiCo2SubEu: string;
+    colInnerEu: string;
     annualOrdersLabel: string;
     advancedToggle: string;
     advancedHint: string;
@@ -107,6 +112,8 @@ export interface Dictionary {
   step3: {
     title: string;
     subtitle: string;
+    titleEu: string;
+    subtitleEu: string;
     length: string;
     width: string;
     height: string;
@@ -218,6 +225,13 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       boxCountLabel: "How many box sizes to stock?",
       boxCountHint: "Fewer boxes save shelf space; more boxes cut wasted air",
       carrierLabel: "Shipping Carrier",
+      benchmarkLine:
+        "Benchmark, 10,000 real Olist orders: −6.6% to −13.5% packaging mass like-for-like (−15.1% vs. our assumed 4-box set; 4 sizes vs. 4: −3.1%).",
+      benchmarkLineEu:
+        "Benchmark, 10,000 real Olist orders in EU mode (metric sizes, materials only): −8.9% packaging mass vs. an assumed 4-box metric set; orders within the 50% cap 5.3% → 30.3%.",
+      advancedHintEu: "Fragile padding, mailers, cardboard grade & baseline boxes",
+      kpiCo2SubEu: "US EPA WARM v16 factors (US end-of-life); no EU factor set applied",
+      colInnerEu: "Inside Size (mm)",
       annualOrdersLabel: "Yearly Order Volume",
       advancedToggle: "Advanced Packaging Options",
       advancedHint: "Fragile padding, 2026/12/21 UPS rules, mailers & board grade",
@@ -264,7 +278,7 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       chartX: "Number of Box Sizes (K)",
       chartWaste: "Waste Saved (kg/yr)",
       chartEu: "≤50% empty (%)",
-      ghgTitle: "Where the CO₂ Savings Come From (MTCO₂e / yr)",
+      ghgTitle: "Where the CO₂ Savings Come From (t CO₂e / yr)",
       ghgBoard: "Less Cardboard Manufactured",
       ghgPlastic: "Less Plastic Bubble Fill",
       ghgTrucks: "Fewer Delivery Truck Trips",
@@ -274,6 +288,9 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
     },
     step3: {
       title: "Check any box for hidden carrier fees & download factory cut files.",
+      titleEu: "Check any box against the 50% empty-space cap & download factory cut files.",
+      subtitleEu:
+        "Enter a box's inside size and what goes in it: see the empty-space ratio (all void fill counts as empty, PPWR Art. 24(3)), the cardboard it takes and the plastic needed to fill the void.",
       subtitle:
         "Suppliers sell boxes by Inside Size, but UPS, FedEx, and USPS scan Outside Size and round every fraction UP. That extra 0.375\" of cardboard wall bumps a 12×12×12\" box up to 13×13×13\".",
       length: "Box Length (in)",
@@ -389,6 +406,13 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       boxCountLabel: "倉庫想準備幾種紙箱尺寸？",
       boxCountHint: "箱種越少越省倉儲空間；箱種越多越省紙板與空氣",
       carrierLabel: "合作物流商",
+      benchmarkLine:
+        "基準測試（10,000 筆真實 Olist 訂單）：同條件比較包材總重減少 6.6–13.5%（對我們假設的 4 箱組 −15.1%；4 種尺寸對 4 種 −3.1%）。",
+      benchmarkLineEu:
+        "基準測試（10,000 筆真實 Olist 訂單，歐盟模式：公制尺寸、只看材料）：對假設的 4 款公制箱組包材總重 −8.9%；空箱率 50% 以內的訂單 5.3% → 30.3%。",
+      advancedHintEu: "易碎緩衝、紙袋、紙板等級與對照組紙箱",
+      kpiCo2SubEu: "使用美國 EPA WARM v16 係數（美國回收／掩埋情境），未套用歐盟係數",
+      colInnerEu: "紙箱內徑（mm）",
       annualOrdersLabel: "每年出貨量",
       advancedToggle: "進階包裝設定（選填）",
       advancedHint: "易碎品緩衝、2026/12/21 新費率、郵寄袋與紙板強度",
@@ -445,6 +469,9 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
     },
     step3: {
       title: "檢查紙箱有沒有多繳冤枉錢，直接下載 1:1 工廠刀模。",
+      titleEu: "檢查任一紙箱是否在 50% 空箱率上限內，並下載 1:1 工廠刀模。",
+      subtitleEu:
+        "輸入紙箱內徑與要裝的商品尺寸，看空箱率（所有緩衝材都算空間，PPWR 第 24(3) 條）、需要的紙板量，以及填滿空隙要用的塑膠量。",
       subtitle:
         "紙箱目錄寫的是「內徑」，但 UPS、FedEx、USPS 掃描的是「外徑」且有小數就無條件進位。紙牆多出 0.375 吋，就讓 12×12×12 吋箱被當成 13×13×13 吋收費。",
       length: "紙箱長度（吋）",

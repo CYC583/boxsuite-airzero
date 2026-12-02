@@ -5,6 +5,7 @@ import { CheckCircle2, Code2, Printer, X } from "lucide-react";
 import { Order, PackedCarton } from "@/engine/types";
 import { verifyCartonGeometry } from "@/engine/geometryVerifier";
 import { Locale } from "@/i18n/translations";
+import { formatDims, formatWeight, useMarket } from "@/lib/market";
 
 interface PackingSlipModalProps {
   open: boolean;
@@ -21,8 +22,10 @@ export function PackingSlipModal({
   carton,
   locale,
 }: PackingSlipModalProps) {
+  const market = useMarket();
   if (!open || !carton) return null;
   const isZh = locale === "zh-TW";
+  const isEu = market === "eu";
   const geo = verifyCartonGeometry(carton);
 
   const handleDownloadSolutionJson = () => {
@@ -136,17 +139,21 @@ export function PackingSlipModal({
                 {isZh ? "有效內徑" : "Inner Size"}
               </div>
               <div className="mt-0.5 font-semibold text-ink">
-                {carton.effectiveInnerDims.l}×{carton.effectiveInnerDims.w}×
-                {carton.effectiveInnerDims.h}&quot;
+                {formatDims(carton.effectiveInnerDims, market)}
               </div>
             </div>
             <div>
               <div className="text-[10px] text-steel uppercase">
-                {isZh ? "總重／計費重" : "Gross / Billed"}
+                {isEu ? (isZh ? "總重" : "Gross weight") : isZh ? "總重／計費重" : "Gross / Billed"}
               </div>
               <div className="mt-0.5 font-semibold text-ink">
-                {carton.grossWeightLb.toFixed(1)} /{" "}
-                {carton.carrier.billableWeightLb} lb
+                {isEu ? (
+                  formatWeight(carton.grossWeightLb, market)
+                ) : (
+                  <>
+                    {carton.grossWeightLb.toFixed(1)} / {carton.carrier.billableWeightLb} lb
+                  </>
+                )}
               </div>
             </div>
             <div>
@@ -154,7 +161,11 @@ export function PackingSlipModal({
                 {isZh ? "紙箱強度" : "Board / BCT"}
               </div>
               <div className="mt-0.5 font-semibold text-ink">
-                {carton.boxSpec.boardGrade} ({carton.board.safeStackLoadLb.toFixed(0)} lb)
+                {carton.boxSpec.boardGrade} (
+                {isEu
+                  ? `${Math.round(carton.board.safeStackLoadLb * 0.45359237)} kg`
+                  : `${carton.board.safeStackLoadLb.toFixed(0)} lb`}
+                )
               </div>
             </div>
           </div>
@@ -171,10 +182,10 @@ export function PackingSlipModal({
                     <th className="px-3.5 py-2.5">#</th>
                     <th className="px-3.5 py-2.5">SKU</th>
                     <th className="px-3.5 py-2.5">
-                      {isZh ? "尺寸 (吋)" : "Size (in)"}
+                      {isEu ? (isZh ? "尺寸" : "Size") : isZh ? "尺寸 (吋)" : "Size (in)"}
                     </th>
                     <th className="px-3.5 py-2.5">
-                      {isZh ? "座標 (X,Y,Z)" : "Pos (X,Y,Z)"}
+                      {isZh ? `座標 (X,Y,Z${isEu ? ", cm" : ", 吋"})` : `Pos (X,Y,Z${isEu ? ", cm" : ", in"})`}
                     </th>
                     <th className="px-3.5 py-2.5">
                       {isZh ? "擺放方式" : "Placement"}
@@ -191,10 +202,12 @@ export function PackingSlipModal({
                         {p.sku}
                       </td>
                       <td className="px-3.5 py-2.5 text-slate">
-                        {p.origLIn}×{p.origWIn}×{p.origHIn}&quot;
+                        {formatDims({ l: p.origLIn, w: p.origWIn, h: p.origHIn }, market)}
                       </td>
                       <td className="px-3.5 py-2.5 text-slate">
-                        ({p.x.toFixed(1)}, {p.y.toFixed(1)}, {p.z.toFixed(1)})
+                        {isEu
+                          ? `(${(p.x * 2.54).toFixed(1)}, ${(p.y * 2.54).toFixed(1)}, ${(p.z * 2.54).toFixed(1)})`
+                          : `(${p.x.toFixed(1)}, ${p.y.toFixed(1)}, ${p.z.toFixed(1)})`}
                       </td>
                       <td className="px-3.5 py-2.5 text-ink">
                         {p.rotationDeg > 0

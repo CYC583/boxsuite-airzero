@@ -257,15 +257,6 @@ export function evaluateFold(
   };
 }
 
-/**
- * Decision-level evaluation over many disjoint, randomly sampled folds of held-out orders
- * (all 13,000 benchmark orders, deduplicated), reported as mean with a 95% t-interval and
- * paired per-fold comparisons against weight-only k-NN and the category-median baseline.
- *
- * The folds' *evaluation* orders are disjoint, but their training sets overlap heavily
- * (each removes only its own orders' SKUs), so the folds are not fully independent and the
- * t-intervals should be read as somewhat optimistic.
- */
 /** The disjoint evaluation folds used by decisionLevelEval (exposed so tests can run them in chunks) */
 export function decisionLevelFolds(
   mixed: CompactOrder[],

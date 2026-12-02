@@ -1,6 +1,6 @@
 "use client";
 
-import { useShowMoney } from "@/lib/market";
+import { formatDims, useMarket, useShowMoney } from "@/lib/market";
 
 import React from "react";
 import dynamic from "next/dynamic";
@@ -29,6 +29,8 @@ import {
 import { generateFefco0201Dxf } from "@/engine/dxfGenerator";
 import { Dictionary, Locale } from "@/i18n/translations";
 import { SensitivityMatrixCard } from "@/components/SensitivityMatrixCard";
+
+const SQM_PER_SQFT = 0.09290304;
 
 const PalletCanvas3D = dynamic(
   () =>
@@ -69,6 +71,8 @@ export function BenchmarkDashboard({
   t,
 }: BenchmarkDashboardProps) {
   const showMoney = useShowMoney();
+  const market = useMarket();
+  const isEu = market === "eu";
   const isZh = locale === "zh-TW";
   const paretoData = React.useMemo(() => {
     if (!output) return [];
@@ -84,12 +88,15 @@ export function BenchmarkDashboard({
     inner: { l: number; w: number; h: number },
     scoreHeightsIn: number[] = []
   ) => {
-    const dxf = generateFefco0201Dxf(inner, undefined, scoreHeightsIn);
+    const dxf = generateFefco0201Dxf(inner, undefined, scoreHeightsIn, isEu ? "mm" : "in");
     const blob = new Blob([dxf], { type: "application/dxf" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `boxsuite-${boxId}-${inner.l}x${inner.w}x${inner.h}.dxf`;
+    const mm = (v: number) => Math.round(v * 25.4);
+    a.download = isEu
+      ? `boxsuite-${boxId}-${mm(inner.l)}x${mm(inner.w)}x${mm(inner.h)}mm.dxf`
+      : `boxsuite-${boxId}-${inner.l}x${inner.w}x${inner.h}.dxf`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -99,8 +106,10 @@ export function BenchmarkDashboard({
     const packed = Math.max(1, output.optimizedMetrics.packedCount);
     // Cartons per 1,000 orders (split shipments can use >1 carton per order)
     const perThousand = (count: number) => Math.round((count / packed) * 1000);
-    const header =
-      "box_id,inner_l_in,inner_w_in,inner_h_in,billed_l_in,billed_w_in,billed_h_in,board_grade,is_multi_depth,order_count,order_share_pct,blank_area_sqft,tare_weight_kg,boxes_per_1000_orders,annual_qty_at_volume,size_type";
+    // EU: metric sizes and board area, no carrier-billed (US inch round-up) columns
+    const header = isEu
+      ? "box_id,inner_l_mm,inner_w_mm,inner_h_mm,board_grade,is_multi_depth,order_count,order_share_pct,blank_area_m2,tare_weight_kg,boxes_per_1000_orders,annual_qty_at_volume,size_type"
+      : "box_id,inner_l_in,inner_w_in,inner_h_in,billed_l_in,billed_w_in,billed_h_in,board_grade,is_multi_depth,order_count,order_share_pct,blank_area_sqft,tare_weight_kg,boxes_per_1000_orders,annual_qty_at_volume,size_type";
     const lines = output.optimizedSuite.map((box) => {
       const count = output.optimizedMetrics.boxUsage[box.id] ?? 0;
       const share =
@@ -118,6 +127,24 @@ export function BenchmarkDashboard({
         5,
         options.includeBulgeTolerance
       );
+      const mm = (v: number) => Math.round(v * 25.4);
+      if (isEu) {
+        return [
+          box.id,
+          mm(box.innerDims.l),
+          mm(box.innerDims.w),
+          mm(box.innerDims.h),
+          box.boardGrade,
+          box.isMultiDepth ? "yes" : "no",
+          count,
+          share,
+          (bm.blankAreaSqFt * SQM_PER_SQFT).toFixed(4),
+          bm.tareWeightKg.toFixed(3),
+          perThousand(count),
+          Math.ceil((perThousand(count) / 1000) * annualVolume),
+          "standard_stock",
+        ].join(",");
+      }
       return [
         box.id,
         box.innerDims.l,
@@ -169,9 +196,14 @@ export function BenchmarkDashboard({
         };
       })
       .filter((x): x is NonNullable<typeof x> => x !== null)
-      .sort((a, b) => b.savedUsd - a.savedUsd)
+      // EU: rank by the empty-space drop (no money); US: by the saving
+      .sort((a, b) =>
+        isEu
+          ? b.baseEmptyPct - b.optEmptyPct - (a.baseEmptyPct - a.optEmptyPct)
+          : b.savedUsd - a.savedUsd
+      )
       .slice(0, 6);
-  }, [output]);
+  }, [output, isEu]);
 
   const perThousand = React.useMemo(
     () =>
@@ -254,7 +286,9 @@ export function BenchmarkDashboard({
 
       {/* Unified 4-Metric Savings Strip; dimmed when the sample is too small to project a year */}
       <div
-        className={`studio-card grid grid-cols-1 divide-y divide-hairline sm:grid-cols-2 sm:divide-x sm:divide-y-0 xl:grid-cols-4 ${
+        className={`studio-card grid grid-cols-1 divide-y divide-hairline sm:divide-x sm:divide-y-0 ${
+          showMoney ? "sm:grid-cols-2 xl:grid-cols-4" : "sm:grid-cols-3"
+        } ${
           perThousand && perThousand.measuredOrders < 200 ? "opacity-45" : ""
         }`}
         aria-label={perThousand && perThousand.measuredOrders < 200 ? "Illustrative only: sample too small" : undefined}
@@ -291,7 +325,9 @@ export function BenchmarkDashboard({
                 {(impact.corrugatedCo2eSavedMT + impact.ldpeCo2eSavedMT).toFixed(1)}{" "}
                 <span className="text-xs font-medium text-steel">
                   {isZh ? "噸 CO₂e（材料）" : "t CO₂e (materials)"}
-                  <span className="block text-[10px] font-normal text-steel">{t.step2.kpiCo2Sub}</span>
+                  <span className="block text-[10px] font-normal text-steel">
+                    {isEu ? t.step2.kpiCo2SubEu : t.step2.kpiCo2Sub}
+                  </span>
                 </span>
               </div>
               <div className="mt-1 font-mono text-[11px] text-steel tabular-nums">
@@ -302,6 +338,8 @@ export function BenchmarkDashboard({
           )}
         </div>
 
+        {/* EU mode: no money card at all (the US rate model does not apply) */}
+        {showMoney && (
         <div className="p-5">
           <div className="text-xs font-medium text-slate">
             {t.step2.kpiMoney}
@@ -310,11 +348,6 @@ export function BenchmarkDashboard({
             <div className="mt-2 h-7 w-28 animate-pulse rounded-lg bg-mist" />
           ) : (
             <>
-              {!showMoney ? (
-                <p className="mt-1.5 text-[11px] leading-relaxed text-steel">
-                  {isZh ? "歐盟模式：不顯示美國運費模型的金額。" : "EU mode: amounts from the US rate model are hidden."}
-                </p>
-              ) : (
               <>
               <div className="mt-1.5 font-mono text-lg font-semibold text-slate tabular-nums">
                 ${(output?.savingPerOrderUsd.median ?? 0).toFixed(2)}
@@ -326,10 +359,10 @@ export function BenchmarkDashboard({
                   : `yearly total $${Math.round(impact.totalSavedUsd).toLocaleString()} (sum over ${annualVolume.toLocaleString()} orders; large parcels add a lot)`}
               </div>
               </>
-              )}
             </>
           )}
         </div>
+        )}
 
         <div className="p-5">
           <div className="text-xs font-medium text-slate">
@@ -437,8 +470,8 @@ export function BenchmarkDashboard({
             <thead>
               <tr className="border-b border-hairline bg-stone font-mono text-[11px] text-steel uppercase">
                 <th className="px-6 py-3">{t.step2.colSku}</th>
-                <th className="px-4 py-3">{t.step2.colInner}</th>
-                <th className="px-4 py-3">{t.step2.colBilled}</th>
+                <th className="px-4 py-3">{isEu ? t.step2.colInnerEu : t.step2.colInner}</th>
+                {!isEu && <th className="px-4 py-3">{t.step2.colBilled}</th>}
                 <th className="px-4 py-3">{t.step2.colUsage}</th>
                 <th className="px-4 py-3">{t.step2.colBoard}</th>
                 <th className="px-6 py-3 text-right no-print">
@@ -483,11 +516,13 @@ export function BenchmarkDashboard({
                       )}
                     </td>
                     <td className="px-4 py-3 font-mono text-ink tabular-nums">
-                      {box.innerDims.l}×{box.innerDims.w}×{box.innerDims.h}&quot;
+                      {formatDims(box.innerDims, market)}
                     </td>
-                    <td className="px-4 py-3 font-mono text-slate tabular-nums">
-                      {billed.l}×{billed.w}×{billed.h}&quot;
-                    </td>
+                    {!isEu && (
+                      <td className="px-4 py-3 font-mono text-slate tabular-nums">
+                        {billed.l}×{billed.w}×{billed.h}&quot;
+                      </td>
+                    )}
                     <td className="px-4 py-3 font-mono tabular-nums">
                       <div className="flex items-center gap-2.5">
                         <div className="h-1.5 w-16 overflow-hidden rounded-full bg-mist">
@@ -502,7 +537,9 @@ export function BenchmarkDashboard({
                       </div>
                     </td>
                     <td className="px-4 py-3 font-mono text-slate tabular-nums">
-                      {bm.blankAreaSqFt.toFixed(2)} ft²
+                      {isEu
+                        ? `${(bm.blankAreaSqFt * SQM_PER_SQFT).toFixed(3)} m²`
+                        : `${bm.blankAreaSqFt.toFixed(2)} ft²`}
                     </td>
                     <td className="px-6 py-3 text-right no-print">
                       <button
@@ -643,8 +680,8 @@ export function BenchmarkDashboard({
                         <span className="text-slate">{r.label}</span>
                         <span className="font-mono font-semibold text-ink tabular-nums">
                           {r.upperBound
-                            ? `≤ ${r.val.toFixed(2)} MT`
-                            : `${r.val.toFixed(2)} MT (${pct.toFixed(0)}%)`}
+                            ? `≤ ${r.val.toFixed(2)} t`
+                            : `${r.val.toFixed(2)} t (${pct.toFixed(0)}%)`}
                         </span>
                       </div>
                       {r.upperBound ? (
@@ -718,6 +755,7 @@ export function BenchmarkDashboard({
               Math.max(1, output.optimizedMetrics.packedCount)
             }
             isZh={isZh}
+            metric={isEu}
           />
         );
       })()}

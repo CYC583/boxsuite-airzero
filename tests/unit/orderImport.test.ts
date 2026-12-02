@@ -50,12 +50,35 @@ describe("Order import (file detection, Shopify join, summary for the UI)", () =
     if (!res.ok) return;
     expect(res.shopifyNotes).toBeNull();
     expect(res.summary).toBe(
-      "shop.csv (1) · 1 row skipped (a side >48 in) · 1 row had no weight; 1 lb assumed"
+      "shop.csv (1) · 1 row skipped (a side >122 cm / 48 in) · 1 row had no weight; 0.45 kg (1 lb) assumed"
     );
   });
 
   it("returns the parser's error for an invalid file", async () => {
     const res = await importOrderFiles([{ name: "bad.csv", text: "just,one,line" }], neverLoad, true);
     expect(res.ok).toBe(false);
+  });
+
+  it("reads unit-suffixed headers, tab-separated text and mm sizes, and counts flags", async () => {
+    const tsv = [
+      "Order ID\tLength (mm)\tWidth (mm)\tHeight (mm)\tWeight (kg)\tShips in own packaging\tFragile",
+      "A\t200\t150\t100\t0.5\tyes\t",
+      "B\t120\t80\t60\t0.2\tyes\t",
+      "B\t120\t80\t60\t0.2\t\tyes",
+    ].join("\n");
+    const res = await importOrderFiles([{ name: "shop.tsv", text: tsv }], neverLoad, false);
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.orders).toHaveLength(2);
+    const a = res.orders[0].items[0];
+    expect(a.lIn).toBeCloseTo(20 / 2.54, 2);
+    expect(a.weightLb).toBeCloseTo(500 / 453.59237, 2);
+    expect(res.hasSippFlags).toBe(true);
+    expect(res.summary).toContain("2 rows marked to ship in own packaging (option turned on)");
+    expect(res.summary).toContain("1 row marked fragile");
+    // B's flag sits on a two-item order, so it cannot take effect
+    expect(res.warnings).toEqual([
+      "1 own-packaging flag is on multi-item orders and has no effect: only single-item orders can ship in their own packaging.",
+    ]);
   });
 });

@@ -127,11 +127,14 @@ function CadDimensionRulers({
   w,
   h,
   accentHex,
+  metric = false,
 }: {
   l: number;
   w: number;
   h: number;
   accentHex: string;
+  /** EU mode: label in mm instead of inches */
+  metric?: boolean;
 }) {
   const pad = 0.65;
   return (
@@ -168,7 +171,9 @@ function CadDimensionRulers({
         style={{ pointerEvents: "none" }}
       >
         <div className="whitespace-nowrap rounded border border-hairline/80 bg-sheet/92 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate shadow-xs">
-          {l}×{w}×{h}&quot;
+          {metric
+            ? `${Math.round(l * 25.4)}×${Math.round(w * 25.4)}×${Math.round(h * 25.4)} mm`
+            : <>{Math.round(l * 100) / 100}×{Math.round(w * 100) / 100}×{Math.round(h * 100) / 100}&quot;</>}
         </div>
       </Html>
     </group>
@@ -767,7 +772,8 @@ function SingleCartonAssembly({
         </mesh>
 
         {/* 3D CAD Dimension Rulers */}
-        <CadDimensionRulers l={l} w={w} h={h} accentHex={accentHex} />
+        {/* showMoney is false only in EU mode, which also uses metric labels */}
+        <CadDimensionRulers l={l} w={w} h={h} accentHex={accentHex} metric={!showMoney} />
 
         {/* Hinged Top Flaps */}
         <HingedTopFlaps

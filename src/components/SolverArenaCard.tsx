@@ -109,9 +109,13 @@ export function SolverArenaCard({
               </span>
               )}
               <span className="rounded-full border border-hairline bg-stone px-2 py-0.5 font-mono text-[10px] text-slate">
-                {isZh
-                  ? `${arena.ordersEvaluated} 單即時對照（含大型超重附加費）`
-                  : `${arena.ordersEvaluated}-order live race slice (incl. AHS surcharges)`}
+                {showMoney
+                  ? isZh
+                    ? `${arena.ordersEvaluated} 單即時對照（含大型超重附加費）`
+                    : `${arena.ordersEvaluated}-order live race slice (incl. AHS surcharges)`
+                  : isZh
+                    ? `${arena.ordersEvaluated} 單即時對照（依材料與 50% 上限）`
+                    : `${arena.ordersEvaluated}-order live race slice (materials + 50% cap)`}
               </span>
             </div>
             <p className="mt-0.5 text-xs text-slate">
@@ -148,9 +152,13 @@ export function SolverArenaCard({
         <div className="lg:col-span-7">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-slate">
             <span>
-              {isZh
-                ? "複合目標函數 J(B) 收斂曲線（運費＋空箱率超過 50% 懲罰＋紙板，越低越好）"
-                : "Composite Objective J(B) Convergence (cost + >50% empty-space penalty + board)"}
+              {showMoney
+                ? isZh
+                  ? "複合目標函數 J(B) 收斂曲線（運費＋空箱率超過 50% 懲罰＋紙板，越低越好）"
+                  : "Composite Objective J(B) Convergence (cost + >50% empty-space penalty + board)"
+                : isZh
+                  ? "目標函數 J(B) 收斂曲線（紙板＋塑膠重量＋空箱率超過 50% 懲罰，越低越好）"
+                  : "Objective J(B) Convergence (board + plastic mass + >50% empty-space penalty)"}
             </span>
             {latestPoint && (
               <span className="rounded-md bg-stone px-2 py-0.5 text-ink tabular-nums">

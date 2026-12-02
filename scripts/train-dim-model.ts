@@ -3,7 +3,8 @@
  *
  *   npm run train:dims
  *
- * 1. SKU level: test = 20% of unique SKUs by hash; k, weight scaling, the listing-feature
+ * 1. SKU level: test = 20% of product groups (category + weight + sorted dims, so variant
+ *    listings with identical attributes never straddle train and test); k, weight scaling, the listing-feature
  *    weight (name / description length, photo count; 0 = weight only) and the conformal
  *    scale are chosen on a separate validation split of the training SKUs. Reports volume
  *    error, same-box rate and undersize rate vs. weight-only k-NN and two naive baselines.

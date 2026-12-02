@@ -18,13 +18,20 @@ Choosing sizes does most of the board saving; **multi-depth boxes cut the remain
 ## Robustness
 
 - **Standard stock sizes only** (5 of the 6 default sizes are custom "DIM-safe" insets that need a supplier quote): −13.9%, within cap 5.3% → 22.4% — this still uses pre-scored multi-depth versions, which not every supplier stocks. Plain stock sizes, no multi-depth: **−13.0%**, 11.5%.
-- **Like-for-like** (the stock boxes also get mailers and diagonal placement): 6 vs. 4 sizes −13.5%; same number of sizes (4 vs. 4) −3.1%.
+- **Like-for-like: −6.6% to −13.5%** (the stock boxes also get mailers and diagonal placement): vs. 4 stock sizes −13.5%, vs. 6 −8.2%, vs. 10 common stock sizes −6.6%; same number of sizes (4 vs. 4) −3.1%. Without those features on the stock side: vs. 6 −9.6%, vs. 10 −8.0%.
+- **Phased adoption:** plain stock sizes −13.0% (cap 11.5%) → + pre-scored multi-depth −13.9% (cap 22.4%) → + custom DIM-safe sizes (US) −15.1% (cap 25.4%).
 - **Out of sample** (box set designed on half the orders, scored on the other half): −15.2%, vs. −15.9% in sample — no overfitting.
 - **Void-fill assumption:** LDPE = 1.5 g per liter of void, *assuming the void is fully filled with air pillows* (from Pregis 200×130 mm air-pillow film specs, ≈1.2–1.6 g/L). At 60% fill: LDPE 40.1 → 19.6 kg, total −13.7%. A shop that fills with kraft paper has no LDPE to save, but the void volume (−51%) and the board saving still apply.
 - **Thicker cushioning for fragile goods** (box set re-optimized at each padding, `npm run benchmark`): 1 cm per side −11.2% (cap 3.8% → 18.3%); 2 cm −5.7% (1.4% → 6.3%). The in-app padding table instead re-packs the *same* box set at each padding, so its rows differ (e.g. 1 cm: 16.3% within cap). Less padding than needed would trade packaging for breakage, which costs far more than the box; fragile SKUs should keep their padding, and the pilot would track damage claims.
 - **Multi-item orders only** (3,000): −9.3%, within cap 7.3% → 34.7%.
 
 ## Size estimator (ML) details
+
+| Held-out test SKUs (1,717) | Volume error | Same box | Box too small |
+|---|---|---|---|
+| Category median | ×1.98 | 8.2% | 58.8% |
+| k-NN, weight only | ×1.64 | 14.1% | 54.6% |
+| **k-NN + listing features** | **×1.54** | **21.4%** | **48.2%** |
 
 - **Features.** Log weight, plus log(1 + name length), log(1 + description length) and log(1 + photo count), standardised on the training SKUs (`npm run prepare:features` builds them from the public Olist products table). Price is left out: it is in BRL on Olist and in an unknown currency in a Shopify export, so it would not transfer. A query's unknown features are left out of its distance, so with weight alone the model behaves like weight-only k-NN.
 - **Protocol.** Test = 20% of *product groups* by hash (category + weight + sorted dims), scored once — grouping keeps Olist's identical variant listings on one side; splitting by SKU id let 16% of test SKUs have an identical twin in training and inflated earlier results. On a separate validation split (1,326 SKUs) we searched k ∈ {5, 9, 15, 25, 40, 60} × cube-root scaling on/off × listing-feature weight ∈ {0, 0.05, 0.1, 0.15, 0.25, 0.4}: k = 9, scaling off, weight 0.25 won (validation error ×1.55 vs. ×1.61 for the best weight-only setting, k = 25). Empty or zero feature values are treated as unknown, and standardised features are clamped to ±3 sd.
@@ -34,6 +41,20 @@ Choosing sizes does most of the board saving; **multi-depth boxes cut the remain
 - **What we can't claim yet.** Hyper-parameters are chosen on SKU-level validation data that can overlap the decision-level folds; the folds share most of their training data, so all intervals are somewhat optimistic. Single-item box choice from an estimate is still unreliable (48.2% pick a box that is too small; covering 90% of items needs every side ×2.00, test coverage 91.1%, after which 24.9% exceed every stock box), so estimates only *plan* the box set.
 - **In the product.** The Shopify import shows how each product type was mapped and lists the SKUs to measure first (unknown type or few similar products, then most units shipped).
 - Code: `dimensionPredictor.ts`, `dimModelEval.ts`; `npm run train:dims` retrains deterministically and a test asserts the published metrics equal what the code produces.
+
+## CO₂e and scale
+
+- Per 50,000 orders/yr: ≈5.5 t packaging avoided and **≈13.6 t CO₂e from materials** (US EPA WARM v16, Exhibit 1-1: avoiding a box saves the gap between its end of life and source reduction, −5.58 t/short ton — 2.44 if it would have been recycled (−3.14), 5.76 if landfilled (+0.18); LDPE film 1.82). We assume every avoided box would have been recycled (range up to 27.4 t if landfilled); weighting by the US corrugated-box recycling rate (96.5% in 2018, US EPA) gives ≈14.1 t. These are US end-of-life factors; EU figures would differ and we have not computed them.
+- Freight CO₂e is left out of the headline: parcel networks do not shrink truck trips one-for-one, so our ≈13.9 t trailer estimate is only an upper bound.
+- **Scale (hypothetical):** the saving is ≈0.11 kg of packaging per order. If 1,000 shops of this size switched (an assumption, not a forecast), that is ≈5,500 t of packaging a year.
+
+## US shipping cost model
+
+Money is the adoption incentive, not the goal. In our Zone-5 ground rate approximation (calibrated to the UPS 2027 $12.70 minimum, × 0.75), the median order costs $28.04 → $23.24, and the median *per-order* saving is $6.74 (IQR $3.19–$15.94 — a median of differences, so not $28.04 − $23.24); 3.5% of orders cost more. Part of the gap is large boxes: 9.6% of orders hit the Additional Handling Surcharge in the stock set vs. 4.1%. The app leads with the per-order median and also shows the yearly sum, which those large parcels pull up.
+
+## EU mode
+
+EU mode chooses each order's box and the box set on board + plastic mass with a penalty above 50% empty space — no carrier rates, no inch round-up, no DIM-safe sizes — from metric FEFCO 0201 stock sizes (150×100×80 to 800×600×450 mm), against an assumed 4-box metric set (300×250×200, 400×300×250, 550×450×350, 800×600×450 mm). On the same 10,000 orders: packaging −8.9%, LDPE 66.4 → 36.5 kg per 1,000 orders, within the 50% cap 5.3% → 30.3% — identical with UPS or DHL selected (`npm run benchmark`; a unit test checks the box set does not change with the carrier). It is lower than the US −15.1%; our reading (not separately measured) is that the metric catalog has no custom inset sizes and its baseline set differs. CO₂e in EU mode still uses US EPA WARM factors, and the app labels it that way.
 
 ## Data caveat
 

@@ -75,6 +75,7 @@ export function runSolverArena(params: {
     grade: options.boardGrade,
     dimSafe: options.enableDimSafe,
     multiDepth: options.enableMultiDepth,
+    catalog: options.catalog,
   });
   const fallbackIdx = catalog.length - 1;
   const poolLen = catalog.length - 1;
@@ -92,7 +93,8 @@ export function runSolverArena(params: {
       } else {
         const ppwrPen = res.ppwrCompliant ? 0 : 2.5;
         const matPen = res.totalBoardKg * 5.0 + res.totalLdpeKg * 8.0;
-        row[b] = res.totalCostUsd + ppwrPen + matPen;
+        // EU (materials) mode: no carrier cost in the objective
+        row[b] = (options.objective === "materials" ? 0 : res.totalCostUsd) + ppwrPen + matPen;
       }
     }
     return row;

@@ -12,17 +12,30 @@ interface PalletCanvas3DProps {
   baselineFt3PerOrder?: number;
   optimizedFt3PerOrder?: number;
   isZh: boolean;
+  /** EU mode: a 1200×800 mm EUR pallet and metric labels instead of the 48×40" GMA pallet */
+  metric?: boolean;
 }
 
-// 48×40" deck × 48" stack = 53.3 ft³; assume 85% cube utilisation for mixed cartons
-const PALLET_USABLE_FT3 = ((48 * 40 * 48) / 1728) * 0.85;
+interface PalletSpec {
+  l: number;
+  w: number;
+  maxStackH: number;
+}
 
-// Standard North American GMA Pallet: 48" x 40", max safe stack height 48"
-const PALLET_L = 48;
-const PALLET_W = 40;
-const MAX_STACK_H = 48;
+// Standard North American GMA pallet: 48" x 40", max safe stack height 48"
+const GMA_PALLET: PalletSpec = { l: 48, w: 40, maxStackH: 48 };
+// EUR pallet (EN 13698-1): 1200 × 800 mm, stacked to 1200 mm (in inches, the engine unit)
+const EUR_PALLET: PalletSpec = { l: 1200 / 25.4, w: 800 / 25.4, maxStackH: 1200 / 25.4 };
 
-function computePalletLoad(box: DimensionsIn) {
+/** Deck × stack height, 85% cube utilisation for mixed cartons */
+function palletUsableFt3(p: PalletSpec): number {
+  return ((p.l * p.w * p.maxStackH) / 1728) * 0.85;
+}
+
+function computePalletLoad(box: DimensionsIn, pallet: PalletSpec) {
+  const PALLET_L = pallet.l;
+  const PALLET_W = pallet.w;
+  const MAX_STACK_H = pallet.maxStackH;
   // Try both horizontal orientations on 48x40 pallet
   const fitA =
     Math.floor(PALLET_L / Math.max(1, box.l)) *
@@ -67,7 +80,10 @@ function computePalletLoad(box: DimensionsIn) {
   };
 }
 
+/** A 48×40" deck (PalletStack stretches it to the pallet in use) */
 function WoodenPalletBase() {
+  const PALLET_L = 48;
+  const PALLET_W = 40;
   return (
     <group>
       {/* Top deck boards */}
@@ -100,15 +116,20 @@ function PalletStack({
   load,
   boxColor,
   edgeColor,
+  pallet,
 }: {
   offsetX: number;
   load: ReturnType<typeof computePalletLoad>;
   boxColor: string;
   edgeColor: string;
+  pallet: PalletSpec;
 }) {
   return (
     <group position={[offsetX, 0, 0]} scale={[0.1, 0.1, 0.1]}>
-      <WoodenPalletBase />
+      {/* The deck model is a 48×40" pallet: stretch it to the pallet in use */}
+      <group scale={[pallet.l / 48, 1, pallet.w / 40]}>
+        <WoodenPalletBase />
+      </group>
       {load.positions.slice(0, 320).map((pos, idx) => (
         <mesh key={idx} position={pos} castShadow receiveShadow>
           <boxGeometry
@@ -132,13 +153,16 @@ export function PalletCanvas3D({
   baselineFt3PerOrder,
   optimizedFt3PerOrder,
   isZh,
+  metric = false,
 }: PalletCanvas3DProps) {
+  const pallet = metric ? EUR_PALLET : GMA_PALLET;
+  const usableFt3 = palletUsableFt3(pallet);
   const pallets = (ft3: number | undefined) =>
-    ft3 !== undefined ? (ft3 * 1000) / PALLET_USABLE_FT3 : null;
+    ft3 !== undefined ? (ft3 * 1000) / usableFt3 : null;
   const basePallets = pallets(baselineFt3PerOrder);
   const optPallets = pallets(optimizedFt3PerOrder);
-  const baseLoad = useMemo(() => computePalletLoad(baselineBoxIn), [baselineBoxIn]);
-  const optLoad = useMemo(() => computePalletLoad(optimizedBoxIn), [optimizedBoxIn]);
+  const baseLoad = useMemo(() => computePalletLoad(baselineBoxIn, pallet), [baselineBoxIn, pallet]);
+  const optLoad = useMemo(() => computePalletLoad(optimizedBoxIn, pallet), [optimizedBoxIn, pallet]);
   const gainPct =
     baseLoad.totalBoxes > 0
       ? Math.round(((optLoad.totalBoxes - baseLoad.totalBoxes) / baseLoad.totalBoxes) * 100)
@@ -149,9 +173,13 @@ export function PalletCanvas3D({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-6 py-4">
         <div>
           <h3 className="text-sm font-semibold text-ink">
-            {isZh
-              ? "3D 倉庫棧板裝載模擬（標準 48×40\" GMA 棧板）"
-              : "3D Warehouse Pallet Load Simulation (48×40\" GMA Pallet)"}
+            {metric
+              ? isZh
+                ? "3D 倉庫棧板裝載模擬（EUR 棧板 1200×800 mm）"
+                : "3D Warehouse Pallet Load Simulation (EUR pallet, 1200×800 mm)"
+              : isZh
+                ? "3D 倉庫棧板裝載模擬（標準 48×40\" GMA 棧板）"
+                : "3D Warehouse Pallet Load Simulation (48×40\" GMA Pallet)"}
           </h3>
           <p className="mt-0.5 text-xs text-slate">
             {isZh
@@ -211,12 +239,14 @@ export function PalletCanvas3D({
             load={baseLoad}
             boxColor="#D6A97A"
             edgeColor="#E11D48"
+            pallet={pallet}
           />
           <PalletStack
             offsetX={3.4}
             load={optLoad}
             boxColor="#CFA172"
             edgeColor="#059669"
+            pallet={pallet}
           />
           <OrbitControls
             enablePan={false}

@@ -33,10 +33,10 @@ Shops that stock a few standard boxes ship mostly air and fill it with plastic a
 | Void to fill (any material) | 44,584 L | 21,842 L | −51% |
 | Corrugated board | 660.4 kg | 584.8 kg | −11.5% |
 | LDPE air-pillow film (derived: 1.5 g/L of void, if filled with pillows) | 66.9 kg | 32.6 kg | −51% |
-| **Total packaging** | **727.3 kg** | **617.4 kg** | **−15.1%** (like-for-like vs. 10 stock sizes: −6.6%) |
+| **Total packaging** | **727.3 kg** | **617.4 kg** | **−15.1%** vs. this assumed set |
 | Orders with ≤50% empty space (EU PPWR Art. 24 cap, from 2030) | 5.3% | 25.4% | ×4.8 |
 
-- **The saving depends on the shop's current boxes.** The 4-box set is our assumption. Like-for-like (stock sets get the same packing features): vs. 6 stock sizes −8.2%, vs. 10 −6.6%; same number of sizes (4 vs. 4) −3.1%.
+- **Like-for-like: −6.6% to −13.5%** (−15.1% vs. our assumed 4-box set; 4 sizes vs. 4: −3.1%). The saving depends on the shop's current boxes; like-for-like means the stock sets get the same packing features: vs. 4 stock sizes −13.5%, vs. 6 −8.2%, vs. 10 −6.6%.
 - **Robust:** out of sample (designed on half the orders, scored on the other half) −15.2%; plain off-the-shelf sizes only −13.0%; 1 cm padding −11.2%.
 - **Honest about what's left:** 74.6% of orders are still over the cap — 90% are single items, where a fixed box set has a ceiling.
 - **CO₂e (materials, US EPA WARM v16):** ≈13.6 t per 50,000 orders a year if every avoided box would have been recycled (≈14.1 t at the US 96.5% box recycling rate).
@@ -105,7 +105,7 @@ Upload a CSV with `order_id`, dimensions (`length_cm`/`width_cm`/`height_cm` or 
 - `ships_in_own_packaging` — the item can ship in its sales packaging, no shipper box (turn on *ship sturdy items in own packaging* in Advanced options; it applies to the baseline too). Once the column exists, unflagged items are "no".
 - `fragile` — at least 2 cm of cushioning per side, never a mailer or own-packaging shipment.
 
-Shopify: select the orders export and the products export together; product tags `ships-in-own-packaging` and `fragile` work the same way. **EU mode** (Step 2 → Market) chooses sizes on materials and the 50% cap only and hides the US dollar figures.
+Shopify: select the orders export and the products export together; product tags `ships-in-own-packaging` and `fragile` work the same way. **EU mode** (Step 2 → Market) picks from metric FEFCO sizes in mm on materials and the 50% cap only (same box set whichever carrier), hides the US dollar figures and carrier settings: −8.9% packaging vs. an assumed 4-box metric set, 5.3% → 30.3% within the cap. A metric sample CSV (cm/g) is offered in EU mode.
 
 ## Run and verify
 

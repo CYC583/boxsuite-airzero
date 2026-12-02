@@ -72,7 +72,7 @@ export function SensitivityMatrixCard({
                 {isZh ? "年度減廢 (kg)" : "Waste Cut (kg/yr)"}
               </th>
               <th className="px-4 py-2.5">
-                {isZh ? "年度減碳 (MT)" : "CO₂e Cut (MT)"}
+                {isZh ? "年度減碳（t）" : "CO₂e Cut (t)"}
               </th>
               {showMoney && (
                 <th className="px-6 py-2.5 text-right">
@@ -117,7 +117,7 @@ export function SensitivityMatrixCard({
                     {r.wasteSavedKg.toLocaleString()} kg
                   </td>
                   <td className="px-4 py-3 font-mono text-sage tabular-nums">
-                    {r.co2eSavedMT.toFixed(2)} MT
+                    {r.co2eSavedMT.toFixed(2)} t
                   </td>
                   {showMoney && (
                     <td className="px-6 py-3 text-right font-mono font-semibold text-cobalt tabular-nums">

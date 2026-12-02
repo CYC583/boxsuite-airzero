@@ -37,6 +37,7 @@ import {
 import {
   DIAGONAL_SHOWCASE_ORDER,
   getCandidateCatalog,
+  getEuBaselineSuite,
   getSmbBaselineSuite,
   HERO_SHOWCASE_ORDER,
 } from "@/engine/boxCatalog";
@@ -108,14 +109,29 @@ const MULTIDEPTH_SHOWCASE_ORDER: Order = {
   ],
 };
 
+// Flags: "ships_in_own_packaging" only takes effect on single-item orders (ORD-1005);
+// "fragile" always gets a box with at least 2 cm padding (ORD-1001's mug).
 const SAMPLE_CSV_CONTENT = [
   "order_id,sku,category,length_in,width_in,height_in,weight_lb,ships_in_own_packaging,fragile",
   "ORD-1001,CERAMIC-MUG,housewares,6.5,4.0,4.5,1.1,,yes",
   "ORD-1001,COFFEE-GRINDER,small_appliances,5.5,3.0,4.2,0.9,,",
   "ORD-1002,CARBON-TRIPOD,electronics,15.0,2.0,1.5,1.4,,",
   "ORD-1003,COTTON-HOODIE,fashion_male_clothing,11.0,8.5,1.8,0.8,,",
-  "ORD-1004,HARDCOVER-BOOK,books,10.0,8.0,2.0,1.6,yes,",
+  "ORD-1004,HARDCOVER-BOOK,books,10.0,8.0,2.0,1.6,,",
   "ORD-1004,DESK-LAMP,housewares,9.0,6.0,4.5,2.1,,",
+  "ORD-1005,BOXED-BLENDER,small_appliances,9.0,8.0,15.0,7.5,yes,",
+].join("\n");
+
+/** The same sample in centimetres and grams, offered in EU mode */
+const SAMPLE_CSV_CONTENT_METRIC = [
+  "order_id,sku,category,length_cm,width_cm,height_cm,weight_g,ships_in_own_packaging,fragile",
+  "ORD-1001,CERAMIC-MUG,housewares,16.5,10.2,11.4,500,,yes",
+  "ORD-1001,COFFEE-GRINDER,small_appliances,14.0,7.6,10.7,410,,",
+  "ORD-1002,CARBON-TRIPOD,electronics,38.1,5.1,3.8,635,,",
+  "ORD-1003,COTTON-HOODIE,fashion_male_clothing,27.9,21.6,4.6,360,,",
+  "ORD-1004,HARDCOVER-BOOK,books,25.4,20.3,5.1,725,,",
+  "ORD-1004,DESK-LAMP,housewares,22.9,15.2,11.4,950,,",
+  "ORD-1005,BOXED-BLENDER,small_appliances,22.9,20.3,38.1,3400,yes,",
 ].join("\n");
 
 export default function BoxSuiteStudioPage() {
@@ -197,15 +213,23 @@ export default function BoxSuiteStudioPage() {
   const [annualVolume, setAnnualVolume] = useState<number>(50000);
   const [market, setMarket] = useState<Market>("us");
   const [slipModalOpen, setSlipModalOpen] = useState<boolean>(false);
-  const [customBaseline, setCustomBaseline] = useState<BoxSpec[]>(() =>
+  const [customBaselineUs, setCustomBaselineUs] = useState<BoxSpec[]>(() =>
     getSmbBaselineSuite("32-ECT-C")
   );
+  // EU mode compares against the same four boxes in metric stock sizes (edited in mm)
+  const [customBaselineEu, setCustomBaselineEu] = useState<BoxSpec[]>(() =>
+    getEuBaselineSuite("32-ECT-C")
+  );
+  const isEu = market === "eu";
+  const customBaseline = isEu ? customBaselineEu : customBaselineUs;
+  const setCustomBaseline = isEu ? setCustomBaselineEu : setCustomBaselineUs;
 
   // Dataset & Worker State
   const [datasetMode, setDatasetMode] = useState<DatasetMode>("olist-10k"); // mixed single + multi-item orders: the representative default
   const [customCsvInfo, setCustomCsvInfo] = useState<string | null>(null);
   const [shopifyNotes, setShopifyNotes] = useState<ShopifyNotes | null>(null);
   const [csvError, setCsvError] = useState<string | null>(null);
+  const [importWarnings, setImportWarnings] = useState<string[]>([]);
   const [cleaningReport, setCleaningReport] = useState<CleaningReport | null>(
     null
   );
@@ -226,9 +250,10 @@ export default function BoxSuiteStudioPage() {
       ldpeGramsPerLiter: DEFAULT_LDPE_GRAMS_PER_LITER,
       includeBulgeTolerance: false,
       carrierRateDiscount: 0.75,
-      // EU mode: choose sizes on materials + the 50% cap only, without US inch-rounded DIM-safe sizes
+      // EU mode: metric stock sizes, every box picked on materials + the 50% cap only (no
+      // carrier rates), and no US inch-rounded DIM-safe sizes
       objective: market === "eu" ? ("materials" as const) : ("cost" as const),
-      ...(market === "eu" ? { enableDimSafe: false } : {}),
+      ...(market === "eu" ? { enableDimSafe: false, catalog: "eu-metric" as const } : {}),
     }),
     [
       market,
@@ -283,7 +308,8 @@ export default function BoxSuiteStudioPage() {
             ? DIAGONAL_SHOWCASE_ORDER
             : MULTIDEPTH_SHOWCASE_ORDER;
 
-    const baseSuite = getSmbBaselineSuite(boardGrade);
+    const baseSuite = isEu ? getEuBaselineSuite(boardGrade) : getSmbBaselineSuite(boardGrade);
+    const mm = (v: number) => Math.round((v / 25.4) * 10000) / 10000;
     const baselineRes = packOrderWithSuite(activeOrder, baseSuite, {
       ...options,
       enableDimSafe: false,
@@ -297,30 +323,49 @@ export default function BoxSuiteStudioPage() {
     const optSuite: BoxSpec[] =
       presetKey === "multidepth"
         ? [
-            {
-              id: "MD-12x10x8",
-              name: '12×10×8" Multi-Depth',
-              innerDims: { l: 12, w: 10, h: 8 },
-              boardGrade,
-              maxWeightLb: 45,
-              isMultiDepth: true,
-              scoreHeightsIn: [4, 6],
-            },
+            isEu
+              ? {
+                  id: "EU-MD-300x250x200",
+                  name: "300×250×200 mm Multi-Depth",
+                  innerDims: { l: mm(300), w: mm(250), h: mm(200) },
+                  boardGrade,
+                  maxWeightLb: 45,
+                  isMultiDepth: true,
+                  scoreHeightsIn: [mm(100), mm(150)],
+                }
+              : {
+                  id: "MD-12x10x8",
+                  name: '12×10×8" Multi-Depth',
+                  innerDims: { l: 12, w: 10, h: 8 },
+                  boardGrade,
+                  maxWeightLb: 45,
+                  isMultiDepth: true,
+                  scoreHeightsIn: [4, 6],
+                },
           ]
         : presetKey === "diagonal"
           ? [
-              {
-                id: "OPT-14x10x4",
-                name: '14×10×4" Diagonal Fit',
-                innerDims: { l: 14, w: 10, h: 4 },
-                boardGrade,
-                maxWeightLb: 40,
-              },
+              isEu
+                ? {
+                    id: "EU-350x250x100",
+                    name: "350×250×100 mm Diagonal Fit",
+                    innerDims: { l: mm(350), w: mm(250), h: mm(100) },
+                    boardGrade,
+                    maxWeightLb: 40,
+                  }
+                : {
+                    id: "OPT-14x10x4",
+                    name: '14×10×4" Diagonal Fit',
+                    innerDims: { l: 14, w: 10, h: 4 },
+                    boardGrade,
+                    maxWeightLb: 40,
+                  },
             ]
           : getCandidateCatalog({
               grade: boardGrade,
-              dimSafe: enableDimSafe,
+              dimSafe: isEu ? false : enableDimSafe,
               multiDepth: enableMultiDepth,
+              catalog: options.catalog,
             });
 
     const optRes = packOrderWithSuite(activeOrder, optSuite, {
@@ -341,6 +386,7 @@ export default function BoxSuiteStudioPage() {
     options,
     enableDimSafe,
     enableMultiDepth,
+    isEu,
   ]);
 
   const geoCheck = useMemo(
@@ -432,6 +478,7 @@ export default function BoxSuiteStudioPage() {
     e.target.value = ""; // allow re-selecting the same files
     if (fileList.length === 0) return;
     setCsvError(null);
+    setImportWarnings([]);
     try {
       const files = await Promise.all(
         fileList.map(async (f) => ({ name: f.name, text: await f.text() }))
@@ -443,6 +490,9 @@ export default function BoxSuiteStudioPage() {
       }
       applyImportedOrders(res.orders, res.summary);
       setShopifyNotes(res.shopifyNotes);
+      setImportWarnings(res.warnings);
+      // Items the shop marked to ship in their own packaging only count when the option is on
+      if (res.hasSippFlags) setEnableSipp(true);
     } catch (err) {
       console.error("Order import failed:", err);
       setCsvError(
@@ -454,7 +504,9 @@ export default function BoxSuiteStudioPage() {
   };
 
   const handleDownloadSampleCsv = () => {
-    const blob = new Blob([SAMPLE_CSV_CONTENT], { type: "text/csv" });
+    const blob = new Blob([isEu ? SAMPLE_CSV_CONTENT_METRIC : SAMPLE_CSV_CONTENT], {
+      type: "text/csv",
+    });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -732,7 +784,16 @@ export default function BoxSuiteStudioPage() {
                   {(
                     [
                       { id: "hero", label: isZh ? "3 件多品項" : "3-Item Order" },
-                      { id: "diagonal", label: isZh ? "15\" 斜放腳架" : '15" Angled' },
+                      {
+                        id: "diagonal",
+                        label: isEu
+                          ? isZh
+                            ? "38 cm 斜放腳架"
+                            : "38 cm Angled"
+                          : isZh
+                            ? "15\" 斜放腳架"
+                            : '15" Angled',
+                      },
                       { id: "multidepth", label: isZh ? "折線壓低" : "Fold-Down" },
                     ] as const
                   ).map((p) => (
@@ -804,7 +865,13 @@ export default function BoxSuiteStudioPage() {
                     <SlidersHorizontal className="h-3.5 w-3.5 text-cobalt" />
                   )}
                   <span>
-                    {isZh ? "詳情、三家運費與自訂" : "Inspect, Rates & Edit"}
+                    {isEu
+                      ? isZh
+                        ? "詳情與自訂"
+                        : "Inspect & Edit"
+                      : isZh
+                        ? "詳情、三家運費與自訂"
+                        : "Inspect, Rates & Edit"}
                   </span>
                 </button>
               </div>
@@ -853,7 +920,7 @@ export default function BoxSuiteStudioPage() {
                               : "bg-stone text-slate hover:text-ink"
                           }`}
                         >
-                          {p.heightIn}&quot;/{p.heightCm}cm
+                          {isEu ? `${p.heightCm} cm` : <>{p.heightIn}&quot;/{p.heightCm}cm</>}
                         </button>
                       ))}
                     </div>
@@ -1103,11 +1170,13 @@ export default function BoxSuiteStudioPage() {
                 hasRealOlistOrders={orders.length > 0}
                 locale={locale}
               />
-              <CarrierShowdownStrip
-                baselineCarton={heroComparison.baselineCarton}
-                optimizedCarton={heroComparison.optimizedCarton}
-                locale={locale}
-              />
+              {!isEu && (
+                <CarrierShowdownStrip
+                  baselineCarton={heroComparison.baselineCarton}
+                  optimizedCarton={heroComparison.optimizedCarton}
+                  locale={locale}
+                />
+              )}
             </section>
           )}
         </div>
@@ -1123,11 +1192,15 @@ export default function BoxSuiteStudioPage() {
                   {t.step2.title}
                 </h1>
                 <p className="mt-1.5 text-sm text-slate">{t.step2.subtitle}</p>
+                <p className="mt-1 text-xs text-steel" data-testid="benchmark-line">
+                  {isEu ? t.step2.benchmarkLineEu : t.step2.benchmarkLine}
+                </p>
               </div>
 
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                {/* Left Guided Inspector (4 cols) */}
-                <aside className="space-y-5 lg:col-span-4 no-print">
+                {/* Left Guided Inspector (4 cols): sticky on desktop so the long results column
+                    never leaves a tall empty gap beside it */}
+                <aside className="space-y-5 lg:sticky lg:top-20 lg:col-span-4 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto lg:pr-1 no-print">
                   <div className="studio-card p-5">
                     <h2 className="text-xs font-bold tracking-wide text-ink uppercase">
                       {t.step2.section1Title}
@@ -1220,12 +1293,25 @@ export default function BoxSuiteStudioPage() {
                             setCustomCsvInfo(null);
                             setShopifyNotes(null);
                             setCsvError(null);
+                            setImportWarnings([]);
                           }}
                           className="flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-xl border border-hairline bg-stone text-xs text-slate hover:text-ink"
                         >
                           <RotateCcw className="h-3 w-3" />
                           <span>{t.step2.resetData}</span>
                         </button>
+                      )}
+
+                      {datasetMode === "custom" && importWarnings.length > 0 && (
+                        <div
+                          role="note"
+                          data-testid="import-warnings"
+                          className="space-y-1 rounded-xl border border-coral-border bg-coral-soft p-3 text-[11px] leading-relaxed text-coral"
+                        >
+                          {importWarnings.map((w) => (
+                            <p key={w}>{w}</p>
+                          ))}
+                        </div>
                       )}
 
                       {datasetMode === "custom" && shopifyNotes && (
@@ -1314,12 +1400,13 @@ export default function BoxSuiteStudioPage() {
                       {market === "eu" && (
                         <p className="mt-1.5 text-[11px] leading-relaxed text-steel">
                           {isZh
-                            ? "歐盟模式只依材料與 50% 上限挑箱（不看運費、不用美國英吋取整尺寸），並隱藏所有美國運費模型的金額。"
-                            : "EU mode picks box sizes on materials and the 50% cap only (no carrier rates, no US inch-rounded sizes) and hides every dollar figure from the US rate model."}
+                            ? "歐盟模式從常見的公制 FEFCO 尺寸（mm）挑箱，每張訂單的箱子也只依紙板＋塑膠重量與 50% 上限決定，不看任何物流商運費；對照組是同樣 4 種箱子的公制版本。"
+                            : "EU mode picks from common metric FEFCO sizes (mm); the box set and each order's box are chosen on cardboard + plastic mass and the 50% cap only, with no carrier rates. The baseline is the same four boxes in metric sizes."}
                         </p>
                       )}
                     </div>
 
+                    {!isEu && (
                     <div>
                       <div className="mb-1.5 text-xs font-medium text-slate">
                         {t.step2.carrierLabel}
@@ -1356,6 +1443,7 @@ export default function BoxSuiteStudioPage() {
                         })}
                       </div>
                     </div>
+                    )}
 
                     <div>
                       <div className="mb-1.5 flex items-center justify-between text-xs font-medium text-slate">
@@ -1415,7 +1503,7 @@ export default function BoxSuiteStudioPage() {
                           {t.step2.advancedToggle}
                         </div>
                         <div className="text-[11px] text-steel">
-                          {t.step2.advancedHint}
+                          {isEu ? t.step2.advancedHintEu : t.step2.advancedHint}
                         </div>
                       </div>
                       {advancedOpen ? (
@@ -1427,6 +1515,7 @@ export default function BoxSuiteStudioPage() {
 
                     {advancedOpen && (
                       <div className="space-y-4 border-t border-hairline p-5">
+                        {!isEu && (
                         <div>
                           <div className="mb-1.5 text-xs font-medium text-slate">
                             {t.step2.tariffRuleLabel}
@@ -1456,6 +1545,7 @@ export default function BoxSuiteStudioPage() {
                             </button>
                           </div>
                         </div>
+                        )}
 
                         <div>
                           <div className="mb-1.5 flex justify-between text-xs">
@@ -1487,10 +1577,11 @@ export default function BoxSuiteStudioPage() {
                             <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-hairline bg-stone p-1 sm:grid-cols-4">
                               {(
                                 [
-                                  { id: "32-ECT-E", label: "32-E", sub: isZh ? "薄浪郵寄" : "Micro" },
-                                  { id: "32-ECT-C", label: "32-C", sub: isZh ? "標準單層" : "Std" },
-                                  { id: "44-ECT-C", label: "44-C", sub: isZh ? "重載加厚" : "Heavy" },
-                                  { id: "48-ECT-BC", label: "48-BC", sub: isZh ? "雙瓦楞" : "Double" },
+                                  // EU: flute names (E, C, BC) instead of US ECT grades
+                                  { id: "32-ECT-E", label: isEu ? "E" : "32-E", sub: isZh ? "薄浪郵寄" : "Micro" },
+                                  { id: "32-ECT-C", label: isEu ? "C" : "32-C", sub: isZh ? "標準單層" : "Std" },
+                                  { id: "44-ECT-C", label: isEu ? "C+" : "44-C", sub: isZh ? "重載加厚" : "Heavy" },
+                                  { id: "48-ECT-BC", label: isEu ? "BC" : "48-BC", sub: isZh ? "雙瓦楞" : "Double" },
                                 ] as const
                               ).map((g) => (
                                 <button
@@ -1544,11 +1635,16 @@ export default function BoxSuiteStudioPage() {
 
                         <div className="space-y-2">
                           {[
-                            {
-                              on: enableDimSafe,
-                              fn: () => setEnableDimSafe((v) => !v),
-                              label: t.step2.dimSafeLabel,
-                            },
+                            // DIM-safe insets dodge US carriers' inch round-up: not offered in EU mode
+                            ...(isEu
+                              ? []
+                              : [
+                                  {
+                                    on: enableDimSafe,
+                                    fn: () => setEnableDimSafe((v) => !v),
+                                    label: t.step2.dimSafeLabel,
+                                  },
+                                ]),
                             {
                               on: enableDiagonalRotation,
                               fn: () => setEnableDiagonalRotation((v) => !v),
@@ -1594,14 +1690,16 @@ export default function BoxSuiteStudioPage() {
                           <div className="mb-2 flex items-center justify-between">
                             <span className="text-xs font-medium text-slate">
                               {isZh
-                                ? "我目前倉庫用的紙箱（對照組）"
-                                : "My Current Warehouse Boxes (Baseline)"}
+                                ? `我目前倉庫用的紙箱（對照組，${isEu ? "mm" : "吋"}）`
+                                : `My Current Warehouse Boxes (Baseline, ${isEu ? "mm" : "in"})`}
                             </span>
                             <button
                               type="button"
                               onClick={() =>
                                 setCustomBaseline(
-                                  getSmbBaselineSuite(boardGrade)
+                                  isEu
+                                    ? getEuBaselineSuite(boardGrade)
+                                    : getSmbBaselineSuite(boardGrade)
                                 )
                               }
                               className="font-mono text-[10px] text-cobalt hover:underline"
@@ -1619,16 +1717,21 @@ export default function BoxSuiteStudioPage() {
                                   <input
                                     key={axis}
                                     type="number"
-                                    min={4}
-                                    max={36}
-                                    step={1}
-                                    aria-label={`${box.id} ${axis}`}
-                                    value={box.innerDims[axis]}
+                                    // EU: edited in mm (100–900), stored in inches like every engine size
+                                    min={isEu ? 100 : 4}
+                                    max={isEu ? 900 : 36}
+                                    step={isEu ? 10 : 1}
+                                    aria-label={`${box.id} ${axis}${isEu ? " (mm)" : " (in)"}`}
+                                    value={
+                                      isEu
+                                        ? Math.round(box.innerDims[axis] * 25.4)
+                                        : box.innerDims[axis]
+                                    }
                                     onChange={(e) => {
-                                      const v = Math.max(
-                                        4,
-                                        Math.min(36, Number(e.target.value) || 8)
-                                      );
+                                      const raw = Number(e.target.value);
+                                      const v = isEu
+                                        ? Math.max(100, Math.min(900, raw || 200)) / 25.4
+                                        : Math.max(4, Math.min(36, raw || 8));
                                       setCustomBaseline((prev) =>
                                         prev.map((b, i) =>
                                           i === bIdx

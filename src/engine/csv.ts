@@ -3,9 +3,11 @@
  * A quote only starts a quoted field at the very beginning of a field, so a bare inch mark
  * inside a value (Frame 8x10") stays literal instead of swallowing the following rows.
  */
+export type CsvDelimiter = "," | ";" | "\t";
+
 export function parseCsvRowsDetailed(
   text: string,
-  delimiter: "," | ";" = ","
+  delimiter: CsvDelimiter = ","
 ): { rows: string[][]; unclosedQuote: boolean } {
   const rows: string[][] = [];
   let row: string[] = [];
@@ -49,19 +51,38 @@ export function parseCsvRowsDetailed(
   return { rows, unclosedQuote: inQuotes };
 }
 
-export function parseCsvRows(text: string, delimiter: "," | ";" = ","): string[][] {
+export function parseCsvRows(text: string, delimiter: CsvDelimiter = ","): string[][] {
   return parseCsvRowsDetailed(text, delimiter).rows;
 }
 
-/** Spreadsheet exports in many European locales use ";" — pick the delimiter from the header line */
-export function detectDelimiter(text: string): "," | ";" {
+/**
+ * Spreadsheet exports in many European locales use ";", and copy-paste from a spreadsheet gives
+ * tab-separated text — pick the delimiter that occurs most in the header line.
+ */
+export function detectDelimiter(text: string): CsvDelimiter {
   const header = text.split(/\r?\n/, 1)[0] ?? "";
   const count = (c: string) => header.split(c).length - 1;
-  return count(";") > count(",") ? ";" : ",";
+  const tabs = count("\t");
+  const semis = count(";");
+  const commas = count(",");
+  if (tabs > commas && tabs > semis) return "\t";
+  return semis > commas ? ";" : ",";
+}
+
+/**
+ * Normalise a header cell for matching: lower case, spaces/dashes to "_", and a trailing unit in
+ * brackets folded into a suffix, so "Length (cm)" matches length_cm and "Weight [g]" weight_g.
+ */
+export function normalizeHeader(h: string): string {
+  return h
+    .trim()
+    .toLowerCase()
+    .replace(/\s*[([]\s*([a-z]+)\s*[)\]]\s*$/, "_$1")
+    .replace(/[\s-]+/g, "_");
 }
 
 /** True when a quoted field is opened and never closed */
-export function hasUnclosedQuote(text: string, delimiter: "," | ";" = ","): boolean {
+export function hasUnclosedQuote(text: string, delimiter: CsvDelimiter = ","): boolean {
   return parseCsvRowsDetailed(text, delimiter).unclosedQuote;
 }
 

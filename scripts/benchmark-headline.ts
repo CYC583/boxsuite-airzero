@@ -11,7 +11,7 @@ import fs from "fs";
 import path from "path";
 import { APP_DEFAULT_OPTIONS, computeHeadline } from "../src/engine/benchmarkHeadline";
 import { EPA_FACTORS } from "../src/engine/impactCalculator";
-import { getSmbBaselineSuite } from "../src/engine/boxCatalog";
+import { getEuBaselineSuite, getSmbBaselineSuite } from "../src/engine/boxCatalog";
 import { Order } from "../src/engine/types";
 
 type Compact = { id: string; items: Array<[string, string, number, number, number, number]> };
@@ -169,13 +169,21 @@ console.log("\n## Standard stock sizes only (DIM-safe custom sizes off)");
 line("K = 6 stock sizes", computeHeadline(mixed, { ...APP_DEFAULT_OPTIONS, enableDimSafe: false }));
 line("K = 6 stock sizes, no multi-depth", computeHeadline(mixed, { ...APP_DEFAULT_OPTIONS, enableDimSafe: false, enableMultiDepth: false }));
 
-// EU mode: sizes chosen on materials + the 50% cap only (no carrier rates), no US DIM-safe sizes.
-// The box set should not depend on the carrier, so UPS and DHL must give the same waste numbers.
-console.log("\n## EU mode (materials objective, no DIM-safe sizes)");
+// EU mode: metric FEFCO stock sizes (mm) vs. a metric 4-box status quo, sizes and every
+// per-order box picked on materials + the 50% cap only (no carrier rates, no US DIM-safe sizes).
+// No carrier enters, so UPS and DHL must give identical numbers.
+console.log("\n## EU mode (metric sizes, materials objective)");
 for (const carrier of ["UPS", "DHL"] as const) {
   line(
     `EU mode, ${carrier} selected`,
-    computeHeadline(mixed, { ...APP_DEFAULT_OPTIONS, carrier, objective: "materials", enableDimSafe: false })
+    computeHeadline(
+      mixed,
+      { ...APP_DEFAULT_OPTIONS, carrier, objective: "materials", enableDimSafe: false, catalog: "eu-metric" },
+      6,
+      50000,
+      "status-quo",
+      getEuBaselineSuite("32-ECT-C")
+    )
   );
 }
 

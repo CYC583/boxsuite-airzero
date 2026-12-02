@@ -127,14 +127,17 @@ export function buildFefco0201Dieline(
 /**
  * Pure TypeScript 1:1 Industrial ASCII DXF (AutoCAD R12 / AC1009 compatible)
  * with explicit `CUT` (solid, color 1 red), `CREASE` (dashed, color 3 green) and, for
- * multi-depth boxes, `SCORE` (dashed, color 5 blue) layers. Units are inches ($INSUNITS = 1).
+ * multi-depth boxes, `SCORE` (dashed, color 5 blue) layers. Units are inches ($INSUNITS = 1),
+ * or millimetres ($INSUNITS = 4) with `units: "mm"` (EU mode).
  */
 export function generateFefco0201Dxf(
   innerDims: DimensionsIn,
   glueTabIn = GLUE_TAB_IN,
-  scoreHeightsIn: number[] = []
+  scoreHeightsIn: number[] = [],
+  units: "in" | "mm" = "in"
 ): string {
   const dieline = buildFefco0201Dieline(innerDims, glueTabIn, scoreHeightsIn);
+  const k = units === "mm" ? 25.4 : 1;
   const lines: string[] = [];
 
   const push = (code: number, value: string | number) => {
@@ -148,14 +151,14 @@ export function generateFefco0201Dxf(
   push(9, "$ACADVER");
   push(1, "AC1009");
   push(9, "$INSUNITS");
-  push(70, 1); // Inches
+  push(70, units === "mm" ? 4 : 1); // 1 = inches, 4 = millimetres
   push(9, "$EXTMIN");
   push(10, 0);
   push(20, 0);
   push(30, 0);
   push(9, "$EXTMAX");
-  push(10, dieline.totalWidthIn);
-  push(20, dieline.totalHeightIn);
+  push(10, round4(dieline.totalWidthIn * k));
+  push(20, round4(dieline.totalHeightIn * k));
   push(30, 0);
   push(0, "ENDSEC");
 
@@ -181,9 +184,9 @@ export function generateFefco0201Dxf(
   push(3, "Dashed crease line");
   push(72, 65);
   push(73, 2);
-  push(40, 0.5);
-  push(49, 0.3);
-  push(49, -0.2);
+  push(40, 0.5 * k);
+  push(49, 0.3 * k);
+  push(49, -0.2 * k);
   push(0, "ENDTAB");
 
   // Layers
@@ -220,11 +223,11 @@ export function generateFefco0201Dxf(
     push(0, "LINE");
     push(8, seg.layer);
     push(6, seg.layer === "CUT" ? "CONTINUOUS" : "DASHED");
-    push(10, seg.x1.toFixed(4));
-    push(20, seg.y1.toFixed(4));
+    push(10, (seg.x1 * k).toFixed(4));
+    push(20, (seg.y1 * k).toFixed(4));
     push(30, "0.0000");
-    push(11, seg.x2.toFixed(4));
-    push(21, seg.y2.toFixed(4));
+    push(11, (seg.x2 * k).toFixed(4));
+    push(21, (seg.y2 * k).toFixed(4));
     push(31, "0.0000");
   }
 

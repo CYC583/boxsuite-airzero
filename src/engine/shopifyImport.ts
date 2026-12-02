@@ -118,6 +118,10 @@ export interface ShopifyImportResult {
   skusWithListingFeatures: number;
   /** SKUs tagged "ships-in-own-packaging" (can ship in their sales packaging, no shipper box) */
   sippTaggedSkus: number;
+  /** SKUs tagged "fragile" (always boxed, with at least 2 cm padding) */
+  fragileTaggedSkus: number;
+  /** Product variants with a weight value that could not be read (e.g. "1.5kg" in the number cell) */
+  unparsedWeightVariants: number;
   error?: string;
 }
 
@@ -140,6 +144,8 @@ export function importShopifyExports(
     excludedOrders: 0,
     skusWithListingFeatures: 0,
     sippTaggedSkus: 0,
+    fragileTaggedSkus: 0,
+    unparsedWeightVariants: 0,
     error,
   });
   const oRows = parseCsvRows(ordersCsv);
@@ -163,7 +169,7 @@ export function importShopifyExports(
   const gramsOf = (r: string[]) => {
     const g = pGrams >= 0 ? parseLooseNumber(r[pGrams]) : NaN;
     if (Number.isFinite(g) && g > 0) return g;
-    const w = pWeight >= 0 ? parseLooseNumber(r[pWeight]) : NaN;
+    const w = pWeight >= 0 ? parseWeightValue(r[pWeight]) : NaN;
     const unit = pWeightUnit >= 0 ? (r[pWeightUnit] ?? "").trim().toLowerCase() : "";
     return Number.isFinite(w) && w > 0 && GRAMS_PER_UNIT[unit] ? w * GRAMS_PER_UNIT[unit] : NaN;
   };
@@ -191,6 +197,7 @@ export function importShopifyExports(
   const typeByHandle = new Map<string, string>();
   const titleByHandle = new Map<string, string>();
   let prevHandle = "";
+  let unparsedWeightVariants = 0;
   for (const [rowIdx, r] of pRows.slice(1).entries()) {
     const handle = (pHandle >= 0 ? r[pHandle]?.trim() : "") || prevHandle || `row-${rowIdx}`;
     prevHandle = handle;
@@ -215,7 +222,13 @@ export function importShopifyExports(
     }
     const type = typeByHandle.get(handle) ?? "";
     const grams = gramsOf(r);
-    if (!Number.isFinite(grams) || grams <= 0) continue;
+    if (!Number.isFinite(grams) || grams <= 0) {
+      // A weight was entered but could not be read: count it so the UI can say so
+      const rawG = pGrams >= 0 ? (r[pGrams] ?? "").trim() : "";
+      const rawW = pWeight >= 0 ? (r[pWeight] ?? "").trim() : "";
+      if ((rawG && rawG !== "0") || (rawW && rawW !== "0")) unparsedWeightVariants++;
+      continue;
+    }
     const category = mapShopifyType(type);
     if (type) typeMapping.set(type, category);
     const sku = r[pSku]?.trim();
@@ -241,6 +254,7 @@ export function importShopifyExports(
     tags.some((t) => t === "ships-in-own-packaging" || t === "sipp")
   );
   const sippTagged = new Set<string>();
+  const fragileTagged = new Set<string>();
   const oItemName = oh.indexOf("lineitem name");
   // Order-level fields (Financial Status, Cancelled at) are only on an order's first row
   const oFin = oh.indexOf("financial status");
@@ -304,7 +318,10 @@ export function importShopifyExports(
         item.sippEligible = hasTag(p.handle, "ships-in-own-packaging", "sipp");
         if (item.sippEligible) sippTagged.add(sku);
       }
-      if (hasTag(p.handle, "fragile")) item.fragile = true;
+      if (hasTag(p.handle, "fragile")) {
+        item.fragile = true;
+        fragileTagged.add(sku);
+      }
       items.push(item);
     }
     byOrder.set(orderId, items);
@@ -312,7 +329,11 @@ export function importShopifyExports(
 
   const orders = [...byOrder.entries()].map(([orderId, items]) => ({ orderId, items }));
   if (orders.length === 0) {
-    return { ...empty("No order line could be matched to a product with a weight."), skippedLineItems: skipped };
+    return {
+      ...empty("No order line could be matched to a product with a weight."),
+      skippedLineItems: skipped,
+      unparsedWeightVariants,
+    };
   }
   const rank = (x: { fallback: boolean; category: string }) =>
     x.category === "other" ? 0 : x.fallback ? 1 : 2;
@@ -340,5 +361,19 @@ export function importShopifyExports(
     excludedOrders: excludedOrders.size,
     skusWithListingFeatures: withFeatures.size,
     sippTaggedSkus: sippTagged.size,
+    fragileTaggedSkus: fragileTagged.size,
+    unparsedWeightVariants,
   };
+}
+
+/**
+ * Variant Weight as typed in a European locale: "1,5" (decimal comma) is 1.5. A comma followed by
+ * exactly three digits ("1,500") stays a thousands separator, as in parseLooseNumber.
+ */
+export function parseWeightValue(raw: string | undefined): number {
+  const v = parseLooseNumber(raw);
+  if (Number.isFinite(v)) return v;
+  const t = (raw ?? "").trim();
+  if (/^\d+,\d{1,2}$|^\d+,\d{4,}$/.test(t)) return Number(t.replace(",", "."));
+  return NaN;
 }

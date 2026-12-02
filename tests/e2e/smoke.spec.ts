@@ -126,7 +126,7 @@ test.describe("BoxSuite V4 Full Button, Workflow & Responsive Audit", () => {
 
     // EU mode hides every amount from the US rate model; waste figures stay
     await page.getByRole("radio", { name: /EU \(waste only\)/ }).click();
-    await expect(page.getByText(/EU mode: amounts from the US rate model are hidden/)).toBeVisible();
+    await expect(page.getByText(/Shipping \+ Packaging Saved/)).toHaveCount(0);
     await expect(page.getByText(/typical order/)).toHaveCount(0);
     await expect(page.getByTestId("per-thousand-receipt")).toBeVisible();
     await page.waitForTimeout(4000); // EU mode re-optimises on materials only
@@ -135,6 +135,49 @@ test.describe("BoxSuite V4 Full Button, Workflow & Responsive Audit", () => {
     expect(euText).not.toMatch(/\$\d/); // no dollar amounts anywhere in EU mode
     await page.getByRole("radio", { name: /US \(with costs\)/ }).click();
     await expect(page.getByText(/typical order/).first()).toBeVisible();
+
+    expect(errors).toEqual([]);
+  });
+
+  test("EU mode is metric and carrier-free on every step, with no page errors", async ({ page }) => {
+    // Collect uncaught errors (e.g. React's "removeChild" DOM error seen once in production)
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") errors.push(msg.text());
+    });
+
+    await page.goto("/");
+    await page.getByRole("button", { name: /Optimize Suite/i }).click();
+    await expect(page.getByText(/Per 1,000 orders shipped/i)).toBeVisible({ timeout: 30000 });
+
+    // Flip market and language back and forth: conditional UI mounts and unmounts each time
+    for (let i = 0; i < 3; i++) {
+      await page.getByRole("radio", { name: /EU \(waste only\)|歐盟/ }).click();
+      await page.getByRole("radio", { name: /US \(with costs\)|美國/ }).click();
+      await page.getByRole("button", { name: i % 2 === 0 ? "繁中" : "EN", exact: true }).click();
+    }
+    await page.getByRole("button", { name: "EN", exact: true }).click();
+    await page.getByRole("radio", { name: /EU \(waste only\)/ }).click();
+    await expect(page.locator("table tbody tr").first()).toContainText("mm", { timeout: 60000 });
+    await expect(page.getByTestId("per-thousand-receipt")).toBeVisible({ timeout: 60000 });
+
+    const usTerms = /\$\d|\d"|\bin³|\bUPS\b|\bFedEx\b|\bUSPS\b|\bDHL\b|Carrier Billed|2026\/12\/21/;
+    const step2 = await page.locator("main").innerText();
+    expect(step2).not.toMatch(usTerms);
+
+    // Step 3: the EU box check replaces the carrier round-up calculator
+    await page.getByRole("button", { name: /Checkup & DXF/i }).click();
+    await expect(page.getByTestId("eu-box-check")).toBeVisible();
+    await expect(page.getByText(/Smallest metric stock size that fits/)).toBeVisible();
+    const step3 = await page.locator("main").innerText();
+    expect(step3).not.toMatch(usTerms);
+    expect(step3).not.toMatch(/hidden carrier fees|round every fraction/i);
+
+    // Step 1 in EU mode: no carrier comparison, metric labels
+    await page.getByRole("button", { name: /See the Waste/ }).first().click();
+    await page.getByRole("button", { name: /Inspect & Edit/ }).click();
+    await expect(page.getByText(/Carrier Rate Comparison/i)).toHaveCount(0);
 
     expect(errors).toEqual([]);
   });

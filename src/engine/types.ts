@@ -183,7 +183,14 @@ export interface PackingOptions {
    * the chosen sizes do not depend on any carrier's rates (used for EU mode).
    */
   objective?: "cost" | "materials";
+  /**
+   * Which stock-size catalog the box-set search draws from. "us-inch" (default): whole-inch US
+   * stock sizes. "eu-metric": common metric FEFCO 0201 sizes in mm (used for EU mode).
+   */
+  catalog?: BoxCatalogId;
 }
+
+export type BoxCatalogId = "us-inch" | "eu-metric";
 
 export interface SuiteMetrics {
   orderCount: number;
@@ -236,6 +243,7 @@ export interface ParetoPoint {
 }
 
 export const CM_PER_INCH = 2.54;
+export const MM_PER_INCH = 25.4;
 export const IN3_PER_LITER = 61.0237441;
 
 /**

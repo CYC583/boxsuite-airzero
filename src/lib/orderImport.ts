@@ -29,7 +29,16 @@ export type ShopifyNotes = Pick<
 >;
 
 export type OrderImportResult =
-  | { ok: true; orders: Order[]; summary: string; shopifyNotes: ShopifyNotes | null }
+  | {
+      ok: true;
+      orders: Order[];
+      summary: string;
+      shopifyNotes: ShopifyNotes | null;
+      /** The import marked items to ship in their own packaging: the page turns that option on */
+      hasSippFlags: boolean;
+      /** Warnings the user should see next to the summary (e.g. weights that could not be read) */
+      warnings: string[];
+    }
   | { ok: false; error: string };
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -61,7 +70,8 @@ export async function importOrderFiles(
         (res.skusWithListingFeatures ? `（其中 ${res.skusWithListingFeatures} 個也用了標題／描述／照片特徵）` : "") +
         (res.skippedLineItems ? ` · 略過 ${res.skippedLineItems} 筆無法對應或數量無效的明細` : "") +
         (res.excludedOrders ? ` · 排除 ${res.excludedOrders} 筆已取消／退款訂單` : "") +
-        (res.sippTaggedSkus ? ` · ${res.sippTaggedSkus} 個 SKU 標記可原包裝出貨（到進階選項開啟）` : "")
+        (res.sippTaggedSkus ? ` · ${res.sippTaggedSkus} 個 SKU 標記可原包裝出貨（已自動開啟）` : "") +
+        (res.fragileTaggedSkus ? ` · ${res.fragileTaggedSkus} 個 SKU 標記易碎（一律裝箱、至少 2 cm 緩衝）` : "")
       : `Shopify · ${res.orders.length.toLocaleString()} orders · ${res.skusEstimated} SKU sizes estimated by ML` +
         (res.skusWithListingFeatures ? ` (${res.skusWithListingFeatures} with title/description/photo features)` : "") +
         (res.skippedLineItems
@@ -69,8 +79,18 @@ export async function importOrderFiles(
           : "") +
         (res.excludedOrders ? ` · ${plural(res.excludedOrders, "cancelled/refunded order")} excluded` : "") +
         (res.sippTaggedSkus
-          ? ` · ${plural(res.sippTaggedSkus, "SKU")} tagged to ship in own packaging (turn on in Advanced options)`
+          ? ` · ${plural(res.sippTaggedSkus, "SKU")} tagged to ship in own packaging (option turned on)`
+          : "") +
+        (res.fragileTaggedSkus
+          ? ` · ${plural(res.fragileTaggedSkus, "SKU")} tagged fragile (always boxed, ≥2 cm padding)`
           : "");
+    const warnings: string[] = [];
+    if (res.unparsedWeightVariants)
+      warnings.push(
+        isZh
+          ? `${res.unparsedWeightVariants} 個商品款式的重量無法讀取（例如格子裡寫了「1.5kg」），這些商品的訂單明細已略過。請在 Variant Grams 填純數字。`
+          : `${plural(res.unparsedWeightVariants, "product variant")} had a weight that could not be read (e.g. "1.5kg" in the number cell); their order lines were skipped. Put a plain number in Variant Grams.`
+      );
     return {
       ok: true,
       orders: res.orders,
@@ -81,6 +101,8 @@ export async function importOrderFiles(
         cappedLineItems: res.cappedLineItems,
         heavySkus: res.heavySkus,
       },
+      hasSippFlags: res.sippTaggedSkus > 0,
+      warnings,
     };
   }
 
@@ -98,8 +120,8 @@ export async function importOrderFiles(
   if (parsed.oversizeRows)
     notes.push(
       isZh
-        ? `略過 ${parsed.oversizeRows} 列單邊 >48 in`
-        : `${plural(parsed.oversizeRows, "row")} skipped (a side >48 in)`
+        ? `略過 ${parsed.oversizeRows} 列單邊 >122 cm（48 in）`
+        : `${plural(parsed.oversizeRows, "row")} skipped (a side >122 cm / 48 in)`
     );
   if (parsed.invalidQuantityRows)
     notes.push(
@@ -122,19 +144,34 @@ export async function importOrderFiles(
   if (parsed.sippFlaggedRows)
     notes.push(
       isZh
-        ? `${parsed.sippFlaggedRows} 列標記可原包裝出貨（到進階選項開啟）`
-        : `${plural(parsed.sippFlaggedRows, "row")} marked to ship in own packaging (turn on in Advanced options)`
+        ? `${parsed.sippFlaggedRows} 列標記可原包裝出貨（已自動開啟）`
+        : `${plural(parsed.sippFlaggedRows, "row")} marked to ship in own packaging (option turned on)`
+    );
+  if (parsed.fragileFlaggedRows)
+    notes.push(
+      isZh
+        ? `${parsed.fragileFlaggedRows} 列標記易碎（一律裝箱、至少 2 cm 緩衝）`
+        : `${plural(parsed.fragileFlaggedRows, "row")} marked fragile (always boxed, ≥2 cm padding)`
+    );
+  const warnings: string[] = [];
+  if (parsed.sippFlagIgnoredRows)
+    warnings.push(
+      isZh
+        ? `${parsed.sippFlagIgnoredRows} 列原包裝出貨標記在多件訂單上，不會生效：只有單件訂單能用原包裝寄出。`
+        : `${plural(parsed.sippFlagIgnoredRows, "own-packaging flag")} ${parsed.sippFlagIgnoredRows === 1 ? "is" : "are"} on multi-item orders and ${parsed.sippFlagIgnoredRows === 1 ? "has" : "have"} no effect: only single-item orders can ship in their own packaging.`
     );
   if (parsed.defaultWeightRows)
     notes.push(
       isZh
-        ? `${parsed.defaultWeightRows} 列無重量，暫以 1 lb 計`
-        : `${plural(parsed.defaultWeightRows, "row")} had no weight; 1 lb assumed`
+        ? `${parsed.defaultWeightRows} 列無重量，暫以 0.45 kg（1 lb）計`
+        : `${plural(parsed.defaultWeightRows, "row")} had no weight; 0.45 kg (1 lb) assumed`
     );
   return {
     ok: true,
     orders: parsed.orders,
     summary: `${files[0].name} (${parsed.orders.length.toLocaleString()})${notes.length ? " · " + notes.join(" · ") : ""}`,
     shopifyNotes: null,
+    hasSippFlags: parsed.sippFlaggedRows > 0,
+    warnings,
   };
 }

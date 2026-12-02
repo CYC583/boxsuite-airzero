@@ -501,15 +501,16 @@ function tryZeroBoxRouting(
   if (options.enableSipp && order.items.length === 1) {
     const it = order.items[0];
     const dims = [it.lIn, it.wIn, it.hIn].sort((a, b) => b - a);
+    // Fragile wins over a "ships in own packaging" flag: a fragile item always gets a box
     const isEligible =
-      it.sippEligible ??
-      (!it.fragile &&
-        !SOFT_GOODS_CATEGORIES.has(it.category) &&
-        dims[0] >= 6 &&
-        dims[1] >= 4 &&
-        dims[2] >= 2 &&
-        it.weightLb >= 0.8 &&
-        it.weightLb <= 50);
+      !it.fragile &&
+      (it.sippEligible ??
+        (!SOFT_GOODS_CATEGORIES.has(it.category) &&
+          dims[0] >= 6 &&
+          dims[1] >= 4 &&
+          dims[2] >= 2 &&
+          it.weightLb >= 0.8 &&
+          it.weightLb <= 50));
 
     if (isEligible) {
       const outerDims: DimensionsIn = { l: it.lIn, w: it.wIn, h: it.hIn };
@@ -760,15 +761,7 @@ export function packOrderWithSuite(
     const packed = packItemsIntoBox(order.items, box, options);
     if (!packed) continue;
 
-    const penalty = packed.voidFill.ppwrCompliant ? 0 : ppwrPenaltyUsd;
-    const materialShadow =
-      packed.board.tareWeightKg * 3.0 + packed.voidFill.ldpeMassKg * 5.0;
-    const obj =
-      packed.carrier.totalShippingUsd +
-      packed.board.boxCostUsd +
-      packed.voidFill.voidFillCostUsd +
-      penalty +
-      materialShadow;
+    const obj = cartonObjective(packed, options, ppwrPenaltyUsd);
 
     if (!bestSingle || obj < bestSingle.objective) {
       bestSingle = { carton: packed, objective: obj };
@@ -780,12 +773,14 @@ export function packOrderWithSuite(
   let bestSplit: { cartons: [PackedCarton, PackedCarton]; objective: number } | null =
     null;
 
+  // In materials mode the carrier is irrelevant: a carrier surcharge never triggers a split
+  const surchargeMatters = options.objective !== "materials";
   if (
     options.enableMultiBoxSplit &&
     order.items.length >= 2 &&
     (!bestSingle ||
       !bestSingle.carton.voidFill.ppwrCompliant ||
-      bestSingle.carton.carrier.ahsTriggered)
+      (surchargeMatters && bestSingle.carton.carrier.ahsTriggered))
   ) {
     const byVol = [...order.items].sort(
       (a, b) => b.lIn * b.wIn * b.hIn - a.lIn * a.wIn * a.hIn
@@ -824,7 +819,7 @@ export function packOrderWithSuite(
           bestA.carton.board.tareWeightKg + bestB.carton.board.tareWeightKg;
         const boardAcceptable =
           !bestSingle ||
-          bestSingle.carton.carrier.ahsTriggered ||
+          (surchargeMatters && bestSingle.carton.carrier.ahsTriggered) ||
           splitBoard <= bestSingle.carton.board.tareWeightKg * 1.1;
         if ((!bestSingle || splitObj < bestSingle.objective) && boardAcceptable) {
           bestSplit = {
@@ -866,6 +861,41 @@ export function packOrderWithSuite(
   };
 }
 
+/**
+ * Score one packed carton; lower is better.
+ * - "cost" (default): shipping + box + void fill (USD) + a $2.50 penalty over the 50% cap + a
+ *   small material shadow price.
+ * - "materials" (EU mode): cardboard and LDPE mass only (kg, weighted like the box-set search)
+ *   + a penalty over the 50% cap. No carrier rate enters, so the pick is the same for any carrier.
+ */
+export function cartonObjective(
+  packed: PackedCarton,
+  options: PackingOptions,
+  ppwrPenaltyUsd = 2.5
+): number {
+  const penalty = packed.voidFill.ppwrCompliant ? 0 : ppwrPenaltyUsd;
+  if (options.objective === "materials") {
+    return (
+      packed.board.tareWeightKg * MATERIALS_BOARD_WEIGHT +
+      packed.voidFill.ldpeMassKg * MATERIALS_LDPE_WEIGHT +
+      penalty
+    );
+  }
+  const materialShadow =
+    packed.board.tareWeightKg * 3.0 + packed.voidFill.ldpeMassKg * 5.0;
+  return (
+    packed.carrier.totalShippingUsd +
+    packed.board.boxCostUsd +
+    packed.voidFill.voidFillCostUsd +
+    penalty +
+    materialShadow
+  );
+}
+
+/** Materials-mode weights per kg (same as the box-set search in suiteOptimizer) */
+export const MATERIALS_BOARD_WEIGHT = 5.0;
+export const MATERIALS_LDPE_WEIGHT = 8.0;
+
 function findCheapestSingleCarton(
   items: OrderItem[],
   sortedSuite: BoxSpec[],
@@ -876,15 +906,7 @@ function findCheapestSingleCarton(
   for (const box of sortedSuite) {
     const packed = packItemsIntoBox(items, box, options);
     if (!packed) continue;
-    const penalty = packed.voidFill.ppwrCompliant ? 0 : ppwrPenaltyUsd;
-    const materialShadow =
-      packed.board.tareWeightKg * 3.0 + packed.voidFill.ldpeMassKg * 5.0;
-    const obj =
-      packed.carrier.totalShippingUsd +
-      packed.board.boxCostUsd +
-      packed.voidFill.voidFillCostUsd +
-      penalty +
-      materialShadow;
+    const obj = cartonObjective(packed, options, ppwrPenaltyUsd);
     if (!best || obj < best.objective) {
       best = { carton: packed, objective: obj };
     }

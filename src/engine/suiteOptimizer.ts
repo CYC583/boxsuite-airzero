@@ -9,9 +9,9 @@ import {
   cmToIn,
   KG_PER_LB,
 } from "./types";
-import { getCandidateCatalog, getSmbBaselineSuite } from "./boxCatalog";
-import { packOrderWithSuite } from "./packer3d";
-import { detectDelimiter, hasUnclosedQuote, parseCsvRows, parseLooseNumber } from "./csv";
+import { getBaselineSuiteFor, getCandidateCatalog } from "./boxCatalog";
+import { MATERIALS_BOARD_WEIGHT, MATERIALS_LDPE_WEIGHT, packOrderWithSuite } from "./packer3d";
+import { detectDelimiter, hasUnclosedQuote, normalizeHeader, parseCsvRows, parseLooseNumber } from "./csv";
 import { aggregateSuiteMetrics, computeImpactDelta } from "./impactCalculator";
 
 /**
@@ -163,11 +163,12 @@ export function optimizeBoxSuite(params: {
   const baselineSuite =
     params.customBaselineSuite && params.customBaselineSuite.length > 0
       ? params.customBaselineSuite
-      : getSmbBaselineSuite(options.boardGrade);
+      : getBaselineSuiteFor(options.catalog, options.boardGrade);
   const catalog = getCandidateCatalog({
     grade: options.boardGrade,
     dimSafe: options.enableDimSafe,
     multiDepth: options.enableMultiDepth,
+    catalog: options.catalog,
   });
 
   // Always reserve the largest box as safety fallback. It keeps full nominal inner dims
@@ -178,6 +179,7 @@ export function optimizeBoxSuite(params: {
         grade: options.boardGrade,
         dimSafe: false,
         multiDepth: options.enableMultiDepth,
+        catalog: options.catalog,
       }).slice(-1)[0]
     : catalog[catalog.length - 1];
   const pool = catalog.slice(0, catalog.length - 1);
@@ -206,7 +208,8 @@ export function optimizeBoxSuite(params: {
         const ppwrPen = res.ppwrCompliant ? 0 : 2.5;
         // Material shadow pricing so SA actively minimizes corrugated board & LDPE mass,
         // preferring true right-sized smaller boxes over oversized Multi-Depth boxes
-        const materialPen = res.totalBoardKg * 5.0 + res.totalLdpeKg * 8.0;
+        const materialPen =
+          res.totalBoardKg * MATERIALS_BOARD_WEIGHT + res.totalLdpeKg * MATERIALS_LDPE_WEIGHT;
         row[b] =
           options.objective === "materials" ? ppwrPen + materialPen : res.totalCostUsd + ppwrPen + materialPen;
       }
@@ -492,6 +495,10 @@ export function parseOrdersCsv(csvText: string): {
   malformedRows: number;
   /** Rows the merchant marked as able to ship in their own packaging (SIPP) */
   sippFlaggedRows: number;
+  /** Rows the merchant marked as fragile */
+  fragileFlaggedRows: number;
+  /** SIPP-flagged rows in multi-item orders (the flag only applies to single-item orders) */
+  sippFlagIgnoredRows: number;
   error?: string;
 } {
   const empty = (error: string) => ({
@@ -503,6 +510,8 @@ export function parseOrdersCsv(csvText: string): {
     cappedQuantityRows: 0,
     malformedRows: 0,
     sippFlaggedRows: 0,
+    fragileFlaggedRows: 0,
+    sippFlagIgnoredRows: 0,
     error,
   });
   const delimiter = detectDelimiter(csvText);
@@ -517,7 +526,7 @@ export function parseOrdersCsv(csvText: string): {
     return empty("CSV must include a header row and at least one order row.");
   }
 
-  const headers = lines[0].map((h) => h.trim().toLowerCase().replace(/[\s-]+/g, "_"));
+  const headers = lines[0].map(normalizeHeader);
 
   // First alias in priority order that exists in the header (so "order_id" beats "id")
   const findCol = (names: string[]) =>
@@ -530,12 +539,16 @@ export function parseOrdersCsv(csvText: string): {
   const lCmCol = findCol(["length_cm", "product_length_cm", "l_cm"]);
   const wCmCol = findCol(["width_cm", "product_width_cm", "w_cm"]);
   const hCmCol = findCol(["height_cm", "product_height_cm", "h_cm"]);
+  const lMmCol = findCol(["length_mm", "l_mm"]);
+  const wMmCol = findCol(["width_mm", "w_mm"]);
+  const hMmCol = findCol(["height_mm", "h_mm"]);
   const wtGCol = findCol(["weight_g", "product_weight_g", "grams"]);
+  const wtKgCol = findCol(["weight_kg", "kg"]);
 
   const lInCol = findCol(["length_in", "length", "l_in", "l"]);
   const wInCol = findCol(["width_in", "width", "w_in", "w"]);
   const hInCol = findCol(["height_in", "height", "h_in", "h"]);
-  const wtLbCol = findCol(["weight_lb", "lb"]);
+  const wtLbCol = findCol(["weight_lb", "weight_lbs", "lb", "lbs"]);
   // A unit-less "weight" column follows the size units: grams with cm, pounds with inches
   const wtPlainCol = findCol(["weight"]);
   const qtyCol = findCol(["quantity", "qty", "units"]);
@@ -549,12 +562,17 @@ export function parseOrdersCsv(csvText: string): {
     return undefined;
   };
 
-  const useMetric = lCmCol >= 0 && wCmCol >= 0 && hCmCol >= 0;
+  const useCm = lCmCol >= 0 && wCmCol >= 0 && hCmCol >= 0;
+  const useMm = !useCm && lMmCol >= 0 && wMmCol >= 0 && hMmCol >= 0;
+  const useMetric = useCm || useMm;
   const useImperial = lInCol >= 0 && wInCol >= 0 && hInCol >= 0;
+  // Metric sizes are read in cm (mm columns are divided by 10)
+  const metricCols = useMm ? [lMmCol, wMmCol, hMmCol] : [lCmCol, wCmCol, hCmCol];
+  const metricScale = useMm ? 0.1 : 1;
 
   if (orderCol < 0 || (!useMetric && !useImperial)) {
     return empty(
-      "Missing required columns. Expected: order_id, length_cm/width_cm/height_cm (or length_in/width_in/height_in), weight_g (or weight_lb)."
+      "Missing required columns. Expected: order_id, length_cm/width_cm/height_cm (or _mm, or length_in/width_in/height_in), weight_g (or weight_kg / weight_lb)."
     );
   }
 
@@ -566,6 +584,8 @@ export function parseOrdersCsv(csvText: string): {
   let cappedQuantityRows = 0;
   let malformedRows = 0;
   let sippFlaggedRows = 0;
+  let fragileFlaggedRows = 0;
+  const sippRowsByOrder = new Map<string, number>();
 
   for (let i = 1; i < lines.length; i++) {
     const cols = lines[i].map((c) => c.trim());
@@ -581,11 +601,12 @@ export function parseOrdersCsv(csvText: string): {
       continue;
     }
 
-    const rawL = num(cols[useMetric ? lCmCol : lInCol]);
-    const rawW = num(cols[useMetric ? wCmCol : wInCol]);
-    const rawH = num(cols[useMetric ? hCmCol : hInCol]);
-    // Grams first, then pounds, then a unit-less weight in the sizes' unit system
-    const grams = wtGCol >= 0 ? num(cols[wtGCol]) : NaN;
+    const rawL = useMetric ? num(cols[metricCols[0]]) * metricScale : num(cols[lInCol]);
+    const rawW = useMetric ? num(cols[metricCols[1]]) * metricScale : num(cols[wInCol]);
+    const rawH = useMetric ? num(cols[metricCols[2]]) * metricScale : num(cols[hInCol]);
+    // Grams (or kg) first, then pounds, then a unit-less weight in the sizes' unit system
+    const kgVal = wtKgCol >= 0 ? num(cols[wtKgCol]) : NaN;
+    const grams = wtGCol >= 0 ? num(cols[wtGCol]) : Number.isFinite(kgVal) ? kgVal * 1000 : NaN;
     const pounds = wtLbCol >= 0 ? num(cols[wtLbCol]) : NaN;
     const plain = wtPlainCol >= 0 ? num(cols[wtPlainCol]) : NaN;
     const ok = (x: number) => Number.isFinite(x) && x > 0;
@@ -646,11 +667,15 @@ export function parseOrdersCsv(csvText: string): {
     if (sippCol >= 0) {
       // With a flag column, unflagged items are "no" rather than guessed by the size rule
       item.sippEligible = flag(cols[sippCol]) ?? false;
-      if (item.sippEligible) sippFlaggedRows++;
+      if (item.sippEligible) {
+        sippFlaggedRows++;
+        sippRowsByOrder.set(orderId, (sippRowsByOrder.get(orderId) ?? 0) + 1);
+      }
     }
     if (fragileCol >= 0) {
       const f = flag(cols[fragileCol]);
       if (f !== undefined) item.fragile = f;
+      if (f) fragileFlaggedRows++;
     }
 
     const list = orderMap.get(orderId) ?? [];
@@ -661,6 +686,10 @@ export function parseOrdersCsv(csvText: string): {
   const orders: Order[] = Array.from(orderMap.entries()).map(
     ([orderId, items]) => ({ orderId, items })
   );
+  let sippFlagIgnoredRows = 0;
+  for (const o of orders) {
+    if (o.items.length > 1) sippFlagIgnoredRows += sippRowsByOrder.get(o.orderId) ?? 0;
+  }
 
   if (orders.length === 0) {
     return {
@@ -672,6 +701,8 @@ export function parseOrdersCsv(csvText: string): {
       cappedQuantityRows,
       malformedRows,
       sippFlaggedRows,
+      fragileFlaggedRows,
+      sippFlagIgnoredRows,
       error: "No valid order rows remained after dimension validation.",
     };
   }
@@ -685,5 +716,7 @@ export function parseOrdersCsv(csvText: string): {
     cappedQuantityRows,
     malformedRows,
     sippFlaggedRows,
+    fragileFlaggedRows,
+    sippFlagIgnoredRows,
   };
 }

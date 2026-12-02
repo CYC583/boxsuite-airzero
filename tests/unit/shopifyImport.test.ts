@@ -5,6 +5,7 @@ import {
   importShopifyExports,
   mapShopifyType,
   parseCsvRows,
+  parseWeightValue,
 } from "@/engine/shopifyImport";
 import { DimModel } from "@/engine/dimensionPredictor";
 import { optimizeBoxSuite } from "@/engine/suiteOptimizer";
@@ -133,6 +134,27 @@ describe("Shopify CSV import (orders + products exports, sizes from the ML model
     expect(bed.category).toBe("pet_shop");
     expect(bed.weightLb).toBeCloseTo(2500 / 453.59237, 3);
     expect(binder.category).toBe("stationery");
+  });
+
+  it("reads a decimal-comma Variant Weight and counts weights it cannot read", () => {
+    expect(parseWeightValue("1,5")).toBe(1.5);
+    expect(parseWeightValue("1,500")).toBe(1500);
+    expect(parseWeightValue("1.5kg")).toBeNaN();
+    const products = [
+      "Handle,Title,Type,Variant SKU,Variant Weight,Variant Weight Unit,Tags",
+      'mug,Mug,Mug,MUG-1,"0,4",kg,fragile',
+      "lamp,Lamp,Lamp,LAMP-1,1.5kg,kg,",
+    ].join("\n");
+    const orders = [
+      "Name,Lineitem quantity,Lineitem name,Lineitem sku",
+      "#1,1,Mug,MUG-1",
+      "#2,1,Lamp,LAMP-1",
+    ].join("\n");
+    const res = importShopifyExports(orders, products, model);
+    expect(res.orders.map((o) => o.orderId)).toEqual(["#1"]);
+    expect(res.orders[0].items[0].weightLb).toBeCloseTo(400 / 453.59237, 3);
+    expect(res.unparsedWeightVariants).toBe(1);
+    expect(res.fragileTaggedSkus).toBe(1);
   });
 
   it("imports the 200-order store sample: every product mapped, cancelled/refunded excluded", () => {
