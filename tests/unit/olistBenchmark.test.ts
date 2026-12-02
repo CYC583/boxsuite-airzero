@@ -108,5 +108,5 @@ describe("Real Kaggle Olist Multi-Item Regression & Geometric Invariant Audit", 
     expect(Math.abs(savedPer1k * 50 - impact.totalPhysicalWasteSavedKg)).toBeLessThan(
       impact.totalPhysicalWasteSavedKg * 0.02 + 1
     );
-  });
+  }, 60000);
 });

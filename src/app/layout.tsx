@@ -24,9 +24,24 @@ const notoSansTc = Noto_Sans_TC({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://boxsuite-airzero.vercel.app"),
   title: "BoxSuite — 3D Box Optimizer & Packaging Waste Studio",
   description:
     "Cut cardboard and plastic void fill: pick right-sized box sets from your real orders, measured against the EU PPWR 50% empty-space cap (applies from 2030 at the earliest), with 1:1 factory DXF cut files.",
+  openGraph: {
+    title: "BoxSuite — right-size your boxes, stop filling them with plastic",
+    description:
+      "Simulated on 10,000 real orders: −51% empty space to fill, orders within the EU 2030 50% empty-space cap 5% → 25%. Free, in the browser, US and EU modes.",
+    url: "/",
+    siteName: "BoxSuite",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "BoxSuite — right-size your boxes, stop filling them with plastic",
+    description:
+      "Simulated on 10,000 real orders: −51% empty space to fill, orders within the EU 2030 50% cap 5% → 25%.",
+  },
 };
 
 export default function RootLayout({

@@ -31,13 +31,13 @@
 
 ## 3 · 1:15–1:50 — ML: "Never measured your products?"
 
-**Visual:** Step 2 → **Upload Your CSV** → select the two sample Shopify store files (`sample-shopify-store-orders.csv` + `sample-shopify-store-products.csv`, 200 synthetic orders): the sidebar shows the order count, "SKU sizes estimated by ML", the cancelled/refunded orders excluded, the type mapping and "Measure these first", and the dashboard re-computes. Cut to **How We Calculate** → the Machine Learning card (hold 3 s).
+**Visual:** Step 2 → click **Sample Shopify Store (200 orders, sizes by ML)** (loads the bundled orders + products exports, 200 synthetic orders): the sidebar shows the order count, "SKU sizes estimated by ML", the cancelled/refunded orders excluded, the type mapping and "Measure these first", and the dashboard re-computes. Cut to **How We Calculate** → the Machine Learning card (hold 3 s).
 
 **EN:**
-> "A Shopify export has weights and product types, but no sizes. A nearest-neighbour model trained on eighty-five hundred real products estimates them from weight, product type, and simple listing counts — how long the title and description are and how many photos — so a shop can import its order history as-is. Box sets designed from these estimates keep the waste saving on orders the model never saw. It plans the box set, and tells you which products to measure first."
+> "A Shopify export has weights and product types, but no sizes. A nearest-neighbour model trained on eighty-five hundred real products estimates them from weight, product type, and simple listing counts — how long the title and description are and how many photos — so a shop can import its order history as-is. Box sets designed from these estimates keep about ninety percent of the waste saving on orders the model never saw. It plans the box set, and tells you which products to measure first."
 
 **繁中：**
-> 「Shopify 匯出檔有重量和商品類型，但沒有尺寸。用 8,500 筆真實商品訓練的最近鄰模型，從重量、商品類型和簡單的商品頁數量（標題與描述有多長、有幾張照片）來預估，店家的訂單紀錄可以直接匯入；用預估值設計的箱組，在模型沒看過的訂單上仍保有減廢效果。預估值用來規劃箱組，並列出哪些商品該先實測。」
+> 「Shopify 匯出檔有重量和商品類型，但沒有尺寸。用 8,500 筆真實商品訓練的最近鄰模型，從重量、商品類型和簡單的商品頁數量（標題與描述有多長、有幾張照片）來預估，店家的訂單紀錄可以直接匯入；用預估值設計的箱組，在模型沒看過的訂單上仍保有約九成的減廢效果。預估值用來規劃箱組，並列出哪些商品該先實測。」
 
 ---
 

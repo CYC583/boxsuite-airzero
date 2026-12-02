@@ -477,12 +477,37 @@ export default function BoxSuiteStudioPage() {
     const fileList = Array.from(e.target.files ?? []);
     e.target.value = ""; // allow re-selecting the same files
     if (fileList.length === 0) return;
+    await runImport(() =>
+      Promise.all(fileList.map(async (f) => ({ name: f.name, text: await f.text() })))
+    );
+  };
+
+  // One click: load the bundled 200-order Shopify sample store (orders + products exports)
+  const [shopifySampleLoading, setShopifySampleLoading] = useState(false);
+  const handleTryShopifySample = async () => {
+    setShopifySampleLoading(true);
+    try {
+      await runImport(async () => {
+        const get = async (name: string) => {
+          const r = await fetch(`/data/${name}`);
+          if (!r.ok) throw new Error(`${name}: HTTP ${r.status}`);
+          return { name, text: await r.text() };
+        };
+        return Promise.all([
+          get("sample-shopify-store-orders.csv"),
+          get("sample-shopify-store-products.csv"),
+        ]);
+      });
+    } finally {
+      setShopifySampleLoading(false);
+    }
+  };
+
+  const runImport = async (readFiles: () => Promise<Array<{ name: string; text: string }>>) => {
     setCsvError(null);
     setImportWarnings([]);
     try {
-      const files = await Promise.all(
-        fileList.map(async (f) => ({ name: f.name, text: await f.text() }))
-      );
+      const files = await readFiles();
       const res = await importOrderFiles(files, loadDimModel, isZh);
       if (!res.ok) {
         setCsvError(res.error);
@@ -1235,6 +1260,30 @@ export default function BoxSuiteStudioPage() {
                         <span>{t.step2.datasetMixed10k}</span>
                         <span className="font-mono text-[10px] opacity-75">
                           Olist
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleTryShopifySample}
+                        disabled={shopifySampleLoading}
+                        data-testid="try-shopify-sample"
+                        className={`flex min-h-[42px] w-full items-center justify-between rounded-xl border px-3.5 text-left text-xs font-medium transition-all disabled:cursor-wait disabled:opacity-70 ${
+                          datasetMode === "custom" && shopifyNotes
+                            ? "border-cobalt-border bg-cobalt-soft text-cobalt"
+                            : "border-hairline bg-stone text-slate hover:border-hairline-strong hover:text-ink"
+                        }`}
+                      >
+                        <span>
+                          {shopifySampleLoading
+                            ? isZh
+                              ? "載入範例商店中…"
+                              : "Loading sample store…"
+                            : isZh
+                              ? "Shopify 範例商店（200 單，尺寸由 ML 預估）"
+                              : "Sample Shopify Store (200 orders, sizes by ML)"}
+                        </span>
+                        <span className="shrink-0 pl-2 font-mono text-[10px] opacity-75">
+                          {isZh ? "合成" : "Synthetic"}
                         </span>
                       </button>
 

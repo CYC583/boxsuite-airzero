@@ -42,6 +42,13 @@ export const APP_DEFAULT_OPTIONS: PackingOptions = {
   includeBulgeTolerance: false,
   carrierRateDiscount: 0.75,
 };
+/** EU mode as the UI runs it: metric FEFCO sizes, materials + 50% cap objective, no DIM-safe sizes */
+export const EU_MODE_OPTIONS: PackingOptions = {
+  ...APP_DEFAULT_OPTIONS,
+  objective: "materials",
+  enableDimSafe: false,
+  catalog: "eu-metric",
+};
 export const APP_DEFAULT_K = 6;
 export const APP_DEFAULT_ANNUAL_ORDERS = 50000;
 

@@ -77,7 +77,14 @@ export interface DecisionLevelMetrics {
   foldResults: FoldResult[];
 }
 
+/**
+ * Decision-level evaluation settings. `objective: "materials"`: the design box set and the
+ * true-dims oracle are both optimised on materials (board + plastic + >50% penalty), the same
+ * quantity the "waste saving kept" metric scores. Optimising on cost and scoring on waste let
+ * the ratio exceed 100% (the oracle was not optimising what was measured).
+ */
 export const DIM_EVAL_OPTIONS: PackingOptions = {
+  objective: "materials",
   carrier: "UPS",
   regime: "current-2026-12-21",
   boardGrade: "32-ECT-C",

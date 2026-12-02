@@ -452,14 +452,14 @@ function DimModelCard({ isZh }: { isZh: boolean }) {
                 </dl>
                 <p className="mt-2.5 text-[11px] leading-relaxed text-steel">
                   {isZh
-                    ? `抽樣池是全部訂單（多數為單件）。對類別中位數的優勢在 95% 下顯著；與只用重量的 kNN 沒有可測量的差異——商品頁特徵讓單件選箱更準，但整組箱型本來就設計得不錯。超過 100% 代表沒有可測量的損失（對照組本身也是近似解）。各組訓練資料大多重疊，區間略為樂觀。`
-                    : `Folds are drawn from all orders (mostly single items). The gain over the category median is significant at 95%; there is no measurable difference from weight-only kNN — listing features make single-item box choice more accurate, but the box set was already well designed. Above 100% means no measurable loss (the comparison set is itself a heuristic). Folds share most of their training data, so intervals are somewhat optimistic.`}
+                    ? `抽樣池是全部訂單（多數為單件）。對類別中位數的優勢在 95% 下顯著；與只用重量的 kNN 沒有可測量的差異——商品頁特徵讓單件選箱更準，但整組箱型本來就設計得不錯。設計與對照箱組都以材料為目標最佳化，和評分的量一致。各組訓練資料大多重疊，區間略為樂觀。`
+                    : `Folds are drawn from all orders (mostly single items). The gain over the category median is significant at 95%; there is no measurable difference from weight-only kNN — listing features make single-item box choice more accurate, but the box set was already well designed. Both the design and the comparison box set are optimised on materials, the quantity scored. Folds share most of their training data, so intervals are somewhat optimistic.`}
                 </p>
                 {state.model.decisionLevelMultiOnly && (
                   <p className="mt-2 rounded-lg border border-hairline bg-sheet p-2.5 text-[11px] leading-relaxed text-ink">
                     {isZh
-                      ? `只用多件訂單（較難，${state.model.decisionLevelMultiOnly.folds} 組）：保留 ${ci(state.model.decisionLevelMultiOnly.knnWasteSavingRecovered)}，只用重量 ${pct(state.model.decisionLevelMultiOnly.weightOnlyWasteSavingRecovered.mean)}，類別中位數 ${pct(state.model.decisionLevelMultiOnly.categoryMedianWasteSavingRecovered.mean)}；與類別中位數的差異 ${ci(state.model.decisionLevelMultiOnly.knnMinusCategoryMedian)}，不顯著。`
-                      : `Multi-item orders only (harder, ${state.model.decisionLevelMultiOnly.folds} folds): kept ${ci(state.model.decisionLevelMultiOnly.knnWasteSavingRecovered)}; weight only ${pct(state.model.decisionLevelMultiOnly.weightOnlyWasteSavingRecovered.mean)}, category median ${pct(state.model.decisionLevelMultiOnly.categoryMedianWasteSavingRecovered.mean)}; difference vs. category median ${ci(state.model.decisionLevelMultiOnly.knnMinusCategoryMedian)} — not significant.`}
+                      ? `只用多件訂單（較難，${state.model.decisionLevelMultiOnly.folds} 組）：保留 ${ci(state.model.decisionLevelMultiOnly.knnWasteSavingRecovered)}，只用重量 ${pct(state.model.decisionLevelMultiOnly.weightOnlyWasteSavingRecovered.mean)}，類別中位數 ${pct(state.model.decisionLevelMultiOnly.categoryMedianWasteSavingRecovered.mean)}；與類別中位數的差異 ${ci(state.model.decisionLevelMultiOnly.knnMinusCategoryMedian)}，${state.model.decisionLevelMultiOnly.knnMinusCategoryMedian.lo > 0 ? "下限剛好高於 0，屬邊緣顯著" : "不顯著"}。`
+                      : `Multi-item orders only (harder, ${state.model.decisionLevelMultiOnly.folds} folds): kept ${ci(state.model.decisionLevelMultiOnly.knnWasteSavingRecovered)}; weight only ${pct(state.model.decisionLevelMultiOnly.weightOnlyWasteSavingRecovered.mean)}, category median ${pct(state.model.decisionLevelMultiOnly.categoryMedianWasteSavingRecovered.mean)}; difference vs. category median ${ci(state.model.decisionLevelMultiOnly.knnMinusCategoryMedian)} — ${state.model.decisionLevelMultiOnly.knnMinusCategoryMedian.lo > 0 ? "borderline: the lower bound is just above 0" : "not significant"}.`}
                   </p>
                 )}
               </div>

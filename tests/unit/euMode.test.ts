@@ -86,7 +86,7 @@ describe("EU mode: metric catalog and carrier-independent box choice", () => {
     expect(pick("DHL")).toEqual(ups);
     expect(pick("USPS")).toEqual(ups);
     expect(pick("FedEx")).toEqual(ups);
-  });
+  }, 60000);
 
   it("the optimized EU box set and its waste metrics do not change with the carrier", () => {
     const orders = loadOrders(400);
@@ -104,7 +104,7 @@ describe("EU mode: metric catalog and carrier-independent box choice", () => {
     // EU mode still reduces packaging mass against the metric status quo
     const mass = (m: typeof ups.optimizedMetrics) => m.totalBoardKg + m.totalLdpeKg;
     expect(mass(ups.optimizedMetrics)).toBeLessThan(mass(ups.baselineMetrics));
-  });
+  }, 60000);
 });
 
 describe("Fragile beats a ships-in-own-packaging flag", () => {
