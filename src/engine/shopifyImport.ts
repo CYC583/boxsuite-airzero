@@ -11,7 +11,7 @@ import { DimModel, SkuFeatures, predictDims } from "./dimensionPredictor";
 import { Order, OrderItem } from "./types";
 
 export { parseCsvRows } from "./csv";
-import { parseCsvRows } from "./csv";
+import { parseCsvRows, parseLooseNumber } from "./csv";
 
 const norm = (h: string) => h.trim().toLowerCase();
 
@@ -161,9 +161,9 @@ export function importShopifyExports(
   const pWeight = ph.indexOf("variant weight");
   const pWeightUnit = ph.indexOf("variant weight unit");
   const gramsOf = (r: string[]) => {
-    const g = pGrams >= 0 ? parseFloat(r[pGrams]) : NaN;
+    const g = pGrams >= 0 ? parseLooseNumber(r[pGrams]) : NaN;
     if (Number.isFinite(g) && g > 0) return g;
-    const w = pWeight >= 0 ? parseFloat(r[pWeight]) : NaN;
+    const w = pWeight >= 0 ? parseLooseNumber(r[pWeight]) : NaN;
     const unit = pWeightUnit >= 0 ? (r[pWeightUnit] ?? "").trim().toLowerCase() : "";
     return Number.isFinite(w) && w > 0 && GRAMS_PER_UNIT[unit] ? w * GRAMS_PER_UNIT[unit] : NaN;
   };

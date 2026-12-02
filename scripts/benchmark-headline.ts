@@ -169,6 +169,16 @@ console.log("\n## Standard stock sizes only (DIM-safe custom sizes off)");
 line("K = 6 stock sizes", computeHeadline(mixed, { ...APP_DEFAULT_OPTIONS, enableDimSafe: false }));
 line("K = 6 stock sizes, no multi-depth", computeHeadline(mixed, { ...APP_DEFAULT_OPTIONS, enableDimSafe: false, enableMultiDepth: false }));
 
+// EU mode: sizes chosen on materials + the 50% cap only (no carrier rates), no US DIM-safe sizes.
+// The box set should not depend on the carrier, so UPS and DHL must give the same waste numbers.
+console.log("\n## EU mode (materials objective, no DIM-safe sizes)");
+for (const carrier of ["UPS", "DHL"] as const) {
+  line(
+    `EU mode, ${carrier} selected`,
+    computeHeadline(mixed, { ...APP_DEFAULT_OPTIONS, carrier, objective: "materials", enableDimSafe: false })
+  );
+}
+
 // Void-fill assumption: pillows fill only 60% of the void (0.9 g/L instead of 1.5 g/L).
 console.log("\n## Void-fill sensitivity (60% fill → 0.9 g LDPE per liter of void)");
 line("Default K = 6", computeHeadline(mixed, { ...APP_DEFAULT_OPTIONS, ldpeGramsPerLiter: 0.9 }));

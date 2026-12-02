@@ -48,9 +48,11 @@ export interface SolverTelemetry {
 /**
  * How the merchant's current boxes are packed.
  * - "status-quo": what a typical shop does today — every order goes in a stock box with
- *   void fill (no mailers, no diagonal placement, no height cut-down).
- * - "same-features": the baseline gets the same packing features as BoxSuite (mailers,
- *   diagonal placement), so only the choice of box sizes differs.
+ *   void fill (no mailers, no diagonal placement, no height cut-down). Shipping items in their
+ *   own packaging (SIPP) follows the merchant's setting on both sides.
+ * - "same-features": the baseline gets the same packing options as BoxSuite (mailers,
+ *   diagonal placement). Its stock boxes have no pre-scored heights, so multi-depth cut-down
+ *   still only applies to BoxSuite's boxes.
  */
 export type BaselineMode = "status-quo" | "same-features";
 
@@ -61,7 +63,9 @@ export function baselinePackingOptions(
   if (mode === "same-features") return { ...options };
   return {
     ...options,
-    enableSipp: false,
+    // Shipping an item in its own packaging is a per-product decision, not a box-set one: when
+    // the merchant turned it on, apply it to the baseline too so it is not counted as a BoxSuite gain
+    enableSipp: options.enableSipp,
     mailerPolicy: "disabled",
     enableDiagonalRotation: false,
     enableMultiDepth: false,
@@ -203,7 +207,8 @@ export function optimizeBoxSuite(params: {
         // Material shadow pricing so SA actively minimizes corrugated board & LDPE mass,
         // preferring true right-sized smaller boxes over oversized Multi-Depth boxes
         const materialPen = res.totalBoardKg * 5.0 + res.totalLdpeKg * 8.0;
-        row[b] = res.totalCostUsd + ppwrPen + materialPen;
+        row[b] =
+          options.objective === "materials" ? ppwrPen + materialPen : res.totalCostUsd + ppwrPen + materialPen;
       }
     }
     return row;
@@ -512,7 +517,7 @@ export function parseOrdersCsv(csvText: string): {
     return empty("CSV must include a header row and at least one order row.");
   }
 
-  const headers = lines[0].map((h) => h.trim().toLowerCase());
+  const headers = lines[0].map((h) => h.trim().toLowerCase().replace(/[\s-]+/g, "_"));
 
   // First alias in priority order that exists in the header (so "order_id" beats "id")
   const findCol = (names: string[]) =>

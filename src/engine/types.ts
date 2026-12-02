@@ -177,6 +177,12 @@ export interface PackingOptions {
   includeBulgeTolerance: boolean;
   /** Discount multiplier on carrier list rates (e.g., 0.70 for conservative SMB contract, 1.00 for retail list) */
   carrierRateDiscount: number;
+  /**
+   * What the box-set search minimises. "cost" (default): shipping + packaging cost plus material
+   * and >50%-empty penalties. "materials": only board + LDPE mass and the >50%-empty penalty, so
+   * the chosen sizes do not depend on any carrier's rates (used for EU mode).
+   */
+  objective?: "cost" | "materials";
 }
 
 export interface SuiteMetrics {

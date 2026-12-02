@@ -98,6 +98,15 @@ flowchart LR
 | **Shopify import — type mapping, "measure these first"** | **ML size estimator — held-out results** |
 | ![Shopify import](docs/screenshots/shopify-import.png) | ![ML size estimator](docs/screenshots/ml-size-estimator.png) |
 
+## Your own orders
+
+Upload a CSV with `order_id`, dimensions (`length_cm`/`width_cm`/`height_cm` or `_in`) and optionally `weight_g`/`weight_lb`, `quantity`, `sku`, `category`, plus two optional merchant flags (yes/no):
+
+- `ships_in_own_packaging` — the item can ship in its sales packaging, no shipper box (turn on *ship sturdy items in own packaging* in Advanced options; it applies to the baseline too). Once the column exists, unflagged items are "no".
+- `fragile` — at least 2 cm of cushioning per side, never a mailer or own-packaging shipment.
+
+Shopify: select the orders export and the products export together; product tags `ships-in-own-packaging` and `fragile` work the same way. **EU mode** (Step 2 → Market) chooses sizes on materials and the 50% cap only and hides the US dollar figures.
+
 ## Run and verify
 
 ```bash

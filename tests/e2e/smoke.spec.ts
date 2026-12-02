@@ -129,6 +129,10 @@ test.describe("BoxSuite V4 Full Button, Workflow & Responsive Audit", () => {
     await expect(page.getByText(/EU mode: amounts from the US rate model are hidden/)).toBeVisible();
     await expect(page.getByText(/typical order/)).toHaveCount(0);
     await expect(page.getByTestId("per-thousand-receipt")).toBeVisible();
+    await page.waitForTimeout(4000); // EU mode re-optimises on materials only
+    await expect(page.getByTestId("per-thousand-receipt")).toBeVisible({ timeout: 60000 });
+    const euText = await page.locator("main, body").first().innerText();
+    expect(euText).not.toMatch(/\$\d/); // no dollar amounts anywhere in EU mode
     await page.getByRole("radio", { name: /US \(with costs\)/ }).click();
     await expect(page.getByText(/typical order/).first()).toBeVisible();
 

@@ -1,5 +1,7 @@
 "use client";
 
+import { useShowMoney } from "@/lib/market";
+
 import React, { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import {
@@ -62,6 +64,7 @@ export function TrapCalculatorCard({
   onBackToStep2,
   t,
 }: TrapCalculatorCardProps) {
+  const showMoney = useShowMoney();
   const [l, setL] = useState(12);
   const [w, setW] = useState(12);
   const [h, setH] = useState(12);
@@ -282,7 +285,7 @@ export function TrapCalculatorCard({
                     {t.step3.estShipping}
                   </dt>
                   <dd className="font-mono text-base font-bold text-coral tabular-nums">
-                    ${audit.stdCharge.totalShippingUsd.toFixed(2)}
+                    {showMoney ? `$${audit.stdCharge.totalShippingUsd.toFixed(2)}` : "—"}
                   </dd>
                 </div>
               </dl>
@@ -355,7 +358,7 @@ export function TrapCalculatorCard({
                     {t.step3.estShipping}
                   </dt>
                   <dd className="font-mono text-base font-bold text-sage tabular-nums">
-                    ${audit.dsCharge.totalShippingUsd.toFixed(2)}
+                    {showMoney ? `$${audit.dsCharge.totalShippingUsd.toFixed(2)}` : "—"}
                   </dd>
                 </div>
               </dl>

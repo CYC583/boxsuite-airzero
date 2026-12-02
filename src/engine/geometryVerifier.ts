@@ -1,4 +1,5 @@
 import { Order, OrderPackingResult, PackedCarton } from "./types";
+import { itemPaddingIn } from "./packer3d";
 
 const EPS = 1e-3;
 const MIN_SUPPORT_RATIO = 0.6;
@@ -143,7 +144,8 @@ export function verifyOrderPacking(
       // Rigid placements record the padded size; mailer/SIPP placements the bare item.
       const orig = sorted3(pl.origLIn, pl.origWIn, pl.origHIn);
       const real = sorted3(item.lIn, item.wIn, item.hIn);
-      const padded = sorted3(item.lIn + 2 * padIn, item.wIn + 2 * padIn, item.hIn + 2 * padIn);
+      const pad = itemPaddingIn(item, padIn);
+      const padded = sorted3(item.lIn + 2 * pad, item.wIn + 2 * pad, item.hIn + 2 * pad);
       const same = (x: number[], y: number[]) => x.every((v, i) => Math.abs(v - y[i]) <= tol);
       if (!same(orig, real) && !same(orig, padded)) {
         sizeErrors.push(`${pl.sku}: recorded ${orig.join("×")} vs ordered ${real.join("×")}`);

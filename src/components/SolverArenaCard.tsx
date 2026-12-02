@@ -247,7 +247,7 @@ export function SolverArenaCard({
                         isChamp ? "text-cobalt" : "text-ink"
                       }`}
                     >
-                      ${c.avgCostUsd.toFixed(2)}/{isZh ? "單" : "ord"}
+                      {showMoney ? `$${c.avgCostUsd.toFixed(2)}/${isZh ? "單" : "ord"}` : "—"}
                     </div>
                     <div className="text-[10px] text-steel tabular-nums">
                       {c.elapsedMs}ms · {c.ordersPerSec.toLocaleString()} ord/s

@@ -235,8 +235,8 @@ export function BenchmarkDashboard({
           </div>
           <div className="mt-2 text-[11px] text-steel">
             {isZh
-              ? `對比 ${output!.baselineSuite.length} 款常見庫存箱，包材總重減少 ${(perThousand.totalReductionPct * 100).toFixed(1)}%；仍有 ${(100 - perThousand.optimizedPpwrRate * 100).toFixed(1)}% 訂單超過 2030 上限（增加箱型、讓堅固單品原包裝出貨可再改善）。只比較兩邊都裝得下的訂單；年度數字依年出貨量 ${annualVolume.toLocaleString()} 單推算。`
-              : `vs. ${output!.baselineSuite.length} common stock boxes: ${(perThousand.totalReductionPct * 100).toFixed(1)}% less packaging by mass, yet ${(100 - perThousand.optimizedPpwrRate * 100).toFixed(1)}% of orders are still over the 2030 cap (more box sizes and shipping sturdy single items in their own packaging close more of the gap). Only orders both sets can pack are compared; yearly figures are projected to ${annualVolume.toLocaleString()} orders/yr.`}
+              ? `對比 ${output!.baselineSuite.length} 款假設的庫存箱，包材總重減少 ${(perThousand.totalReductionPct * 100).toFixed(1)}%；仍有 ${(100 - perThousand.optimizedPpwrRate * 100).toFixed(1)}% 訂單超過 2030 上限（增加箱型、讓堅固單品原包裝出貨可再改善）。只比較兩邊都裝得下的訂單；年度數字依年出貨量 ${annualVolume.toLocaleString()} 單推算。`
+              : `vs. ${output!.baselineSuite.length} assumed stock boxes: ${(perThousand.totalReductionPct * 100).toFixed(1)}% less packaging by mass, yet ${(100 - perThousand.optimizedPpwrRate * 100).toFixed(1)}% of orders are still over the 2030 cap (more box sizes and shipping sturdy single items in their own packaging close more of the gap). Only orders both sets can pack are compared; yearly figures are projected to ${annualVolume.toLocaleString()} orders/yr.`}
           </div>
           {perThousand.measuredOrders < 200 && (
             <div
@@ -291,6 +291,7 @@ export function BenchmarkDashboard({
                 {(impact.corrugatedCo2eSavedMT + impact.ldpeCo2eSavedMT).toFixed(1)}{" "}
                 <span className="text-xs font-medium text-steel">
                   {isZh ? "噸 CO₂e（材料）" : "t CO₂e (materials)"}
+                  <span className="block text-[10px] font-normal text-steel">{t.step2.kpiCo2Sub}</span>
                 </span>
               </div>
               <div className="mt-1 font-mono text-[11px] text-steel tabular-nums">
@@ -768,9 +769,11 @@ export function BenchmarkDashboard({
                   <th className="px-4 py-2.5">
                     {isZh ? "指定紙箱" : "Assigned Box"}
                   </th>
-                  <th className="px-4 py-2.5">
-                    {isZh ? "單筆省費" : "Order Savings"}
-                  </th>
+                  {showMoney && (
+                    <th className="px-4 py-2.5">
+                      {isZh ? "單筆省費" : "Order Savings"}
+                    </th>
+                  )}
                   <th className="px-6 py-2.5 text-right">
                     {isZh ? "3D 檢視" : "3D Inspect"}
                   </th>
@@ -798,10 +801,12 @@ export function BenchmarkDashboard({
                     <td className="px-4 py-3 font-mono text-slate">
                       {row.optBoxId}
                     </td>
-                    <td className="px-4 py-3 font-mono font-semibold text-sage tabular-nums">
-                      {row.savedUsd >= 0 ? "+" : ""}$
-                      {row.savedUsd.toFixed(2)}
-                    </td>
+                    {showMoney && (
+                      <td className="px-4 py-3 font-mono font-semibold text-sage tabular-nums">
+                        {row.savedUsd >= 0 ? "+" : ""}$
+                        {row.savedUsd.toFixed(2)}
+                      </td>
+                    )}
                     <td className="px-6 py-3 text-right">
                       <span className="inline-flex items-center gap-1 rounded-lg border border-cobalt-border bg-cobalt-soft px-2.5 py-1 font-mono text-[11px] font-medium text-cobalt">
                         {isZh ? "開 3D 看" : "Inspect 3D"} →

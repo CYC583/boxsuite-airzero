@@ -21,6 +21,8 @@ import {
 } from "@/engine/dropPhysics";
 
 interface UnifiedStudio3DProps {
+  /** Show per-carton shipping cost (false in EU mode; context does not cross the Canvas root) */
+  showMoney?: boolean;
   baselineCarton: PackedCarton;
   optimizedCarton: PackedCarton;
   showVoidFill: boolean;
@@ -622,7 +624,9 @@ function SingleCartonAssembly({
   visibleStepCount,
   highlightedIndex,
   isZh,
+  showMoney = true,
 }: {
+  showMoney?: boolean;
   carton: PackedCarton;
   offsetX: number;
   offsetZ?: number;
@@ -887,10 +891,14 @@ function SingleCartonAssembly({
                 </span>
               )
             )}
-            <span className="mx-1 text-hairline-strong">|</span>
-            <span className="text-ink">
-              ${carton.carrier.totalShippingUsd.toFixed(2)}
-            </span>
+            {showMoney && (
+              <>
+                <span className="mx-1 text-hairline-strong">|</span>
+                <span className="text-ink">
+                  ${carton.carrier.totalShippingUsd.toFixed(2)}
+                </span>
+              </>
+            )}
           </div>
         </Html>
       </group>
@@ -1006,6 +1014,7 @@ export function UnifiedStudio3D(props: UnifiedStudio3DProps) {
           visibleStepCount={props.visibleStepCount}
           highlightedIndex={props.highlightedIndex}
           isZh={props.isZh}
+          showMoney={props.showMoney ?? true}
         />
 
         <SingleCartonAssembly
@@ -1025,6 +1034,7 @@ export function UnifiedStudio3D(props: UnifiedStudio3DProps) {
           visibleStepCount={props.visibleStepCount}
           highlightedIndex={props.highlightedIndex}
           isZh={props.isZh}
+          showMoney={props.showMoney ?? true}
         />
 
         <OrbitControls

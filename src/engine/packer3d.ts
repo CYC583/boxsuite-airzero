@@ -45,6 +45,12 @@ interface Orientation {
   rotationDeg: number;
 }
 
+/** Merchant-flagged fragile items get at least 2 cm of cushioning per side */
+export const FRAGILE_MIN_PADDING_IN = 2 / 2.54;
+export function itemPaddingIn(item: { fragile?: boolean }, padIn: number): number {
+  return item.fragile ? Math.max(padIn, FRAGILE_MIN_PADDING_IN) : padIn;
+}
+
 /**
  * Generate up to 6 orthogonal orientations (or 2 if uprightOnly) for an item,
  * including optional per-side fragile buffer padding.
@@ -53,9 +59,10 @@ function getOrthogonalOrientations(
   item: OrderItem,
   padIn: number
 ): Orientation[] {
-  const l = item.lIn + 2 * padIn;
-  const w = item.wIn + 2 * padIn;
-  const h = item.hIn + 2 * padIn;
+  const pad = itemPaddingIn(item, padIn);
+  const l = item.lIn + 2 * pad;
+  const w = item.wIn + 2 * pad;
+  const h = item.hIn + 2 * pad;
 
   const raw: Array<[number, number, number]> = item.uprightOnly
     ? [
@@ -101,7 +108,8 @@ export function findDiagonalOrientation(
   boxInner: DimensionsIn,
   padIn: number
 ): Orientation | null {
-  const dims = [item.lIn + 2 * padIn, item.wIn + 2 * padIn, item.hIn + 2 * padIn].sort(
+  const pad = itemPaddingIn(item, padIn);
+  const dims = [item.lIn + 2 * pad, item.wIn + 2 * pad, item.hIn + 2 * pad].sort(
     (a, b) => b - a
   );
   const longest = dims[0];
@@ -241,9 +249,10 @@ export function packItemsIntoBox(
   const maxBoxDim = Math.max(box.l, box.w, box.h);
 
   for (const it of items) {
-    const l = it.lIn + 2 * padIn;
-    const w = it.wIn + 2 * padIn;
-    const h = it.hIn + 2 * padIn;
+    const itPad = itemPaddingIn(it, padIn);
+    const l = it.lIn + 2 * itPad;
+    const w = it.wIn + 2 * itPad;
+    const h = it.hIn + 2 * itPad;
     paddedItemsVol += l * w * h;
     const itemMax = Math.max(l, w, h);
     if (itemMax > (options.enableDiagonalRotation ? Math.max(maxBoxDim, maxBoxDiagXY) : maxBoxDim) + EPS) {

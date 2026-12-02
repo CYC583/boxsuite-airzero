@@ -360,8 +360,8 @@ function DimModelCard({ isZh }: { isZh: boolean }) {
       </div>
       <p className="mb-4 max-w-3xl text-xs leading-relaxed text-slate">
         {isZh
-          ? "小商家通常知道每件商品的類別與運送重量，卻沒量過長寬高。我們用 Olist 真實商品訓練類別條件化的 kNN 回歸：距離用對數重量，再加上 Shopify 商品匯出也有的三個商品頁特徵（名稱長度、描述長度、照片數，與幣別無關），依重量立方根縮放。以 SKU 雜湊切出 20% 從未見過的商品做測試，並與只用重量的 kNN 及兩個簡單基準比較。"
-          : "Small merchants know each product's category and shipping weight but rarely its L×W×H. We train a category-conditioned kNN regressor on real Olist products: distance on log weight plus three currency-free listing features a Shopify products export also has (name length, description length, photo count), with cube-root weight scaling. 20% of SKUs are held out by hash; we compare against weight-only kNN and two naive baselines."}
+          ? "小商家通常知道每件商品的類別與運送重量，卻沒量過長寬高。我們用 Olist 真實商品訓練類別條件化的 kNN 回歸：距離用對數重量，再加上 Shopify 商品匯出也有的三個商品頁特徵（名稱長度、描述長度、照片數，與幣別無關），依重量立方根縮放（可調選項）。以商品群組（類別＋重量＋尺寸）雜湊切出 20% 從未見過的商品做測試，並與只用重量的 kNN 及兩個簡單基準比較。"
+          : "Small merchants know each product's category and shipping weight but rarely its L×W×H. We train a category-conditioned kNN regressor on real Olist products: distance on log weight plus three currency-free listing features a Shopify products export also has (name length, description length, photo count), with cube-root weight scaling as a tuned option. 20% of product groups (category + weight + dims) are held out by hash; we compare against weight-only kNN and two naive baselines."}
       </p>
       {state.status === "loading" && <div className="h-32 animate-pulse rounded-xl bg-mist" />}
       {state.status === "error" && (

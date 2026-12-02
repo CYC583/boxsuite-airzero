@@ -109,13 +109,13 @@ const MULTIDEPTH_SHOWCASE_ORDER: Order = {
 };
 
 const SAMPLE_CSV_CONTENT = [
-  "order_id,sku,category,length_in,width_in,height_in,weight_lb",
-  "ORD-1001,CERAMIC-MUG,housewares,6.5,4.0,4.5,1.1",
-  "ORD-1001,COFFEE-GRINDER,small_appliances,5.5,3.0,4.2,0.9",
-  "ORD-1002,CARBON-TRIPOD,electronics,15.0,2.0,1.5,1.4",
-  "ORD-1003,COTTON-HOODIE,fashion_male_clothing,11.0,8.5,1.8,0.8",
-  "ORD-1004,HARDCOVER-BOOK,books,10.0,8.0,2.0,1.6",
-  "ORD-1004,DESK-LAMP,housewares,9.0,6.0,4.5,2.1",
+  "order_id,sku,category,length_in,width_in,height_in,weight_lb,ships_in_own_packaging,fragile",
+  "ORD-1001,CERAMIC-MUG,housewares,6.5,4.0,4.5,1.1,,yes",
+  "ORD-1001,COFFEE-GRINDER,small_appliances,5.5,3.0,4.2,0.9,,",
+  "ORD-1002,CARBON-TRIPOD,electronics,15.0,2.0,1.5,1.4,,",
+  "ORD-1003,COTTON-HOODIE,fashion_male_clothing,11.0,8.5,1.8,0.8,,",
+  "ORD-1004,HARDCOVER-BOOK,books,10.0,8.0,2.0,1.6,yes,",
+  "ORD-1004,DESK-LAMP,housewares,9.0,6.0,4.5,2.1,,",
 ].join("\n");
 
 export default function BoxSuiteStudioPage() {
@@ -226,8 +226,12 @@ export default function BoxSuiteStudioPage() {
       ldpeGramsPerLiter: DEFAULT_LDPE_GRAMS_PER_LITER,
       includeBulgeTolerance: false,
       carrierRateDiscount: 0.75,
+      // EU mode: choose sizes on materials + the 50% cap only, without US inch-rounded DIM-safe sizes
+      objective: market === "eu" ? ("materials" as const) : ("cost" as const),
+      ...(market === "eu" ? { enableDimSafe: false } : {}),
     }),
     [
+      market,
       carrier,
       regime,
       boardGrade,
@@ -647,6 +651,7 @@ export default function BoxSuiteStudioPage() {
             {heroComparison.baselineCarton &&
               heroComparison.optimizedCarton && (
                 <UnifiedStudio3D
+                  showMoney={market === "us"}
                   baselineCarton={heroComparison.baselineCarton}
                   optimizedCarton={heroComparison.optimizedCarton}
                   showVoidFill={showVoidFill}
@@ -1309,8 +1314,8 @@ export default function BoxSuiteStudioPage() {
                       {market === "eu" && (
                         <p className="mt-1.5 text-[11px] leading-relaxed text-steel">
                           {isZh
-                            ? "運費模型只涵蓋美國物流商，所以歐盟模式隱藏所有金額；減廢數字與物流商無關，可直接參考。"
-                            : "The cost model only covers US carriers, so EU mode hides every dollar figure; the waste figures do not depend on the carrier."}
+                            ? "歐盟模式只依材料與 50% 上限挑箱（不看運費、不用美國英吋取整尺寸），並隱藏所有美國運費模型的金額。"
+                            : "EU mode picks box sizes on materials and the 50% cap only (no carrier rates, no US inch-rounded sizes) and hides every dollar figure from the US rate model."}
                         </p>
                       )}
                     </div>
