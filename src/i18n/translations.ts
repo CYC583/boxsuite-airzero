@@ -171,6 +171,16 @@ export interface Dictionary {
     validOrders: string;
     multiOrders: string;
   };
+  fallback3d: {
+    title: string;
+    body: string;
+    retry: string;
+  };
+  errorPage: {
+    title: string;
+    body: string;
+    retry: string;
+  };
 }
 
 export const TRANSLATIONS: Record<Locale, Dictionary> = {
@@ -211,7 +221,7 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       dragTip: "Drag either 3D box to rotate · Scroll to zoom",
       summaryStrip:
         "Ready to test this on thousands of real store orders (or your own CSV)?",
-      nextCta: "Step 2: Find Your Best Boxes",
+      nextCta: "Step 2: Results on 10,000 Real Orders",
     },
     step2: {
       title: "Find the exact box sizes your warehouse should buy.",
@@ -359,6 +369,16 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       validOrders: "Valid Unique Orders",
       multiOrders: "Multi-Item Orders (2+ items)",
     },
+    fallback3d: {
+      title: "3D preview could not load on this device",
+      body: "Every number here is computed without 3D. Step 2 (box-set optimization) and Step 3 (DXF export) still work.",
+      retry: "Try 3D again",
+    },
+    errorPage: {
+      title: "Something went wrong on this page",
+      body: "This view hit an unexpected error. Reload it to continue; the optimizer runs entirely in your browser.",
+      retry: "Reload view",
+    },
   },
   "zh-TW": {
     brand: {
@@ -396,7 +416,7 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       cutDownTag: "折線裁切壓低",
       dragTip: "用滑鼠拖曳任一 3D 紙箱即可旋轉 · 滾輪可縮放",
       summaryStrip: "想用數千筆真實電商訂單（或你自己的訂單 CSV）算看看嗎？",
-      nextCta: "下一步：算出你的最佳紙箱",
+      nextCta: "下一步：看 10,000 筆真實訂單結果",
     },
     step2: {
       title: "算出倉庫最該採購哪幾種紙箱尺寸。",
@@ -543,6 +563,16 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       rawRows: "原始訂單明細筆數",
       validOrders: "有效獨立訂單總數",
       multiOrders: "多件商品訂單數（2 件以上）",
+    },
+    fallback3d: {
+      title: "此裝置無法載入 3D 預覽",
+      body: "頁面上的數字都不需要 3D 就能算出。第 2 步（箱組最佳化）與第 3 步（DXF 刀模匯出）照常可用。",
+      retry: "重新載入 3D",
+    },
+    errorPage: {
+      title: "這個頁面發生錯誤",
+      body: "畫面發生非預期錯誤，重新載入即可繼續；最佳化計算全部在你的瀏覽器內執行。",
+      retry: "重新載入畫面",
     },
   },
 };

@@ -184,4 +184,72 @@ test.describe("BoxSuite V4 Full Button, Workflow & Responsive Check", () => {
 
     expect(errors).toEqual([]);
   });
+
+  test("without WebGL every 3D view shows a fallback card and Steps 2 and 3 still work", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    // A VM or GPU-blocklisted browser: every WebGL context request returns null
+    await page.addInitScript(() => {
+      const original = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (
+        this: HTMLCanvasElement,
+        type: string,
+        ...args: unknown[]
+      ) {
+        if (/webgl/i.test(type)) return null;
+        return (original as (...a: unknown[]) => RenderingContext | null).call(this, type, ...args);
+      } as typeof original;
+    });
+
+    await page.goto("/");
+
+    // Step 1: the story card stays, the 3D stage becomes an inline card instead of a blank area
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("% air, filled with plastic");
+    const fallback = page.getByTestId("webgl-fallback");
+    await expect(fallback).toBeVisible();
+    await expect(fallback).toHaveAttribute("data-reason", "no-webgl");
+    await expect(fallback).toContainText("3D preview could not load on this device");
+    await expect(fallback).toContainText("Step 2 (box-set optimization) and Step 3 (DXF export) still work");
+    await expect(page.locator("canvas")).toHaveCount(0);
+
+    await page.getByRole("button", { name: "繁中", exact: true }).click();
+    await expect(fallback).toContainText("此裝置無法載入 3D 預覽");
+    await page.getByRole("button", { name: "EN", exact: true }).click();
+
+    // The one primary call to action leads straight to the 10,000-order result
+    await page.getByRole("button", { name: /Step 2: Results on 10,000 Real Orders/ }).click();
+    await expect(page.getByText("Recommended Box Sizes to Order")).toBeVisible();
+    await expect(page.locator("table tbody tr").first()).toBeVisible({ timeout: 30000 });
+    await expect(page.getByTestId("per-thousand-receipt")).toBeVisible({ timeout: 30000 });
+    await expect(page.getByTestId("webgl-fallback")).toBeVisible(); // pallet view
+
+    // Step 3: DXF export still there, the fold preview falls back too
+    await page.getByRole("button", { name: /Checkup & DXF/i }).click();
+    await expect(page.getByRole("button", { name: /Download 1:1 Factory .DXF/i })).toBeVisible();
+    await expect(page.getByTestId("webgl-fallback")).toBeVisible();
+
+    expect(errors).toEqual([]);
+  });
+
+  test("a lost WebGL context swaps the 3D studio for the fallback card, and it can retry", async ({ page }) => {
+    await page.goto("/");
+    const canvas = page.locator("canvas").first();
+    const fallback = page.getByTestId("webgl-fallback");
+    await expect(canvas.or(fallback)).toBeVisible({ timeout: 30000 });
+    test.skip(await fallback.isVisible(), "this browser has no WebGL, so there is no context to lose");
+
+    await canvas.evaluate((el: HTMLCanvasElement) => {
+      const gl = (el.getContext("webgl2") ?? el.getContext("webgl")) as WebGLRenderingContext | null;
+      const lose = gl?.getExtension("WEBGL_lose_context");
+      if (lose) lose.loseContext();
+      else el.dispatchEvent(new Event("webglcontextlost", { cancelable: true }));
+    });
+    await expect(fallback).toBeVisible();
+    await expect(fallback).toHaveAttribute("data-reason", "context-lost");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("% air, filled with plastic");
+
+    await fallback.getByRole("button", { name: /Try 3D again/ }).click();
+    await expect(page.locator("canvas").first()).toBeVisible({ timeout: 30000 });
+    await expect(fallback).toHaveCount(0);
+  });
 });

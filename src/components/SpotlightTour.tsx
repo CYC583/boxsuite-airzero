@@ -22,12 +22,14 @@ interface TourStepDef {
   bodyZh: string;
 }
 
+// The main path only: what is wasted → the 10,000-order result → the one-click Shopify
+// store → the DXF. Drop test and A4 scanner stay one click away in the Step 1 dock.
 const TOUR_STEPS: TourStepDef[] = [
   {
     selector: '[data-tour="studio-hero"]',
     tab: "step1",
-    badgeEn: "1 / 5 · Live 3D Comparison",
-    badgeZh: "1 / 5 · 3D 即時雙箱對比",
+    badgeEn: "1 / 4 · Live 3D Comparison",
+    badgeZh: "1 / 4 · 3D 即時雙箱對比",
     titleEn: "See the empty space in a real order",
     titleZh: "一秒切換範例或抽真實訂單",
     bodyEn:
@@ -36,46 +38,34 @@ const TOUR_STEPS: TourStepDef[] = [
       "左邊是庫存箱、右邊是合身箱，藍色氣泡就是 BoxSuite 要減掉的塑膠填充。可以切換範例或抽一筆真實 Kaggle Olist 訂單。",
   },
   {
-    selector: '[data-tour="drop-test"]',
-    tab: "step1",
-    badgeEn: "2 / 5 · Drop Visualization",
-    badgeZh: "2 / 5 · 摔落示意",
-    titleEn: "Visualize 46–122 cm drops",
-    titleZh: "示意 46–122 cm 摔落",
-    bodyEn:
-      "Click here to visualize a parcel dropped from 46–122 cm: items collide without overlapping, and you see impact velocity v₀, kinetic energy (J) and the moving center of gravity in the empty space.",
-    bodyZh:
-      "點這裡可示意包裹從 46–122 cm 摔落時，箱內商品如何在空隙中碰撞，並顯示撞擊速度 v₀、動能（焦耳）與質心移動。",
-  },
-  {
-    selector: '[data-tour="vision-scan"]',
-    tab: "step1",
-    badgeEn: "3 / 5 · Photo Scanner (experimental)",
-    badgeZh: "3 / 5 · 拍照量測（實驗功能）",
-    titleEn: "Measure a footprint on an A4 sheet",
-    titleZh: "用 A4 紙量出商品底面尺寸",
-    bodyEn:
-      "Photograph an item on an A4 sheet: a homography flattens the sheet to estimate length and width (accuracy depends on the photo); you enter the height, then drop it into the 3D box.",
-    bodyZh:
-      "把商品放在 A4 紙上拍照，用單應性矩陣攤平紙張來估長和寬（準確度取決於照片），高度自行輸入，再放進 3D 紙箱。",
-  },
-  {
     selector: '[data-tour="step2-tab"]',
     tab: "step2",
-    badgeEn: "4 / 5 · 10k-Order Optimizer",
-    badgeZh: "4 / 5 · 萬單最佳紙箱套件",
+    badgeEn: "2 / 4 · 10,000 real orders",
+    badgeZh: "2 / 4 · 一萬筆真實訂單",
     titleEn: "Find the box sizes that waste least",
     titleZh: "找出最少浪費的 K 種紙箱",
     bodyEn:
-      "Replay 10,000 real orders (or your own) to see kg of cardboard and plastic per 1,000 orders and the share within the EU 2030 cap. Try carriers, board grades and annual volume.",
+      "Replays 10,000 real orders: the green strip shows kg of cardboard and plastic per 1,000 orders and the share within the EU 2030 50% empty-space cap, before → after.",
     bodyZh:
-      "重跑 1 萬筆真實訂單（或你的訂單），看每千單用了幾公斤紙板和塑膠、有多少比例的空箱率在歐盟 2030 年 50% 上限以內；可切換物流商、紙板等級與年出貨量。",
+      "重跑 1 萬筆真實訂單：綠色結果列顯示每千單用了幾公斤紙板和塑膠，以及空箱率在歐盟 2030 年 50% 上限以內的比例（前 → 後）。",
+  },
+  {
+    selector: '[data-tour="shopify-sample"]',
+    tab: "step2",
+    badgeEn: "3 / 4 · One-click demo store",
+    badgeZh: "3 / 4 · 一鍵範例商店",
+    titleEn: "Try it on a Shopify store export",
+    titleZh: "用 Shopify 匯出檔試一次",
+    bodyEn:
+      "Click Sample Shopify Store: 200 synthetic orders in Shopify's export format, product sizes estimated by the ML model, and the box set recomputed. Your own orders + products CSVs work the same way.",
+    bodyZh:
+      "點「Shopify 範例商店」：200 筆 Shopify 匯出格式的合成訂單，商品尺寸由 ML 模型預估，並重新算出箱組。你自己的訂單與商品 CSV 也是同樣用法。",
   },
   {
     selector: '[data-tour="step3-tab"]',
     tab: "step3",
-    badgeEn: "5 / 5 · Box check & factory DXF",
-    badgeZh: "5 / 5 · 單箱體檢與工廠刀模",
+    badgeEn: "4 / 4 · Box check & factory DXF",
+    badgeZh: "4 / 4 · 單箱體檢與工廠刀模",
     titleEn: "Check a box & download the 1:1 .DXF",
     titleZh: "體檢單一箱型並下載 1:1 工廠刀模",
     bodyEn:
