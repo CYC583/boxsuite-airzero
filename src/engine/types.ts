@@ -216,7 +216,16 @@ export interface SuiteMetrics {
   boxUsage: Record<string, number>;
 }
 
+/**
+ * Which per-kg factors turn saved cardboard and LDPE into CO2e.
+ * "us-epa-warm": US EPA WARM v16 (US end-of-life). "eu-lca": FEFCO (board, cradle-to-grave)
+ * + Plastics Europe (LDPE resin, cradle-to-gate). See impactCalculator.ts.
+ */
+export type Co2eFactorSet = "us-epa-warm" | "eu-lca";
+
 export interface ImpactDelta {
+  /** Factor set used for corrugatedCo2eSavedMT / ldpeCo2eSavedMT */
+  co2eFactorSet: Co2eFactorSet;
   annualizedOrders: number;
   scaleFactor: number;
   ppwrComplianceGainPp: number; // percentage points

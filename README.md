@@ -39,7 +39,7 @@ Shops that stock a few standard boxes ship mostly air and fill it with plastic a
 - **Like-for-like: −6.6% to −13.5%** (−15.1% vs. our assumed 4-box set; 4 sizes vs. 4: −3.1%). The saving depends on the shop's current boxes; like-for-like means the stock sets get the same packing features: vs. 4 stock sizes −13.5%, vs. 6 −8.2%, vs. 10 −6.6%.
 - **Robust:** out of sample (designed on half the orders, scored on the other half) −15.2%; plain off-the-shelf sizes only −13.0%; 1 cm padding −11.2%.
 - **Honest about what's left:** 74.6% of orders are still over the cap — 90% are single items, where a fixed box set has a ceiling.
-- **CO₂e (materials, US EPA WARM v16):** ≈13.6 t per 50,000 orders a year if every avoided box would have been recycled (≈14.1 t at the US 96.5% box recycling rate).
+- **CO₂e (materials, US EPA WARM v16):** ≈13.6 t per 50,000 orders a year if every avoided box would have been recycled (≈14.1 t at the US 96.5% box recycling rate). EU mode uses European factors instead (FEFCO corrugated cradle-to-grave, Plastics Europe LDPE resin): ≈4.1 t on its own box set; sources in [`docs/RESULTS_DETAIL.md`](docs/RESULTS_DETAIL.md#co2e-and-scale).
 
 Every number is reprinted from the raw data by `npm run benchmark`, and the headline is locked by a snapshot test.
 

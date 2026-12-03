@@ -10,7 +10,7 @@
 import fs from "fs";
 import path from "path";
 import { APP_DEFAULT_OPTIONS, computeHeadline } from "../src/engine/benchmarkHeadline";
-import { EPA_FACTORS } from "../src/engine/impactCalculator";
+import { EPA_FACTORS, materialsCo2eMT } from "../src/engine/impactCalculator";
 import { getEuBaselineSuite, getSmbBaselineSuite } from "../src/engine/boxCatalog";
 import { Order } from "../src/engine/types";
 
@@ -174,17 +174,28 @@ line("K = 6 stock sizes, no multi-depth", computeHeadline(mixed, { ...APP_DEFAUL
 // No carrier enters, so UPS and DHL must give identical numbers.
 console.log("\n## EU mode (metric sizes, materials objective)");
 for (const carrier of ["UPS", "DHL"] as const) {
-  line(
-    `EU mode, ${carrier} selected`,
-    computeHeadline(
-      mixed,
-      { ...APP_DEFAULT_OPTIONS, carrier, objective: "materials", enableDimSafe: false, catalog: "eu-metric" },
-      6,
-      50000,
-      "status-quo",
-      getEuBaselineSuite("32-ECT-C")
-    )
+  const eu = computeHeadline(
+    mixed,
+    { ...APP_DEFAULT_OPTIONS, carrier, objective: "materials", enableDimSafe: false, catalog: "eu-metric" },
+    6,
+    50000,
+    "status-quo",
+    getEuBaselineSuite("32-ECT-C")
   );
+  line(`EU mode, ${carrier} selected`, eu);
+  if (carrier === "UPS") {
+    // EU factor set: FEFCO 2021 board 0.491 kg/kg (cradle-to-grave), Plastics Europe 2026 LDPE resin
+    // 2.16 kg/kg (cradle-to-gate). WARM on the same masses is printed only for comparison.
+    const a = eu.annual;
+    const warm = materialsCo2eMT(a.boardSavedKg, a.ldpeSavedKg, "us-epa-warm");
+    console.log(
+      `  EU mode, per 50,000 orders/yr: ${Math.round(a.boardSavedKg)} kg board + ${Math.round(a.ldpeSavedKg)} kg LDPE · ` +
+        `CO2e materials (${a.co2eFactorSet}) ${(a.corrugatedCo2eSavedMT + a.ldpeCo2eSavedMT).toFixed(2)} t ` +
+        `(board ${a.corrugatedCo2eSavedMT.toFixed(2)} + LDPE ${a.ldpeCo2eSavedMT.toFixed(2)}); ` +
+        `US WARM on the same masses would be ${(warm.corrugatedMT + warm.ldpeMT).toFixed(2)} t · ` +
+        `average empty space ${pct(eu.avgEmptySpace.baseline)} → ${pct(eu.avgEmptySpace.optimized)}`
+    );
+  }
 }
 
 // Void-fill assumption: pillows fill only 60% of the void (0.9 g/L instead of 1.5 g/L).

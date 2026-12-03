@@ -72,6 +72,15 @@ export function MethodologyView({
     },
     {
       name: isZh
+        ? "歐盟模式減碳係數（FEFCO／Plastics Europe）"
+        : "EU mode factors (FEFCO / Plastics Europe)",
+      expr: "Board: 0.491 kg CO₂e/kg (FEFCO 2021, cradle-to-grave)  |  LDPE resin: 2.16 kg CO₂e/kg (Plastics Europe 2026, cradle-to-gate)",
+      note: isZh
+        ? "歐盟模式不用 WARM，改用歐洲資料：FEFCO 2021 瓦楞包材碳足跡 491 kg CO₂e／噸（閉環回收，含生物源排放與吸存；只算化石排放為 669），以及 Plastics Europe 2026 年 1 月的 LDPE 樹脂 eco-profile。LDPE 的吹膜加工與廢棄階段未計入（我們找不到可引用的歐盟每公斤廢棄係數），所以塑膠數字可能偏低（推論）。參考：Eurostat 2024 年歐盟紙類包材回收率 85.7%、塑膠包材 42.3%，塑膠包材有 31.6% 進能源回收。兩套方法不同，歐盟與美國數字不宜直接比較。"
+        : "EU mode replaces WARM with European data: FEFCO's 2021 corrugated footprint, 491 kg CO₂e/t (closed-loop recycling, including biogenic emissions and removals; fossil alone is 669), and Plastics Europe's January 2026 LDPE resin eco-profile. LDPE film extrusion and end of life are not included (we found no EU per-kg end-of-life factor we could cite), so the plastic figure is likely low (our inference). Context: Eurostat 2024 recycles 85.7% of EU paper & cardboard packaging and 42.3% of plastic packaging; 31.6% of plastic packaging goes to energy recovery. The two methods differ, so EU and US figures should not be compared directly.",
+    },
+    {
+      name: isZh
         ? "多目標模擬退火目標函數 J(B)（Box-Suite 最佳化）"
         : "Multi-Objective Simulated Annealing J(B) & K-Medoids Baseline",
       expr: "J(B) = Σ [ C_ship(o,B) + C_board(o,B) + C_void(o,B) + λ_ppwr·I(ESR>50%) + 5·m_board + 8·m_ldpe ]",
@@ -147,6 +156,10 @@ export function MethodologyView({
     "Regulation (EU) 2025/40 (PPWR) — Art. 10 & Art. 24 Empty Space Ratio",
     "US EPA Waste Reduction Model (WARM) Version 16 (Dec 2023)",
     "US EPA GHG Emission Factors Hub (2025/2026)",
+    "FEFCO — The carbon footprint of corrugated packaging 2021 (15 July 2022)",
+    "Plastics Europe — Eco-profile of Polyolefins: HDPE, LDPE, LLDPE, PP (January 2026)",
+    "Eurostat ten00063 & env_waspac — EU packaging waste recycling and recovery, 2024 data",
+    "DS Smith & Forbes Insights (2018) — The Empty Space Economy (190 measured e-commerce deliveries)",
     "USPS Postal Bulletin pb22705 (July 12, 2026) — 139 DIM Divisor",
     "UPS 2027 General Rate Increase (Effective Dec 21, 2026)",
     "Amazon Sustainability Packaging Report (2025) — 5.4M Metric Tons Avoided",
@@ -296,6 +309,12 @@ export function MethodologyView({
                 {t.method.limit2Title}
               </h3>
               <p className="mt-0.5">{t.method.limit2Body}</p>
+            </div>
+            <div>
+              <h3 className="font-semibold text-ink">
+                {t.method.limit3Title}
+              </h3>
+              <p className="mt-0.5">{t.method.limit3Body}</p>
             </div>
             <div className="rounded-xl border border-hairline bg-stone p-3.5">
               <h3 className="font-semibold text-ink">

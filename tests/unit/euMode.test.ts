@@ -15,7 +15,16 @@ import {
   MM_PER_INCH,
   Order,
   PackingOptions,
+  SHORT_TON_PER_KG,
+  SuiteMetrics,
 } from "@/engine/types";
+import {
+  EPA_FACTORS,
+  EU_LCA_FACTORS,
+  co2eFactorSetFor,
+  computeImpactDelta,
+  materialsCo2eMT,
+} from "@/engine/impactCalculator";
 
 const EU_OPTS: PackingOptions = {
   carrier: "UPS",
@@ -104,6 +113,96 @@ describe("EU mode: metric catalog and carrier-independent box choice", () => {
     // EU mode still reduces packaging mass against the metric status quo
     const mass = (m: typeof ups.optimizedMetrics) => m.totalBoardKg + m.totalLdpeKg;
     expect(mass(ups.optimizedMetrics)).toBeLessThan(mass(ups.baselineMetrics));
+    // Every CO2e figure the optimizer reports in EU mode uses the EU factor set
+    expect(ups.paretoFrontier.length).toBeGreaterThan(0);
+    for (const p of ups.paretoFrontier) {
+      expect(p.impactVsBaseline.co2eFactorSet).toBe("eu-lca");
+      const { boardSavedKg, ldpeSavedKg, corrugatedCo2eSavedMT, ldpeCo2eSavedMT } = p.impactVsBaseline;
+      expect(corrugatedCo2eSavedMT).toBeCloseTo((boardSavedKg * 0.491) / 1000, 3);
+      expect(ldpeCo2eSavedMT).toBeCloseTo((ldpeSavedKg * 2.16) / 1000, 3);
+    }
+  });
+});
+
+function metrics(boardKg: number, ldpeKg: number, outerFt3: number): SuiteMetrics {
+  return {
+    orderCount: 1000,
+    packedCount: 1000,
+    ppwrCompliantCount: 100,
+    ppwrComplianceRate: 0.1,
+    avgEmptySpaceRatio: 0.7,
+    totalBoardSqFt: 0,
+    totalBoardKg: boardKg,
+    totalLdpeLiters: 0,
+    totalLdpeKg: ldpeKg,
+    totalOuterVolumeFt3: outerFt3,
+    totalShippingUsd: 0,
+    totalPackagingUsd: 0,
+    totalCostUsd: 0,
+    ahsTriggeredCount: 0,
+    zeroBoxSippCount: 0,
+    zeroBoxMailerCount: 0,
+    splitShipmentCount: 0,
+    diagonalRotatedCount: 0,
+    multiDepthCutCount: 0,
+    boxUsage: {},
+  };
+}
+
+describe("EU CO2e factor set (FEFCO board, Plastics Europe LDPE)", () => {
+  it("uses the cited per-kg factors", () => {
+    expect(EU_LCA_FACTORS.corrugatedKgCo2ePerKg).toBe(0.491); // FEFCO 2021: 491 kg CO2e / t
+    expect(EU_LCA_FACTORS.ldpeResinKgCo2ePerKg).toBe(2.16); // Plastics Europe Jan 2026, LDPE
+    const eu = materialsCo2eMT(1000, 1000, "eu-lca");
+    expect(eu.corrugatedMT).toBeCloseTo(0.491, 12);
+    expect(eu.ldpeMT).toBeCloseTo(2.16, 12);
+    expect(materialsCo2eMT(0, 0, "eu-lca")).toEqual({ corrugatedMT: 0, ldpeMT: 0 });
+  });
+
+  it("only the metric (EU) catalog switches to EU factors", () => {
+    expect(co2eFactorSetFor("eu-metric")).toBe("eu-lca");
+    expect(co2eFactorSetFor("us-inch")).toBe("us-epa-warm");
+    expect(co2eFactorSetFor(undefined)).toBe("us-epa-warm");
+  });
+
+  it("US default is unchanged WARM v16; EU changes only the materials CO2e", () => {
+    const base = metrics(660, 67, 400);
+    const opt = metrics(585, 33, 300);
+    const dflt = computeImpactDelta(base, opt, 50000);
+    const us = computeImpactDelta(base, opt, 50000, "us-epa-warm");
+    const eu = computeImpactDelta(base, opt, 50000, "eu-lca");
+    expect(dflt).toEqual(us);
+    expect(us.co2eFactorSet).toBe("us-epa-warm");
+    expect(eu.co2eFactorSet).toBe("eu-lca");
+    // WARM: 2.44 / 1.82 MTCO2e per short ton, as before this change
+    expect(us.corrugatedCo2eSavedMT).toBeCloseTo(
+      us.boardSavedKg * SHORT_TON_PER_KG * EPA_FACTORS.corrugatedAvoidedMTPerShortTon,
+      4
+    );
+    expect(us.ldpeCo2eSavedMT).toBeCloseTo(
+      us.ldpeSavedKg * SHORT_TON_PER_KG * EPA_FACTORS.ldpeAvoidedMTPerShortTon,
+      4
+    );
+    // 75 kg/1,000 orders x 50 board -> 3,750 kg x 0.491 = 1.84125 t; 34 x 50 = 1,700 kg LDPE x 2.16 = 3.672 t
+    expect(eu.boardSavedKg).toBe(3750);
+    expect(eu.ldpeSavedKg).toBe(1700);
+    expect(eu.corrugatedCo2eSavedMT).toBeCloseTo(1.8413, 4);
+    expect(eu.ldpeCo2eSavedMT).toBeCloseTo(3.672, 4);
+    expect(eu.totalCo2eSavedMT).toBeCloseTo(
+      eu.corrugatedCo2eSavedMT + eu.ldpeCo2eSavedMT + eu.freightScope3Co2eSavedMT,
+      3
+    );
+    // Physical savings and the freight side estimate do not depend on the factor set
+    for (const k of ["boardSavedKg", "ldpeSavedKg", "totalPhysicalWasteSavedKg", "freightScope3Co2eSavedMT"] as const) {
+      expect(eu[k]).toBe(us[k]);
+    }
+  });
+
+  it("no saving gives zero EU CO2e (no negative credits)", () => {
+    const m = metrics(500, 40, 300);
+    const eu = computeImpactDelta(m, metrics(600, 50, 350), 10000, "eu-lca");
+    expect(eu.corrugatedCo2eSavedMT).toBe(0);
+    expect(eu.ldpeCo2eSavedMT).toBe(0);
   });
 });
 
