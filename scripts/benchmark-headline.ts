@@ -9,9 +9,9 @@
  */
 import fs from "fs";
 import path from "path";
-import { APP_DEFAULT_OPTIONS, computeHeadline } from "../src/engine/benchmarkHeadline";
+import { APP_DEFAULT_OPTIONS, EU_MODE_OPTIONS, computeHeadline } from "../src/engine/benchmarkHeadline";
 import { EPA_FACTORS, materialsCo2eMT } from "../src/engine/impactCalculator";
-import { getEuBaselineSuite, getSmbBaselineSuite } from "../src/engine/boxCatalog";
+import { getEuStockSuite, getSmbBaselineSuite } from "../src/engine/boxCatalog";
 import { Order } from "../src/engine/types";
 
 type Compact = { id: string; items: Array<[string, string, number, number, number, number]> };
@@ -174,15 +174,8 @@ line("K = 6 stock sizes, no multi-depth", computeHeadline(mixed, { ...APP_DEFAUL
 // No carrier enters, so UPS and DHL must give identical numbers.
 console.log("\n## EU mode (metric sizes, materials objective)");
 for (const carrier of ["UPS", "DHL"] as const) {
-  const eu = computeHeadline(
-    mixed,
-    { ...APP_DEFAULT_OPTIONS, carrier, objective: "materials", enableDimSafe: false, catalog: "eu-metric" },
-    6,
-    50000,
-    "status-quo",
-    getEuBaselineSuite("32-ECT-C")
-  );
-  line(`EU mode, ${carrier} selected`, eu);
+  const eu = computeHeadline(mixed, { ...EU_MODE_OPTIONS, carrier }, 6, 50000, "status-quo", getEuStockSuite(4));
+  line(`EU mode, ${carrier} selected, K = 6 vs 4 metric stock`, eu);
   if (carrier === "UPS") {
     // EU factor set: FEFCO 2021 board 0.491 kg/kg (cradle-to-grave), Plastics Europe 2026 LDPE resin
     // 2.16 kg/kg (cradle-to-gate). WARM on the same masses is printed only for comparison.
@@ -197,6 +190,11 @@ for (const carrier of ["UPS", "DHL"] as const) {
     );
   }
 }
+console.log("\n## EU mode like-for-like (metric stock sets get the same packing features)");
+for (const n of [4, 6, 10] as const) {
+  line(`EU K = 6 vs ${n} metric stock`, computeHeadline(mixed, EU_MODE_OPTIONS, 6, 50000, "same-features", getEuStockSuite(n)));
+}
+line("EU K = 4 vs 4 metric stock", computeHeadline(mixed, EU_MODE_OPTIONS, 4, 50000, "same-features", getEuStockSuite(4)));
 
 // Void-fill assumption: pillows fill only 60% of the void (0.9 g/L instead of 1.5 g/L).
 console.log("\n## Void-fill sensitivity (60% fill → 0.9 g LDPE per liter of void)");

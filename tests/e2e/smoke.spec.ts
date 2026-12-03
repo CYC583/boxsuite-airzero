@@ -136,6 +136,10 @@ test.describe("BoxSuite V4 Full Button, Workflow & Responsive Audit", () => {
     await page.getByRole("radio", { name: /US \(with costs\)/ }).click();
     await expect(page.getByText(/typical order/).first()).toBeVisible();
 
+    // One-click sample store: 200 orders in the export, 9 cancelled/refunded are excluded
+    await page.getByTestId("try-shopify-sample").click();
+    await expect(page.getByText(/Shopify · 191 orders .* 9 cancelled\/refunded orders excluded/i).first()).toBeVisible({ timeout: 30000 });
+
     expect(errors).toEqual([]);
   });
 

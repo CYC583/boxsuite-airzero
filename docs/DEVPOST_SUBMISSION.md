@@ -4,9 +4,13 @@
 **Live demo:** https://boxsuite-airzero.vercel.app · **Code:** https://github.com/CYC583/boxsuite-airzero
 **Tagline:** Pick the right box sizes from your real orders — and stop filling boxes with plastic.
 
-**TL;DR** — On 10,000 real orders, BoxSuite's box sizes cut **total packaging by 6.6–13.5% like-for-like** (15.1% against our assumed 4-box set; 4 sizes vs. 4: 3.1%), cut **the empty space that needs filling by 51%**, and lift **orders within the EU 2030 50% empty-space cap from 5% to 25%**. Most orders are still over the cap; we show why.
+**TL;DR** — *A simulation on 10,000 real orders from a public dataset; no live shop pilot yet.* BoxSuite picks box sizes from a shop's own orders, in a **US mode** and an **EU mode**:
+- **US mode:** packaging mass **−13.5%** against the same 4 stock sizes with the same packing features (−6.6% against 10 stock sizes), and orders within the EU 2030 50% empty-space cap **5% → 25%**. Most of the gain comes from stocking two more, better-chosen sizes: 4 sizes vs. 4 saves only 3.1%.
+- **EU mode** (metric sizes, no carrier rates): **plastic void fill −44%** and orders within the cap **7% → 30%**, like-for-like against 4 metric stock sizes; total packaging mass changes little (−7% against 4 stock sizes, about 0% against 10).
 
-**Who it's for:** small online shops (e.g. Shopify) that pack e-commerce parcels for EU customers. Art. 24(1) puts the 50% cap on the economic operator that *fills* the e-commerce packaging — the shop, or its fulfilment partner. Olist's Brazilian orders are a public stand-in for their order mix. Shipping costs use a US model (UPS Ground), so the dollar figures apply to US shipping only — the app's **EU mode** chooses box sizes on materials and the 50% cap only (no carrier rates, no US inch-rounded sizes) and hides the dollar figures. It uses metric FEFCO stock sizes in mm and gives the same box set whichever carrier is selected (a unit test checks this): −8.9% packaging against an assumed 4-box metric set, 5.3% → 30.3% of orders within the cap. Its CO₂e uses European factors instead of US EPA WARM: ≈4.1 t per 50,000 orders/yr (corrugated: FEFCO cradle-to-grave; LDPE: Plastics Europe resin, cradle-to-gate).
+Most orders are still over the cap; we show why.
+
+**Who it's for:** small online shops (e.g. Shopify) that pack their own parcels, in the US or the EU. Art. 24(1) puts the 50% cap on the economic operator that *fills* the e-commerce packaging — the shop, or its fulfilment partner. Olist's Brazilian orders are a public stand-in for their order mix. **US mode** chooses sizes on shipping cost + packaging (a US UPS Ground rate model) and shows dollar figures. **EU mode** chooses from metric FEFCO stock sizes in mm on materials and the 50% cap only, hides every dollar figure and carrier setting, and gives the same box set whichever carrier is selected (a unit test checks this). EU-mode CO₂e uses European factors instead of US EPA WARM (corrugated: FEFCO, cradle-to-grave; LDPE: Plastics Europe resin, cradle-to-gate): ≈4.1 t per 50,000 orders/yr against the 4-box metric set.
 
 ---
 
@@ -18,7 +22,7 @@ Shops that stock a few standard boxes ship mostly air and fill it with plastic a
 
 Reproduce every number with `npm run benchmark`; the headline, like-for-like and out-of-sample figures are locked by `tests/slow/headlineSnapshot.test.ts`.
 
-**Setup:** 10,000 real mixed Olist orders (90.3% single-item; 9,887 that both box sets can pack) · UPS Ground · 0.5 cm padding · 6 BoxSuite sizes vs. a 4-box stock set (12×10×8, 16×12×10, 22×18×14, 30×24×18 in — one small, medium, large and XL box, our assumption of a typical small shop).
+**US mode setup:** 10,000 real mixed Olist orders (90.3% single-item; 9,887 that both box sets can pack) · UPS Ground · 0.5 cm padding · 6 BoxSuite sizes vs. a 4-box stock set (12×10×8, 16×12×10, 22×18×14, 30×24×18 in — one small, medium, large and XL box, our assumption of a typical small shop).
 
 | Per 1,000 orders | 4 stock boxes | BoxSuite | Change |
 |---|---|---|---|
@@ -28,7 +32,16 @@ Reproduce every number with `npm run benchmark`; the headline, like-for-like and
 | **Total packaging (board + film)** | **727.3 kg** | **617.4 kg** | **−15.1%** |
 | Orders within the 2030 50% cap | 5.3% | 25.4% | ×4.8 |
 
-**How much is the extra two sizes?** The 4-box set is our assumption of a typical small shop, not a measured one, and the saving depends on it. **Like-for-like: −6.6% to −13.5%** (the stock sets also get paper mailers and diagonal placement; multi-depth stays BoxSuite-only because stock boxes have no pre-scored heights): vs. 4 stock sizes −13.5%, vs. 6 −8.2%, vs. 10 common stock sizes −6.6%. With the same number of sizes (4 vs. 4) the gain is only −3.1%: most of it comes from stocking more, better-chosen sizes.
+**How much is the extra two sizes?** The 4-box set is our assumption of a typical small shop, not a measured one, and the saving depends on it. **US like-for-like: −6.6% to −13.5%** (the stock sets also get paper mailers and diagonal placement; multi-depth stays BoxSuite-only because stock boxes have no pre-scored heights): vs. 4 stock sizes −13.5%, vs. 6 −8.2%, vs. 10 common stock sizes −6.6%. With the same number of sizes (4 vs. 4) the gain is only −3.1%: most of it comes from stocking more, better-chosen sizes. Plain off-the-shelf sizes only (no custom or multi-depth boxes): −13.0% against the 4-box set.
+
+**EU mode, same orders** (metric FEFCO stock sets also get mailers and diagonal placement):
+
+| Per 1,000 orders, BoxSuite 6 sizes vs. | Total packaging | LDPE film | Within the 50% cap |
+|---|---|---|---|
+| 4 metric stock sizes | −7.2% | 65.1 → 36.5 kg | 7.2% → 30.3% |
+| 10 metric stock sizes | −0.1% | 59.8 → 36.5 kg | 16.5% → 30.3% |
+
+EU mode optimizes plastic and the cap rather than total mass, so its gain is less plastic and more orders within the cap, not lighter packaging.
 
 **Is the 4-box baseline realistic? Probably on the wasteful side.** The only *measured* study we found — DS Smith (2018) ordered 498 products from 44 online retailers in 5 countries and measured 190 deliveries — reports average empty space from **18% (clothing and footwear) to 64% (glassware)** by category. Our assumed 4-box set averages **76%** empty on the Olist orders, above that whole range (the excerpt we could read does not say how DS Smith measured empty space, so the two are not strictly comparable). On box counts, DHL's carton-set study (Singh & Ardjmand, *J. Business Logistics*, 2020) describes a warehouse stocking **9** sizes; we found no public figure for small shops. So read −15.1% as the upper end and the like-for-like −6.6% (vs. 10 stock sizes) to −8.2% (vs. 6) as the safer claim.
 
@@ -44,9 +57,9 @@ Where the saving comes from, the labour cost of multi-depth boxes, out-of-sample
 
 Shopify's order and product exports have weights, product types and listing text but **no dimensions**, which blocks any box-sizing tool. BoxSuite ships a category-conditioned **k-nearest-neighbour regressor** trained on 8,525 real Olist products. Its distance uses log weight plus three currency-free listing features that a Shopify products export also has — **name length, description length and photo count** — and it sizes every SKU of an imported Shopify catalog.
 
-**What it achieves:** a box set designed from *estimated* sizes, scored on the *true* sizes of orders whose products the model never saw, keeps all of the waste saving (no measurable loss over 25 folds), where a category-median baseline keeps about half. Test and validation are split by *product group* (category + weight + dims), so a variant listing never has an identical twin in training.
+**What it achieves:** a box set designed from *estimated* sizes, scored on the *true* sizes of orders whose products the model never saw, keeps **91.9% of the waste saving** (95% CI 85.5–98.4%, 25 folds), where a category-median baseline keeps 46.2%. The design and the comparison box set are both optimised on materials, the quantity scored. Test and validation are split by *product group* (category + weight + dims), so a variant listing never has an identical twin in training.
 
-- **Honest limits:** listing features (lengths and counts, not text or image understanding) make single-item size estimates better, but the *box set* designed from them is not measurably better than weight-only k-NN. On multi-item orders the gain over the category median is not significant. About half of single-item estimates still pick too small a box, so estimates only *plan* the box set; the app lists which products to measure first. Olist names and descriptions are Portuguese and its sizes are package dimensions with a size floor — domain shifts for an English-language shop.
+- **Honest limits:** listing features (lengths and counts, not text or image understanding) make single-item size estimates better, but the *box set* designed from them is not measurably better than weight-only k-NN. On multi-item orders the gain over the category median is only borderline (CI lower bound +0.1 pp). About half of single-item estimates still pick too small a box, so estimates only *plan* the box set; the app lists which products to measure first. Olist names and descriptions are Portuguese and its sizes are package dimensions with a size floor — domain shifts for an English-language shop.
 - **In the product:** the Shopify import shows how each product type was mapped and lists the SKUs to measure first.
 - Per-SKU error table, confidence intervals, protocol and per-fold results: [`docs/RESULTS_DETAIL.md`](RESULTS_DETAIL.md#size-estimator-ml-details). `npm run train:dims` retrains deterministically; a test asserts the published metrics.
 

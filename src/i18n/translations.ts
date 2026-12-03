@@ -231,7 +231,7 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       benchmarkLine:
         "Benchmark, 10,000 real Olist orders: −6.6% to −13.5% packaging mass like-for-like (−15.1% vs. our assumed 4-box set; 4 sizes vs. 4: −3.1%).",
       benchmarkLineEu:
-        "Benchmark, 10,000 real Olist orders in EU mode (metric sizes, materials only): −8.9% packaging mass vs. an assumed 4-box metric set; orders within the 50% cap 5.3% → 30.3%.",
+        "Benchmark, 10,000 real Olist orders, EU mode like-for-like vs. 4 metric stock sizes: plastic void fill −44%, orders within the 50% cap 7.2% → 30.3%; total packaging mass −7.2% (≈0% vs. 10 stock sizes).",
       advancedHintEu: "Fragile padding, mailers, cardboard grade & baseline boxes",
       kpiCo2SubEu: "EU factors: FEFCO 2021 board (cradle-to-grave), Plastics Europe 2026 LDPE resin (cradle-to-gate)",
       ghgTruckSubEu: "Upper-bound estimate with a US EPA truck factor; not in the headline",
@@ -416,7 +416,7 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       benchmarkLine:
         "基準測試（10,000 筆真實 Olist 訂單）：同條件比較包材總重減少 6.6–13.5%（對我們假設的 4 箱組 −15.1%；4 種尺寸對 4 種 −3.1%）。",
       benchmarkLineEu:
-        "基準測試（10,000 筆真實 Olist 訂單，歐盟模式：公制尺寸、只看材料）：對假設的 4 款公制箱組包材總重 −8.9%；空箱率 50% 以內的訂單 5.3% → 30.3%。",
+        "基準測試（10,000 筆真實 Olist 訂單，歐盟模式，對 4 款公制現貨箱同條件比較）：塑膠緩衝 −44%，空箱率 50% 以內的訂單 7.2% → 30.3%；包材總重 −7.2%（對 10 款現貨箱約 0%）。",
       advancedHintEu: "易碎緩衝、紙袋、紙板等級與對照組紙箱",
       kpiCo2SubEu: "歐盟係數：FEFCO 2021 紙板（搖籃到墳墓）、Plastics Europe 2026 LDPE 樹脂（搖籃到出廠）",
       ghgTruckSubEu: "上限估計，使用美國 EPA 卡車係數，未計入主數字",

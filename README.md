@@ -36,8 +36,10 @@ Shops that stock a few standard boxes ship mostly air and fill it with plastic a
 | **Total packaging** | **727.3 kg** | **617.4 kg** | **−15.1%** vs. this assumed set |
 | Orders with ≤50% empty space (EU PPWR Art. 24 cap, from 2030) | 5.3% | 25.4% | ×4.8 |
 
-- **Like-for-like: −6.6% to −13.5%** (−15.1% vs. our assumed 4-box set; 4 sizes vs. 4: −3.1%). The saving depends on the shop's current boxes; like-for-like means the stock sets get the same packing features: vs. 4 stock sizes −13.5%, vs. 6 −8.2%, vs. 10 −6.6%.
+- **This is a simulation** on real order data; there is no live shop pilot yet.
+- **US mode like-for-like: −6.6% to −13.5%** (−15.1% vs. our assumed 4-box set; 4 sizes vs. 4: −3.1%). The saving depends on the shop's current boxes; like-for-like means the stock sets get the same packing features: vs. 4 stock sizes −13.5%, vs. 6 −8.2%, vs. 10 −6.6%.
 - **Robust:** out of sample (designed on half the orders, scored on the other half) −15.2%; plain off-the-shelf sizes only −13.0%; 1 cm padding −11.2%.
+- **EU mode** (metric sizes, no carrier, like-for-like vs. 4 metric stock sizes): plastic −44%, within the cap 7.2% → 30.3%, total mass −7.2% (≈0% vs. 10 stock sizes) — [details](docs/RESULTS_DETAIL.md#eu-mode).
 - **Honest about what's left:** 74.6% of orders are still over the cap — 90% are single items, where a fixed box set has a ceiling.
 - **CO₂e (materials, US EPA WARM v16):** ≈13.6 t per 50,000 orders a year if every avoided box would have been recycled (≈14.1 t at the US 96.5% box recycling rate). EU mode uses European factors instead (FEFCO corrugated cradle-to-grave, Plastics Europe LDPE resin): ≈4.1 t on its own box set; sources in [`docs/RESULTS_DETAIL.md`](docs/RESULTS_DETAIL.md#co2e-and-scale).
 
@@ -84,7 +86,7 @@ flowchart LR
 |---|---|---|---|
 | 3D packer + verifier | [`packer3d.ts`](src/engine/packer3d.ts), [`geometryVerifier.ts`](src/engine/geometryVerifier.ts) | Extreme-point placement, 6 orthogonal rotations, diagonal fit for long items, multi-depth cut-down, 2-box splits, paper mailers | 0 overlaps, in bounds, ≥60% base support, every ordered unit placed once at its own size — **0 invalid on all 10,000 orders** (`npm run benchmark`) |
 | Box-set optimizer | [`suiteOptimizer.ts`](src/engine/suiteOptimizer.ts), [`solverArena.ts`](src/engine/solverArena.ts) | Seeded (Mulberry32) greedy + simulated annealing over K = 3…12 sizes; compares both box sets only on orders both can pack; side-by-side with greedy and K-medoids | Deterministic; out-of-sample −15.2% vs. in-sample −15.9% |
-| ML size estimator | [`dimensionPredictor.ts`](src/engine/dimensionPredictor.ts), [`dimModelEval.ts`](src/engine/dimModelEval.ts) | Category-conditioned k-NN on log weight + listing features (name / description length, photo count) for SKUs without dimensions (e.g. Shopify) | Group-split held-out volume error ×1.54 (weight only ×1.64, category median ×1.98); box set from estimates keeps 103.4% of the waste saving (CI 100.6–106.3%, 25 folds), significantly above the category median |
+| ML size estimator | [`dimensionPredictor.ts`](src/engine/dimensionPredictor.ts), [`dimModelEval.ts`](src/engine/dimModelEval.ts) | Category-conditioned k-NN on log weight + listing features (name / description length, photo count) for SKUs without dimensions (e.g. Shopify) | Group-split held-out volume error ×1.54 (weight only ×1.64, category median ×1.98); box set from estimates keeps 91.9% of the waste saving (CI 85.5–98.4%, 25 folds) vs. 46.2% for the category median |
 | Dieline generator | [`dxfGenerator.ts`](src/engine/dxfGenerator.ts), [`corrugatedPhysics.ts`](src/engine/corrugatedPhysics.ts) | 1:1 FEFCO 0201 AutoCAD R12 `.DXF` with CUT, CREASE and multi-depth SCORE layers; C-flute dims and McKee compression check | Layer table and score lines unit-tested |
 | Drop illustration | [`dropPhysics.ts`](src/engine/dropPhysics.ts) | Rigid-body drop from 46/76/91/122 cm: v₀ = √(2gh), kinetic energy, pairwise AABB separation, moving center of gravity | 0 item overlaps across all 90 frames (unit test); illustrative — no cushioning or breakage model |
 | A4 scanner (experimental) | [`homography.ts`](src/engine/homography.ts) | 3×3 homography from the 4 corners of an A4 sheet (8×8 Gaussian elimination) to estimate an item's footprint; height entered by hand | <0.01 mm corner error on a noise-free synthetic perspective test; real photos are less accurate |
@@ -105,7 +107,7 @@ Upload a CSV with `order_id`, dimensions (`length_cm`/`width_cm`/`height_cm` or 
 - `ships_in_own_packaging` — the item can ship in its sales packaging, no shipper box (turn on *ship sturdy items in own packaging* in Advanced options; it applies to the baseline too). Once the column exists, unflagged items are "no".
 - `fragile` — at least 2 cm of cushioning per side, never a mailer or own-packaging shipment.
 
-Shopify: select the orders export and the products export together; product tags `ships-in-own-packaging` and `fragile` work the same way. **EU mode** (Step 2 → Market) picks from metric FEFCO sizes in mm on materials and the 50% cap only (same box set whichever carrier), hides the US dollar figures and carrier settings: −8.9% packaging vs. an assumed 4-box metric set, 5.3% → 30.3% within the cap. A metric sample CSV (cm/g) is offered in EU mode.
+Shopify: select the orders export and the products export together; product tags `ships-in-own-packaging` and `fragile` work the same way. **EU mode** (Step 2 → Market) picks from metric FEFCO sizes in mm on materials and the 50% cap only (same box set whichever carrier) and hides the US dollar figures and carrier settings. A metric sample CSV (cm/g) is offered in EU mode. **Sample Shopify Store** (Step 2) loads the 200-order Shopify sample in one click.
 
 ## Run and verify
 

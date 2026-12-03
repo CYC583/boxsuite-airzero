@@ -60,6 +60,27 @@ export function getEuBaselineSuite(grade: BoardGrade = "32-ECT-C"): BoxSpec[] {
   ];
 }
 
+/**
+ * Larger metric stock sets for EU like-for-like comparisons (mirrors the US 6- and 10-size
+ * stock sets in `npm run benchmark`): the 4-box set plus smaller common FEFCO sizes.
+ */
+export function getEuStockSuite(sizes: 4 | 6 | 10, grade: BoardGrade = "32-ECT-C"): BoxSpec[] {
+  const base = getEuBaselineSuite(grade);
+  if (sizes === 4) return base;
+  const extra: Array<[number, number, number, number]> =
+    sizes === 6
+      ? [[200, 150, 100, 30], [250, 200, 150, 40]]
+      : [[150, 100, 80, 20], [200, 150, 100, 30], [250, 200, 100, 40], [250, 200, 150, 40], [300, 200, 150, 40], [350, 250, 150, 45]];
+  const small = extra.map(([l, w, h, maxWeightLb]) => ({
+    id: `EU-BASE-${l}x${w}x${h}`,
+    name: `${l}×${w}×${h} mm`,
+    innerDims: mmToInDims({ l, w, h }),
+    boardGrade: grade,
+    maxWeightLb,
+  }));
+  return [...small, ...base];
+}
+
 /** The assumed status-quo box set for a catalog: inch sizes (US) or metric sizes (EU) */
 export function getBaselineSuiteFor(
   catalog: BoxCatalogId | undefined,

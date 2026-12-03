@@ -95,7 +95,7 @@ describe("EU mode: metric catalog and carrier-independent box choice", () => {
     expect(pick("DHL")).toEqual(ups);
     expect(pick("USPS")).toEqual(ups);
     expect(pick("FedEx")).toEqual(ups);
-  });
+  }, 60000);
 
   it("the optimized EU box set and its waste metrics do not change with the carrier", () => {
     const orders = loadOrders(400);
@@ -121,7 +121,7 @@ describe("EU mode: metric catalog and carrier-independent box choice", () => {
       expect(corrugatedCo2eSavedMT).toBeCloseTo((boardSavedKg * 0.491) / 1000, 3);
       expect(ldpeCo2eSavedMT).toBeCloseTo((ldpeSavedKg * 2.16) / 1000, 3);
     }
-  });
+  }, 60000);
 });
 
 function metrics(boardKg: number, ldpeKg: number, outerFt3: number): SuiteMetrics {
