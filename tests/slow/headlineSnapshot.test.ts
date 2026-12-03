@@ -166,7 +166,9 @@ describe("EU headline: like-for-like vs. 4 metric stock sizes", () => {
     expect(p.optimizedPpwrRate).toBeCloseTo(0.3025, 3);
     expect(h.stillOverCapRate).toBeCloseTo(0.6975, 3);
     expect(h.annual.totalPhysicalWasteSavedKg).toBeCloseTo(2557.22, 0);
-    expect(h.annual.corrugatedCo2eSavedMT + h.annual.ldpeCo2eSavedMT).toBeCloseTo(5.9, 2);
+    // European factors (FEFCO board 0.491, Plastics Europe LDPE 2.16 kg CO2e/kg)
+    expect(h.annual.co2eFactorSet).toBe("eu-lca");
+    expect(h.annual.corrugatedCo2eSavedMT + h.annual.ldpeCo2eSavedMT).toBeCloseTo(3.64, 2);
   }, 120000);
 
   it("vs. 6 metric stock sizes: −1.8%, LDPE 61.2 → 36.5 kg, within cap 13.3% → 30.3%", () => {

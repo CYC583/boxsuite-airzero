@@ -7,6 +7,7 @@
 import { getSmbBaselineSuite } from "./boxCatalog";
 import { verifyCartonGeometry, verifyOrderPacking } from "./geometryVerifier";
 import {
+  co2eFactorSetFor,
   computeImpactDelta,
   PerThousandWaste,
   wastePerThousandOrders,
@@ -195,7 +196,12 @@ export function computeHeadline(
         Math.round((savings.filter((x) => x < 0).length / Math.max(1, savings.length)) * 1000) / 1000,
     },
     stillOverCapRate: Math.round((1 - matched.optimized.ppwrComplianceRate) * 10000) / 10000,
-    annual: computeImpactDelta(matched.baseline, matched.optimized, annualOrders),
+    annual: computeImpactDelta(
+      matched.baseline,
+      matched.optimized,
+      annualOrders,
+      co2eFactorSetFor(options.catalog)
+    ),
     geometry: { cartonsChecked, cartonsInvalid, ordersChecked, ordersInvalid },
     suite: out.optimizedSuite.map((b) => b.id),
   };

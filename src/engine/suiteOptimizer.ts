@@ -12,7 +12,11 @@ import {
 import { getBaselineSuiteFor, getCandidateCatalog } from "./boxCatalog";
 import { MATERIALS_BOARD_WEIGHT, MATERIALS_LDPE_WEIGHT, packOrderWithSuite } from "./packer3d";
 import { detectDelimiter, hasUnclosedQuote, normalizeHeader, parseCsvRows, parseLooseNumber } from "./csv";
-import { aggregateSuiteMetrics, computeImpactDelta } from "./impactCalculator";
+import {
+  aggregateSuiteMetrics,
+  co2eFactorSetFor,
+  computeImpactDelta,
+} from "./impactCalculator";
 
 /**
  * Deterministic Mulberry32 PRNG so Simulated Annealing & subsampling are
@@ -335,7 +339,8 @@ export function optimizeBoxSuite(params: {
     const impactK = computeImpactDelta(
       matchedK.baseline,
       matchedK.optimized,
-      params.annualizedOrders ?? orders.length
+      params.annualizedOrders ?? orders.length,
+      co2eFactorSetFor(options.catalog)
     );
 
     paretoFrontier.push({
@@ -393,7 +398,8 @@ export function optimizeBoxSuite(params: {
     const deltaS = computeImpactDelta(
       matchedS.baseline,
       matchedS.optimized,
-      params.annualizedOrders ?? orders.length
+      params.annualizedOrders ?? orders.length,
+      co2eFactorSetFor(options.catalog)
     );
     return {
       paddingCm: tier.paddingCm,

@@ -664,7 +664,7 @@ export function BenchmarkDashboard({
                   {
                     label: t.step2.ghgTrucks,
                     val: impact.freightScope3Co2eSavedMT,
-                    sub: t.step2.ghgTruckSub,
+                    sub: isEu ? t.step2.ghgTruckSubEu : t.step2.ghgTruckSub,
                     bar: "bg-hairline-strong",
                     upperBound: true,
                   },

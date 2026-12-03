@@ -41,7 +41,7 @@ Shops that stock a few standard boxes ship mostly air and fill it with plastic a
 | Per 50,000 orders / yr | US | same | ≈4.8 t packaging · ≈11.8 t CO₂e (materials, US EPA WARM v16; ≈12.2 t at the US 96.5% box recycling rate) |
 | **Plastic void fill (headline)** | EU | 4 metric stock sizes, same packing features | **−44%** (65.1 → 36.5 kg / 1,000) |
 | Orders within the cap · packaging mass | EU | same | 7.2% → 30.3% · −7.2% (≈0% vs. 10 stock sizes) |
-| Per 50,000 orders / yr | EU | same | ≈2.6 t packaging · ≈5.9 t CO₂e (US EPA WARM factors; EU factors not computed) |
+| Per 50,000 orders / yr | EU | same | ≈2.6 t packaging · ≈3.6 t CO₂e (European factors: FEFCO board, Plastics Europe LDPE; [sources](docs/RESULTS_DETAIL.md#co2e-and-scale)) |
 | Range of baselines | US | 6 / 10 stock sizes, same features · 4 sizes vs. 4 | −8.2% / −6.6% · −3.2% |
 | Status quo | US | 4 stock sizes, boxes only (no mailers, no diagonal) | −15.1%, cap 5.3% → 25.4% |
 | Out of sample | US | status quo, designed on half the orders, scored on the other half | −15.2% (in sample −15.9%) |

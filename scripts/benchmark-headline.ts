@@ -12,7 +12,7 @@
 import fs from "fs";
 import path from "path";
 import { APP_DEFAULT_OPTIONS, EU_MODE_OPTIONS, computeHeadline } from "../src/engine/benchmarkHeadline";
-import { EPA_FACTORS } from "../src/engine/impactCalculator";
+import { EPA_FACTORS, materialsCo2eMT } from "../src/engine/impactCalculator";
 import { getEuStockSuite, getSmbBaselineSuite } from "../src/engine/boxCatalog";
 import { Order } from "../src/engine/types";
 
@@ -74,6 +74,14 @@ function report(
     `Cost model detail (Zone-5 approximation): median cost/order ${usd(cd.medianBaselineUsd)} -> ${usd(cd.medianOptimizedUsd)} · ` +
       `orders hitting the Additional Handling Surcharge ${pct(cd.baselineAhsShare)} -> ${pct(cd.optimizedAhsShare)}`
   );
+  if (a.co2eFactorSet === "eu-lca") {
+    // EU factor set (FEFCO board, Plastics Europe LDPE): no US recycled/landfilled range applies
+    const warm = materialsCo2eMT(a.boardSavedKg, a.ldpeSavedKg, "us-epa-warm");
+    console.log(
+      `Materials CO2e, EU factors: board ${Math.round(a.boardSavedKg)} kg → ${a.corrugatedCo2eSavedMT.toFixed(2)} t + ` +
+        `LDPE ${Math.round(a.ldpeSavedKg)} kg → ${a.ldpeCo2eSavedMT.toFixed(2)} t (US WARM on the same masses: ${(warm.corrugatedMT + warm.ldpeMT).toFixed(2)} t)`
+    );
+  } else {
   // CO2e range for board: avoided box would otherwise be recycled (2.44, used) or landfilled (5.76)
   const boardUpper = a.corrugatedCo2eSavedMT * (EPA_FACTORS.corrugatedAvoidedUpperMTPerShortTon / EPA_FACTORS.corrugatedAvoidedMTPerShortTon);
   console.log(
@@ -87,6 +95,7 @@ function report(
     ((r * EPA_FACTORS.corrugatedAvoidedMTPerShortTon + (1 - r) * EPA_FACTORS.corrugatedAvoidedUpperMTPerShortTon) /
       EPA_FACTORS.corrugatedAvoidedMTPerShortTon);
   console.log(`Materials CO2e at the US 96.5% box recycling rate: ${(boardWeighted + a.ldpeCo2eSavedMT).toFixed(1)} t`);
+  }
   const cuts = h.multiDepthCutsPerThousand;
   console.log(`Multi-depth cut-downs: ${cuts} per 1,000 orders → at 20 s each, ${(cuts * 20 / 3600).toFixed(1)} labour hours per 1,000 orders`);
   console.log(`Geometry audit: ${h.geometry.cartonsChecked} cartons, ${h.geometry.cartonsInvalid} invalid · ${h.geometry.ordersChecked} orders checked for item conservation + size, ${h.geometry.ordersInvalid} invalid · suite: ${h.suite.join(", ")}`);
@@ -188,10 +197,21 @@ line("K = 6 stock sizes, no multi-depth", computeHeadline(mixed, { ...APP_DEFAUL
 // No carrier enters, so UPS and DHL must give identical numbers.
 console.log("\n## EU mode (metric sizes, materials objective)");
 for (const carrier of ["UPS", "DHL"] as const) {
-  line(
-    `EU mode, ${carrier} selected, K = 6 vs 4 metric stock`,
-    computeHeadline(mixed, { ...EU_MODE_OPTIONS, carrier }, 6, 50000, "status-quo", getEuStockSuite(4))
-  );
+  const eu = computeHeadline(mixed, { ...EU_MODE_OPTIONS, carrier }, 6, 50000, "status-quo", getEuStockSuite(4));
+  line(`EU mode, ${carrier} selected, K = 6 vs 4 metric stock`, eu);
+  if (carrier === "UPS") {
+    // EU factor set: FEFCO 2021 board 0.491 kg/kg (cradle-to-grave), Plastics Europe 2026 LDPE resin
+    // 2.16 kg/kg (cradle-to-gate). WARM on the same masses is printed only for comparison.
+    const a = eu.annual;
+    const warm = materialsCo2eMT(a.boardSavedKg, a.ldpeSavedKg, "us-epa-warm");
+    console.log(
+      `  EU mode, per 50,000 orders/yr: ${Math.round(a.boardSavedKg)} kg board + ${Math.round(a.ldpeSavedKg)} kg LDPE · ` +
+        `CO2e materials (${a.co2eFactorSet}) ${(a.corrugatedCo2eSavedMT + a.ldpeCo2eSavedMT).toFixed(2)} t ` +
+        `(board ${a.corrugatedCo2eSavedMT.toFixed(2)} + LDPE ${a.ldpeCo2eSavedMT.toFixed(2)}); ` +
+        `US WARM on the same masses would be ${(warm.corrugatedMT + warm.ldpeMT).toFixed(2)} t · ` +
+        `average empty space ${pct(eu.avgEmptySpace.baseline)} → ${pct(eu.avgEmptySpace.optimized)}`
+    );
+  }
 }
 console.log("\n## EU mode like-for-like (metric stock sets get the same packing features)");
 for (const n of [4, 6, 10] as const) {

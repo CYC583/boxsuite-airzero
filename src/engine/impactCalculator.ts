@@ -1,4 +1,6 @@
 import {
+  BoxCatalogId,
+  Co2eFactorSet,
   ImpactDelta,
   IN3_PER_FT3,
   OrderPackingResult,
@@ -34,6 +36,53 @@ export const EPA_FACTORS = {
   trailerUsableVolumeFt3: 3000,
   avgLinehaulMiles: 750,
 } as const;
+
+/**
+ * European factors for EU mode (kg CO2e per kg of material not used).
+ *
+ * - Corrugated: FEFCO, "The carbon footprint of corrugated packaging 2021" (15 July 2022):
+ *   cradle-to-grave 491 kg CO2e per tonne of corrugated packaging (fossil 669 + biogenic 442
+ *   − removals 624 + direct land use 4), from the 2021 European Database for Corrugated Board
+ *   Life Cycle Studies, closed-loop recycling, CEPI 2017 / CITPA 2018 frameworks.
+ *   https://www.fefco.org/sites/default/files/files/The%20carbon%20footprint%20of%20corrugated%20packaging%202021.pdf
+ * - LDPE: Plastics Europe, "Eco-profile of Polyolefins" (January 2026), climate change
+ *   2.16 kg CO2e per kg LDPE resin, cradle-to-gate (EF 3.1). Film extrusion and end of life are
+ *   not included: we found no EU per-kg end-of-life factor we could open and cite.
+ *   https://plasticseurope.org/?p=263
+ *
+ * Avoiding a kilogram of material avoids its whole modelled life cycle, so the factor is applied
+ * directly (no source-reduction difference as in WARM). Context only, not used in the maths:
+ * Eurostat ten00063 (2024) recycles 85.7% of EU paper & cardboard packaging and 42.3% of plastic.
+ */
+export const EU_LCA_FACTORS = {
+  corrugatedKgCo2ePerKg: 0.491,
+  ldpeResinKgCo2ePerKg: 2.16,
+} as const;
+
+/** EU mode (metric catalog) uses the EU factor set; everything else keeps US EPA WARM v16. */
+export function co2eFactorSetFor(catalog?: BoxCatalogId): Co2eFactorSet {
+  return catalog === "eu-metric" ? "eu-lca" : "us-epa-warm";
+}
+
+/** Materials CO2e (t) for saved board and LDPE under one factor set. */
+export function materialsCo2eMT(
+  boardSavedKg: number,
+  ldpeSavedKg: number,
+  factorSet: Co2eFactorSet
+): { corrugatedMT: number; ldpeMT: number } {
+  if (factorSet === "eu-lca") {
+    return {
+      corrugatedMT: (boardSavedKg * EU_LCA_FACTORS.corrugatedKgCo2ePerKg) / 1000,
+      ldpeMT: (ldpeSavedKg * EU_LCA_FACTORS.ldpeResinKgCo2ePerKg) / 1000,
+    };
+  }
+  // Keep this exact expression order: the US headline is locked by a snapshot test.
+  return {
+    corrugatedMT:
+      boardSavedKg * SHORT_TON_PER_KG * EPA_FACTORS.corrugatedAvoidedMTPerShortTon,
+    ldpeMT: ldpeSavedKg * SHORT_TON_PER_KG * EPA_FACTORS.ldpeAvoidedMTPerShortTon,
+  };
+}
 
 export function aggregateSuiteMetrics(
   results: OrderPackingResult[]
@@ -118,7 +167,8 @@ export function aggregateSuiteMetrics(
 export function computeImpactDelta(
   baseline: SuiteMetrics,
   optimized: SuiteMetrics,
-  annualizedOrders?: number
+  annualizedOrders?: number,
+  factorSet: Co2eFactorSet = "us-epa-warm"
 ): ImpactDelta {
   const baseN = Math.max(1, baseline.packedCount);
   const optN = Math.max(1, optimized.packedCount);
@@ -141,10 +191,11 @@ export function computeImpactDelta(
   );
   const totalPhysicalWasteSavedKg = boardSavedKg + ldpeSavedKg;
 
-  const corrugatedCo2eSavedMT =
-    boardSavedKg * SHORT_TON_PER_KG * EPA_FACTORS.corrugatedAvoidedMTPerShortTon;
-  const ldpeCo2eSavedMT =
-    ldpeSavedKg * SHORT_TON_PER_KG * EPA_FACTORS.ldpeAvoidedMTPerShortTon;
+  const { corrugatedMT: corrugatedCo2eSavedMT, ldpeMT: ldpeCo2eSavedMT } = materialsCo2eMT(
+    boardSavedKg,
+    ldpeSavedKg,
+    factorSet
+  );
 
   // Scope 3 Freight trailer trips avoided from cube volume reduction
   const baseFt3PerOrder = baseline.totalOuterVolumeFt3 / baseN;
@@ -173,6 +224,7 @@ export function computeImpactDelta(
   const conservativeSavedUsd = totalSavedUsd * CONSERVATIVE_SAVINGS_FACTOR;
 
   return {
+    co2eFactorSet: factorSet,
     annualizedOrders: targetOrders,
     scaleFactor: round4(scale),
     ppwrComplianceGainPp: round2(
