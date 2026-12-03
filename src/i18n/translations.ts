@@ -56,6 +56,7 @@ export interface Dictionary {
     benchmarkLineEu: string;
     advancedHintEu: string;
     kpiCo2SubEu: string;
+    ghgTruckSubEu: string;
     colInnerEu: string;
     annualOrdersLabel: string;
     advancedToggle: string;
@@ -159,6 +160,8 @@ export interface Dictionary {
     limit1Body: string;
     limit2Title: string;
     limit2Body: string;
+    limit3Title: string;
+    limit3Body: string;
     pilotTitle: string;
     pilotBody: string;
     sourcesTitle: string;
@@ -230,7 +233,8 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       benchmarkLineEu:
         "Benchmark, 10,000 real Olist orders, EU mode like-for-like vs. 4 metric stock sizes: plastic void fill −44%, orders within the 50% cap 7.2% → 30.3%; total packaging mass −7.2% (≈0% vs. 10 stock sizes).",
       advancedHintEu: "Fragile padding, mailers, cardboard grade & baseline boxes",
-      kpiCo2SubEu: "US EPA WARM v16 factors (US end-of-life); no EU factor set applied",
+      kpiCo2SubEu: "EU factors: FEFCO 2021 board (cradle-to-grave), Plastics Europe 2026 LDPE resin (cradle-to-gate)",
+      ghgTruckSubEu: "Upper-bound estimate with a US EPA truck factor; not in the headline",
       colInnerEu: "Inside Size (mm)",
       annualOrdersLabel: "Yearly Order Volume",
       advancedToggle: "Advanced Packaging Options",
@@ -331,7 +335,7 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
     method: {
       title: "How We Calculate Everything",
       subtitle:
-        "Every number is traceable: a carrier rate approximation (stated below), box geometry, US EPA WARM v16 factors and real Kaggle Olist orders. The one ML part, size estimates for products without dimensions, is tested on held-out data.",
+        "Every number is traceable: a carrier rate approximation (stated below), box geometry, CO₂e factors (US EPA WARM v16 in US mode; FEFCO and Plastics Europe in EU mode) and real Kaggle Olist orders. The one ML part, size estimates for products without dimensions, is tested on held-out data.",
       formulasTitle: "Exact Engineering & Regulatory Formulas",
       datasetTitle: "Real Olist Dataset Cleaning Audit",
       timelineTitle: "Key 2026–2030 Deadlines",
@@ -342,6 +346,9 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       limit2Title: "2. Shipping discounts vary by store contract",
       limit2Body:
         "Shipping costs use a Zone-5 ground rate approximation × 0.75 (a typical small-business discount), not your contract. Because deeper discounts shrink the gap, a second figure keeps only 65% of the computed saving as a conservative floor.",
+      limit3Title: "3. Our assumed 4-box set is on the wasteful side",
+      limit3Body:
+        "The only measured study we found (DS Smith, 2018: 190 deliveries from 44 online retailers in 5 countries, 498 products) reports average empty space from 18% (clothing and footwear) to 64% (glassware) by product category. Our assumed 4-box set averages 76% empty on the Olist orders, above that whole range; the excerpt we could read does not say how empty space was measured, so the figures are not strictly comparable. In DHL's carton-set study (Singh & Ardjmand, 2020) one warehouse stocked 9 sizes, more than our 4, and we found no public count for small shops. Read −15.1% as the upper end: the like-for-like results against 6 or 10 stock sizes (−8.2%, −6.6%) are the more defensible figures.",
       pilotTitle: "How a Real Store Validates Savings in 30 Days",
       pilotBody:
         "Compare 30 days before vs. 30 days after switching box sizes using three real invoices: carrier dimensional-weight bills, cardboard box purchase tonnage, and bubble-wrap roll usage per 1,000 orders.",
@@ -411,7 +418,8 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       benchmarkLineEu:
         "基準測試（10,000 筆真實 Olist 訂單，歐盟模式，對 4 款公制現貨箱同條件比較）：塑膠緩衝 −44%，空箱率 50% 以內的訂單 7.2% → 30.3%；包材總重 −7.2%（對 10 款現貨箱約 0%）。",
       advancedHintEu: "易碎緩衝、紙袋、紙板等級與對照組紙箱",
-      kpiCo2SubEu: "使用美國 EPA WARM v16 係數（美國回收／掩埋情境），未套用歐盟係數",
+      kpiCo2SubEu: "歐盟係數：FEFCO 2021 紙板（搖籃到墳墓）、Plastics Europe 2026 LDPE 樹脂（搖籃到出廠）",
+      ghgTruckSubEu: "上限估計，使用美國 EPA 卡車係數，未計入主數字",
       colInnerEu: "紙箱內徑（mm）",
       annualOrdersLabel: "每年出貨量",
       advancedToggle: "進階包裝設定（選填）",
@@ -512,7 +520,7 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
     method: {
       title: "所有數字是怎麼算出來的？",
       subtitle:
-        "每個數字都可追溯：運費近似模型（下方說明）、紙箱幾何、美國 EPA WARM v16 係數與真實 Kaggle Olist 訂單。唯一的 ML 部分，是替沒有尺寸的商品預估尺寸，並已用保留資料測試。",
+        "每個數字都可追溯：運費近似模型（下方說明）、紙箱幾何、減碳係數（美國模式用美國 EPA WARM v16；歐盟模式用 FEFCO 與 Plastics Europe）與真實 Kaggle Olist 訂單。唯一的 ML 部分，是替沒有尺寸的商品預估尺寸，並已用保留資料測試。",
       formulasTitle: "核心物理與法規公式",
       datasetTitle: "Kaggle Olist 真實訂單清洗紀錄",
       timelineTitle: "2026–2030 關鍵法規與漲價時間表",
@@ -523,6 +531,9 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       limit2Title: "2. 實際運費折扣會因店家合約不同",
       limit2Body:
         "運費採 Zone 5 陸運費率近似值 × 0.75（常見小商家折扣），不是你的實際合約。折扣越深、差距越小，所以另外顯示只保留 65% 節省的保守下限。",
+      limit3Title: "3. 我們假設的 4 款箱組偏向浪費",
+      limit3Body:
+        "我們找到唯一有實測的研究（DS Smith 2018：5 國 44 家網路零售商、190 筆包裹、498 件商品），各商品類別的平均空隙從 18%（服飾鞋類）到 64%（玻璃製品）。我們假設的 4 款箱組在 Olist 訂單上平均 76% 是空的，高於整個區間；我們能讀到的報告摘要沒有說明空隙怎麼量，所以兩者不能嚴格比較。DHL 的箱組研究（Singh & Ardjmand 2020）中有一座倉庫備了 9 種尺寸，多於我們的 4 種；小商家備幾種箱，我們找不到公開統計。因此 −15.1% 應視為上限，對 6 或 10 種庫存尺寸的同條件結果（−8.2%、−6.6%）較站得住。",
       pilotTitle: "真實店家 30 天實測驗證方式",
       pilotBody:
         "實際導入時，只需比對換箱前後各 30 天的三張帳單：物流材積重運費帳單、每千單紙箱進貨噸數、以及每千單氣泡袋捲數消耗量。",

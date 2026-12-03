@@ -10,7 +10,7 @@
 import fs from "fs";
 import path from "path";
 import { APP_DEFAULT_OPTIONS, EU_MODE_OPTIONS, computeHeadline } from "../src/engine/benchmarkHeadline";
-import { EPA_FACTORS } from "../src/engine/impactCalculator";
+import { EPA_FACTORS, materialsCo2eMT } from "../src/engine/impactCalculator";
 import { getEuStockSuite, getSmbBaselineSuite } from "../src/engine/boxCatalog";
 import { Order } from "../src/engine/types";
 
@@ -174,10 +174,21 @@ line("K = 6 stock sizes, no multi-depth", computeHeadline(mixed, { ...APP_DEFAUL
 // No carrier enters, so UPS and DHL must give identical numbers.
 console.log("\n## EU mode (metric sizes, materials objective)");
 for (const carrier of ["UPS", "DHL"] as const) {
-  line(
-    `EU mode, ${carrier} selected, K = 6 vs 4 metric stock`,
-    computeHeadline(mixed, { ...EU_MODE_OPTIONS, carrier }, 6, 50000, "status-quo", getEuStockSuite(4))
-  );
+  const eu = computeHeadline(mixed, { ...EU_MODE_OPTIONS, carrier }, 6, 50000, "status-quo", getEuStockSuite(4));
+  line(`EU mode, ${carrier} selected, K = 6 vs 4 metric stock`, eu);
+  if (carrier === "UPS") {
+    // EU factor set: FEFCO 2021 board 0.491 kg/kg (cradle-to-grave), Plastics Europe 2026 LDPE resin
+    // 2.16 kg/kg (cradle-to-gate). WARM on the same masses is printed only for comparison.
+    const a = eu.annual;
+    const warm = materialsCo2eMT(a.boardSavedKg, a.ldpeSavedKg, "us-epa-warm");
+    console.log(
+      `  EU mode, per 50,000 orders/yr: ${Math.round(a.boardSavedKg)} kg board + ${Math.round(a.ldpeSavedKg)} kg LDPE · ` +
+        `CO2e materials (${a.co2eFactorSet}) ${(a.corrugatedCo2eSavedMT + a.ldpeCo2eSavedMT).toFixed(2)} t ` +
+        `(board ${a.corrugatedCo2eSavedMT.toFixed(2)} + LDPE ${a.ldpeCo2eSavedMT.toFixed(2)}); ` +
+        `US WARM on the same masses would be ${(warm.corrugatedMT + warm.ldpeMT).toFixed(2)} t · ` +
+        `average empty space ${pct(eu.avgEmptySpace.baseline)} → ${pct(eu.avgEmptySpace.optimized)}`
+    );
+  }
 }
 console.log("\n## EU mode like-for-like (metric stock sets get the same packing features)");
 for (const n of [4, 6, 10] as const) {

@@ -10,7 +10,7 @@
 
 Most orders are still over the cap; we show why.
 
-**Who it's for:** small online shops (e.g. Shopify) that pack their own parcels, in the US or the EU. Art. 24(1) puts the 50% cap on the economic operator that *fills* the e-commerce packaging — the shop, or its fulfilment partner. Olist's Brazilian orders are a public stand-in for their order mix. **US mode** chooses sizes on shipping cost + packaging (a US UPS Ground rate model) and shows dollar figures. **EU mode** chooses from metric FEFCO stock sizes in mm on materials and the 50% cap only, hides every dollar figure and carrier setting, and gives the same box set whichever carrier is selected (a unit test checks this). EU-mode CO₂e still uses US EPA WARM factors; the app says so.
+**Who it's for:** small online shops (e.g. Shopify) that pack their own parcels, in the US or the EU. Art. 24(1) puts the 50% cap on the economic operator that *fills* the e-commerce packaging — the shop, or its fulfilment partner. Olist's Brazilian orders are a public stand-in for their order mix. **US mode** chooses sizes on shipping cost + packaging (a US UPS Ground rate model) and shows dollar figures. **EU mode** chooses from metric FEFCO stock sizes in mm on materials and the 50% cap only, hides every dollar figure and carrier setting, and gives the same box set whichever carrier is selected (a unit test checks this). EU-mode CO₂e uses European factors instead of US EPA WARM (corrugated: FEFCO, cradle-to-grave; LDPE: Plastics Europe resin, cradle-to-gate): ≈4.1 t per 50,000 orders/yr against the 4-box metric set.
 
 ---
 
@@ -43,11 +43,13 @@ Reproduce every number with `npm run benchmark`; the headline, like-for-like and
 
 EU mode optimizes plastic and the cap rather than total mass, so its gain is less plastic and more orders within the cap, not lighter packaging.
 
+**Is the 4-box baseline realistic? Probably on the wasteful side.** The only *measured* study we found — DS Smith (2018) ordered 498 products from 44 online retailers in 5 countries and measured 190 deliveries — reports average empty space from **18% (clothing and footwear) to 64% (glassware)** by category. Our assumed 4-box set averages **76%** empty on the Olist orders, above that whole range (the excerpt we could read does not say how DS Smith measured empty space, so the two are not strictly comparable). On box counts, DHL's carton-set study (Singh & Ardjmand, *J. Business Logistics*, 2020) describes a warehouse stocking **9** sizes; we found no public figure for small shops. So read −15.1% as the upper end and the like-for-like −6.6% (vs. 10 stock sizes) to −8.2% (vs. 6) as the safer claim.
+
 Where the saving comes from, the labour cost of multi-depth boxes, out-of-sample, stock-size-only, padding and void-fill checks: [`docs/RESULTS_DETAIL.md`](RESULTS_DETAIL.md).
 
 **What it does not solve:**
 - **74.6% of orders are still over the 2030 cap.** 90% of orders are a single item, where a fixed box set has a ceiling; the main remaining lever is shipping sturdy items in their own packaging. 12 sizes → 36.1%; 12 sizes + shipping sturdy single items in their own packaging (an Art. 24 exemption) → 64.2% (upper bound: assumes every non-fragile single item qualifies). Thicker cushioning keeps the material savings but sharply lowers cap compliance — fragile goods need a different fix.
-- Per 50,000 orders/yr: ≈5.5 t packaging avoided, ≈13.6 t CO₂e from materials (US EPA WARM v16, US end-of-life; EU factors would differ and we have not computed them). Freight CO₂e is left out. Factors and ranges: [`RESULTS_DETAIL.md`](RESULTS_DETAIL.md#co2e-and-scale).
+- Per 50,000 orders/yr: ≈5.5 t packaging avoided, ≈13.6 t CO₂e from materials (US EPA WARM v16, US end-of-life). EU mode uses European factors on its own box set: ≈4.1 t (WARM on the same masses: 7.7 t — the methods differ, so compare with care). Freight CO₂e is left out. Factors and ranges: [`RESULTS_DETAIL.md`](RESULTS_DETAIL.md#co2e-and-scale).
 - **Money** is the adoption incentive, not the goal: in our US rate model the median order's shipping + packaging cost saving is $6.74, and 3.5% of orders cost more ([details](RESULTS_DETAIL.md#us-shipping-cost-model)).
 - **All of this is simulation on real order data**, not yet a live merchant pilot.
 
@@ -100,6 +102,11 @@ The saving at each phase is in [`RESULTS_DETAIL.md`](RESULTS_DETAIL.md#robustnes
 - Olist Brazilian E-Commerce Public Dataset — https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce
 - US EPA Waste Reduction Model (WARM) v16 — https://www.epa.gov/waste-reduction-model
 - US EPA GHG Emission Factors Hub — https://www.epa.gov/climateleadership/ghg-emission-factors-hub
+- FEFCO, *The carbon footprint of corrugated packaging 2021* (15 July 2022): 491 kg CO₂e per tonne, cradle-to-grave — https://www.fefco.org/sites/default/files/files/The%20carbon%20footprint%20of%20corrugated%20packaging%202021.pdf
+- Plastics Europe, *Eco-profile of Polyolefins (HDPE, LDPE, LLDPE, PP)*, January 2026: LDPE 2.16 kg CO₂e/kg, cradle-to-gate — https://plasticseurope.org/?p=263 (file: https://plasticseurope.org/wp-content/uploads/2026/03/PE-and-PP.zip)
+- Eurostat, recycling rates for packaging waste (ten00063, 2024 data, updated 10 Nov 2026) — https://ec.europa.eu/eurostat/databrowser/view/ten00063/default/table ; packaging waste by operation (env_waspac) — https://ec.europa.eu/eurostat/databrowser/view/env_waspac/default/table
+- DS Smith & Forbes Insights, *L'économie de l'espace vide* (2018), 190 measured e-commerce deliveries — https://www.dssmith.com/contentassets/e2ffc8d49a734fe48f0ff43b5814e175/dssp-livre-blanc-empty-space-fr.pdf
+- Singh & Ardjmand (2020), carton set optimization at DHL, *Journal of Business Logistics* (doi:10.1111/jbl.12255), summarised by Supply Chain Dive, 12 Jan 2021 — https://www.supplychaindive.com/news/dhl-carton-utilization-set-optimization-research-warehouse-box-shipping-cost-ecommerce-order/593164/
 - Pregis PRO PAK'R 200×130 mm air-pillow film specifications — https://uk.pregis.com/globalassets/resources/eu/airspeed/pro-pakr/films/200x130-ld-2.3/pro-pakr-200x130-ld-2.3-en.pdf
 - USPS Postal Bulletin 22705 (dimensional weight, July 2026) — https://about.usps.com/postal-bulletin/2026/pb22705/html/updt_001.htm
 - UPS 2027 rates effective Dec 21, 2026 (Additional Handling minimum billable weight 40 → 50 lb) — https://www.logisticsmgmt.com/article/ups_announces_5.9_average_rate_increase_for_2027_effective_december_21

@@ -8,6 +8,8 @@
  * solver seed, geometry proof, or CO2e claims immediately invalidates the hash.
  */
 
+import type { Co2eFactorSet } from "./types";
+
 export interface EvidenceCertificatePayload {
   schemaVersion: "boxsuite-evidence-v3";
   generatedAtIso: string;
@@ -34,8 +36,10 @@ export interface EvidenceCertificatePayload {
     ordersWithinEmptySpaceCapAfterPct: number;
     cardboardSavedKgYear: number;
     ldpeSavedKgYear: number;
-    /** Materials only (cardboard + LDPE), US EPA WARM v16 */
+    /** Materials only (cardboard + LDPE), under co2eFactorSet */
     co2eAvoidedMtYear: number;
+    /** "us-epa-warm" (US mode) or "eu-lca" (EU mode); absent in older records */
+    co2eFactorSet?: Co2eFactorSet;
     /** Upper-bound side estimate, not part of co2eAvoidedMtYear */
     freightCo2eUpperBoundMtYear: number;
     /** Sum over the annual volume (large parcels contribute a lot) */

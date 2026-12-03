@@ -447,9 +447,10 @@ export default function BoxSuiteStudioPage() {
     return computeImpactDelta(
       optOutput.baselineMetrics,
       optOutput.optimizedMetrics,
-      annualVolume
+      annualVolume,
+      isEu ? "eu-lca" : "us-epa-warm"
     );
-  }, [optOutput, annualVolume]);
+  }, [optOutput, annualVolume, isEu]);
 
   const datasetLabel =
     datasetMode === "custom" && customCsvInfo
@@ -601,6 +602,7 @@ export default function BoxSuiteStudioPage() {
         ldpeSavedKgYear: impact.ldpeSavedKg,
         co2eAvoidedMtYear:
           Math.round((impact.corrugatedCo2eSavedMT + impact.ldpeCo2eSavedMT) * 100) / 100,
+        co2eFactorSet: impact.co2eFactorSet,
         freightCo2eUpperBoundMtYear: Math.round(impact.freightScope3Co2eSavedMT * 100) / 100,
         annualCostSavedUsd: impact.totalSavedUsd,
         medianSavingPerOrderUsd: optOutput.savingPerOrderUsd.median,
@@ -640,6 +642,10 @@ export default function BoxSuiteStudioPage() {
         annualLdpeSavedKg: impact.ldpeSavedKg,
         annualMaterialsCo2eSavedMT:
           Math.round((impact.corrugatedCo2eSavedMT + impact.ldpeCo2eSavedMT) * 100) / 100,
+        materialsCo2eFactors:
+          impact.co2eFactorSet === "eu-lca"
+            ? "EU: FEFCO 2021 corrugated cradle-to-grave 0.491 kg/kg; Plastics Europe 2026 LDPE resin cradle-to-gate 2.16 kg/kg"
+            : "US EPA WARM v16 (US end-of-life)",
         freightCo2eUpperBoundMT: Math.round(impact.freightScope3Co2eSavedMT * 100) / 100,
         medianSavingPerOrderUsd: optOutput.savingPerOrderUsd.median,
         annualSavingsSumUsd: impact.totalSavedUsd,
