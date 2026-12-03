@@ -12,8 +12,7 @@ Browser-native 3D box-set optimizer for small online shops · Arbiter Hacks V1 �
 
 [![CI](https://github.com/CYC583/boxsuite-airzero/actions/workflows/ci.yml/badge.svg)](https://github.com/CYC583/boxsuite-airzero/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0F766E.svg)](./LICENSE)
-[![EU PPWR Art. 24](https://img.shields.io/badge/EU%20PPWR-Art.%2024%20empty--space%20ratio-2563EB.svg)](https://eur-lex.europa.eu/eli/reg/2025/40/oj)
-[![Engine](https://img.shields.io/badge/Engine-Three.js%20%2B%20Web%20Workers%20%2B%20Web%20Crypto-EA580C.svg)](#core-engineering)
+[![Engine](https://img.shields.io/badge/Engine-Three.js%20%2B%20Web%20Workers-EA580C.svg)](#core-engineering)
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-Vercel-000000.svg)](https://boxsuite-airzero.vercel.app)
 
 </div>
@@ -26,22 +25,29 @@ Shops that stock a few standard boxes ship mostly air and fill it with plastic a
 
 ## Measured result
 
-10,000 real mixed orders sampled from the 95,762 cleaned orders of the public [Olist dataset](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) (9,887 that both box sets can pack), UPS Ground, 0.5 cm padding, 6 BoxSuite sizes vs. a 4-box stock set:
+10,000 real mixed orders sampled from the 95,762 cleaned orders of the public [Olist dataset](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce). **This is a simulation** on real order data; there is no live shop pilot yet. One headline number per mode:
 
-| Per 1,000 orders | 4 stock boxes | BoxSuite | Change |
+- **US mode: packaging mass −13.5%** — 6 BoxSuite sizes vs. 4 stock sizes packed with the same paper mailers and diagonal placement (UPS Ground, 0.5 cm padding).
+- **EU mode: plastic void fill −44%** — 6 metric BoxSuite sizes vs. 4 metric stock sizes, same packing features; no carrier rates.
+
+**Which baseline each number uses** (BoxSuite always 6 sizes):
+
+| Number | Mode | Compared against | Result |
 |---|---|---|---|
-| Void to fill (any material) | 44,584 L | 21,842 L | −51% |
-| Corrugated board | 660.4 kg | 584.8 kg | −11.5% |
-| LDPE air-pillow film (derived: 1.5 g/L of void, if filled with pillows) | 66.9 kg | 32.6 kg | −51% |
-| **Total packaging** | **727.3 kg** | **617.4 kg** | **−15.1%** vs. this assumed set |
-| Orders with ≤50% empty space (EU PPWR Art. 24 cap, from 2030) | 5.3% | 25.4% | ×4.8 |
+| **Packaging mass (headline)** | US | 4 stock sizes, same packing features | **−13.5%** (713.6 → 617.6 kg / 1,000 orders) |
+| Empty space to fill · LDPE film | US | same | −50% (43,757 → 21,850 L) · 65.5 → 32.7 kg / 1,000 |
+| Corrugated board | US | same | 648.1 → 584.9 kg / 1,000 (−9.7%) |
+| Orders with ≤50% empty space (EU PPWR Art. 24 cap, from 2030) | US | same | 7.2% → 25.4% |
+| Per 50,000 orders / yr | US | same | ≈4.8 t packaging · ≈11.8 t CO₂e (materials, US EPA WARM v16; ≈12.2 t at the US 96.5% box recycling rate) |
+| **Plastic void fill (headline)** | EU | 4 metric stock sizes, same packing features | **−44%** (65.1 → 36.5 kg / 1,000) |
+| Orders within the cap · packaging mass | EU | same | 7.2% → 30.3% · −7.2% (≈0% vs. 10 stock sizes) |
+| Per 50,000 orders / yr | EU | same | ≈2.6 t packaging · ≈5.9 t CO₂e (US EPA WARM factors; EU factors not computed) |
+| Range of baselines | US | 6 / 10 stock sizes, same features · 4 sizes vs. 4 | −8.2% / −6.6% · −3.2% |
+| Status quo | US | 4 stock sizes, boxes only (no mailers, no diagonal) | −15.1%, cap 5.3% → 25.4% |
+| Out of sample | US | status quo, designed on half the orders, scored on the other half | −15.2% (in sample −15.9%) |
 
-- **This is a simulation** on real order data; there is no live shop pilot yet.
-- **US mode like-for-like: −6.6% to −13.5%** (−15.1% vs. our assumed 4-box set; 4 sizes vs. 4: −3.1%). The saving depends on the shop's current boxes; like-for-like means the stock sets get the same packing features: vs. 4 stock sizes −13.5%, vs. 6 −8.2%, vs. 10 −6.6%.
-- **Robust:** out of sample (designed on half the orders, scored on the other half) −15.2%; plain off-the-shelf sizes only −13.0%; 1 cm padding −11.2%.
-- **EU mode** (metric sizes, no carrier, like-for-like vs. 4 metric stock sizes): plastic −44%, within the cap 7.2% → 30.3%, total mass −7.2% (≈0% vs. 10 stock sizes) — [details](docs/RESULTS_DETAIL.md#eu-mode).
-- **Honest about what's left:** 74.6% of orders are still over the cap — 90% are single items, where a fixed box set has a ceiling.
-- **CO₂e (materials, US EPA WARM v16):** ≈13.6 t per 50,000 orders a year if every avoided box would have been recycled (≈14.1 t at the US 96.5% box recycling rate).
+- **Honest about what's left:** 74.6% of orders are still over the cap in US mode (69.8% in EU mode) — 90% are single items, where a fixed box set has a ceiling.
+- Details: [`docs/RESULTS_DETAIL.md`](docs/RESULTS_DETAIL.md) ([EU mode](docs/RESULTS_DETAIL.md#eu-mode)).
 
 Every number is reprinted from the raw data by `npm run benchmark`, and the headline is locked by a snapshot test.
 
@@ -66,7 +72,7 @@ flowchart LR
     C1["3D studio +<br/>drop illustration"]
     C2["kg per 1,000 orders ·<br/>pallet view · procurement CSV"]
     C3["1:1 FEFCO 0201 .DXF<br/>CUT / CREASE / SCORE"]
-    C4["Empty-space ratio report<br/>+ SHA-256 checksum"]
+    C4["Empty-space ratio report (JSON)<br/>+ warehouse packing guide"]
   end
   A1 --> B1
   A2 --> B1
@@ -90,13 +96,12 @@ flowchart LR
 | Dieline generator | [`dxfGenerator.ts`](src/engine/dxfGenerator.ts), [`corrugatedPhysics.ts`](src/engine/corrugatedPhysics.ts) | 1:1 FEFCO 0201 AutoCAD R12 `.DXF` with CUT, CREASE and multi-depth SCORE layers; C-flute dims and McKee compression check | Layer table and score lines unit-tested |
 | Drop illustration | [`dropPhysics.ts`](src/engine/dropPhysics.ts) | Rigid-body drop from 46/76/91/122 cm: v₀ = √(2gh), kinetic energy, pairwise AABB separation, moving center of gravity | 0 item overlaps across all 90 frames (unit test); illustrative — no cushioning or breakage model |
 | A4 scanner (experimental) | [`homography.ts`](src/engine/homography.ts) | 3×3 homography from the 4 corners of an A4 sheet (8×8 Gaussian elimination) to estimate an item's footprint; height entered by hand | <0.01 mm corner error on a noise-free synthetic perspective test; real photos are less accurate |
-| Integrity checksum | [`cryptoAudit.ts`](src/engine/cryptoAudit.ts) | Web Crypto SHA-256 over canonical JSON of the exported report | Detects a 1-digit edit (unit test); no key, so it is a checksum, not a signature |
 
 ## Screenshots
 
-| Step 1 — see the waste | Step 3 — dieline, `.DXF`, checksum |
+| Step 1 — see the waste | Step 3 — dieline, `.DXF`, empty-space report |
 |---|---|
-| ![Step 1: stock box vs. right-sized box in 3D](docs/screenshots/step1-3d-studio.png) | ![Step 3: 3D fold preview, DXF download and SHA-256 check](docs/screenshots/step3-dieline-dxf.png) |
+| ![Step 1: stock box vs. right-sized box in 3D](docs/screenshots/step1-3d-studio.png) | ![Step 3: 3D fold preview, DXF download and empty-space report export](docs/screenshots/step3-dieline-dxf.png) |
 | **Shopify import — type mapping, "measure these first"** | **ML size estimator — held-out results** |
 | ![Shopify import](docs/screenshots/shopify-import.png) | ![ML size estimator](docs/screenshots/ml-size-estimator.png) |
 

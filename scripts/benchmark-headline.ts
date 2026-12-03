@@ -3,9 +3,11 @@
  *
  *   npm run benchmark
  *
- * Replays real Olist orders with the app's default settings (UPS, 0.5 cm padding, K = 6
- * vs. the 4-box stock set) on BOTH datasets, plus a K-matched (4 vs 4) comparison, and
- * runs the geometry verifier on every carton.
+ * Headline (first two sections): like-for-like against 4 stock sizes — the stock boxes get the
+ * same mailers and diagonal placement, only the sizes differ — in US mode (UPS, 0.5 cm padding,
+ * K = 6) and EU mode (metric sizes, materials objective). Then the status-quo baseline (stock
+ * boxes only), other stock sets, out-of-sample and sensitivity checks; the geometry verifier
+ * runs on every carton.
  */
 import fs from "fs";
 import path from "path";
@@ -30,9 +32,16 @@ function load(file: string): Order[] {
 
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 
-function report(label: string, orders: Order[], k = 6) {
+function report(
+  label: string,
+  orders: Order[],
+  k = 6,
+  options = APP_DEFAULT_OPTIONS,
+  baselineMode: "status-quo" | "same-features" = "status-quo",
+  baselineSuite?: ReturnType<typeof getEuStockSuite>
+) {
   const t0 = Date.now();
-  const h = computeHeadline(orders, APP_DEFAULT_OPTIONS, k);
+  const h = computeHeadline(orders, options, k, 50000, baselineMode, baselineSuite);
   const p = h.perThousand;
   console.log(`\n## ${label} — K = ${k} (${Date.now() - t0} ms)`);
   console.log(`Orders: ${h.ordersInput} · compared on ${h.coverage.packedByBoth} packable by both · unpackable: baseline ${h.coverage.unpackableByBaseline}, BoxSuite ${h.coverage.unpackableByOptimized}`);
@@ -88,6 +97,11 @@ const multi = load("olist-3k-multi.json");
 const mixed = load("olist-10k-mixed.json");
 const singleShare = mixed.filter((o) => o.items.length === 1).length / mixed.length;
 console.log(`10,000 mixed orders: ${pct(singleShare)} single-item, ${pct(1 - singleShare)} multi-item`);
+// Headline numbers: like-for-like against 4 stock sizes (the stock boxes get the same mailers and
+// diagonal placement; only the sizes and multi-depth differ). Every headline figure below — mass,
+// plastic, empty space, the 50% cap, the yearly kg and CO2e — comes from this one comparison.
+report("HEADLINE US — like-for-like vs. 4 stock sizes", mixed, 6, APP_DEFAULT_OPTIONS, "same-features");
+report("HEADLINE EU — like-for-like vs. 4 metric stock sizes", mixed, 6, EU_MODE_OPTIONS, "same-features", getEuStockSuite(4));
 report("10,000 real mixed Olist orders (app default dataset)", mixed);
 report("10,000 real mixed Olist orders, K-matched to the 4-box stock set", mixed, 4);
 report("3,000 real multi-item Olist orders", multi);

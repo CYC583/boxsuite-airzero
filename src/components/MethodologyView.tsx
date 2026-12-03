@@ -99,12 +99,12 @@ export function MethodologyView({
     },
     {
       name: isZh
-        ? "Web Crypto SHA-256 完整性校驗碼（非數位簽章）"
-        : "Web Crypto SHA-256 Integrity Checksum (not a signature)",
-      expr: "Digest = SHA-256( CanonicalSortedJSON(seed, live_verifyCartonGeometry(), PPWR_metrics) )",
+        ? "幾何複查（重疊、超出箱外、底面支撐）"
+        : "Geometry Re-check (overlap, outside the box, base support)",
+      expr: "∀ i≠j: AABBᵢ ∩ AABBⱼ = ∅  |  AABBᵢ ⊆ box interior  |  base contact ≥ 60%",
       note: isZh
-        ? "對驗證過的箱數、種子與指標做排序後的 JSON 序列化並計算 SHA-256，可偵測匯出後的意外改動；沒有金鑰，任何人改完都能重算，所以不是防偽簽章。"
-        : "Hashes verified carton counts, solver seed and metrics as canonical sorted-key JSON. It detects accidental edits after export; there is no key, so anyone can recompute it — not a tamper-proof signature.",
+        ? "用獨立於裝箱器的程式重新檢查每一箱：商品兩兩不重疊、都在箱內、底面至少 60% 有支撐。介面上檢查本次的前 25 單；npm run benchmark 檢查全部 1 萬單。這只是程式自我檢查，不是第三方驗證。"
+        : "A checker separate from the packer re-tests every box: no two items overlap, every item is inside the box, and at least 60% of each item's base is supported. The UI checks the first 25 orders of the run; npm run benchmark checks all 10,000. This is a self-check by our code, not third-party verification.",
     },
   ];
 

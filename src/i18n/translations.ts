@@ -226,7 +226,7 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       boxCountHint: "Fewer boxes save shelf space; more boxes cut wasted air",
       carrierLabel: "Shipping Carrier",
       benchmarkLine:
-        "Benchmark, 10,000 real Olist orders: −6.6% to −13.5% packaging mass like-for-like (−15.1% vs. our assumed 4-box set; 4 sizes vs. 4: −3.1%).",
+        "Benchmark, 10,000 real Olist orders, vs. 4 stock sizes packed the same way: packaging mass −13.5%, orders within the 50% cap 7.2% → 25.4% (vs. 10 stock sizes −6.6%; 4 sizes vs. 4: −3.2%).",
       benchmarkLineEu:
         "Benchmark, 10,000 real Olist orders, EU mode like-for-like vs. 4 metric stock sizes: plastic void fill −44%, orders within the 50% cap 7.2% → 30.3%; total packaging mass −7.2% (≈0% vs. 10 stock sizes).",
       advancedHintEu: "Fragile padding, mailers, cardboard grade & baseline boxes",
@@ -322,7 +322,7 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       foldLine: "Fold Line (Dashed)",
       stackLimit: "Safe Warehouse Stack Load",
       downloadDxf: "Download 1:1 Factory .DXF Cut File",
-      exportsTitle: "Audit & Warehouse Downloads",
+      exportsTitle: "Empty-Space Self-Check & Warehouse Downloads",
       exportsSub: "Export each order's empty-space ratio (EU PPWR Art. 24(3) definition), or print packing sheets for staff.",
       exportPassport: "Download Empty-Space Ratio Report (.JSON)",
       exportGuide: "Print Warehouse Packing Guide (.PDF)",
@@ -332,8 +332,8 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       title: "How We Calculate Everything",
       subtitle:
         "Every number is traceable: a carrier rate approximation (stated below), box geometry, US EPA WARM v16 factors and real Kaggle Olist orders. The one ML part, size estimates for products without dimensions, is tested on held-out data.",
-      formulasTitle: "Exact Engineering & Regulatory Formulas",
-      datasetTitle: "Real Olist Dataset Cleaning Audit",
+      formulasTitle: "Engineering Formulas & the Empty-Space Ratio Definition",
+      datasetTitle: "How the Olist Dataset Was Cleaned",
       timelineTitle: "Key 2026–2030 Deadlines",
       limitsTitle: "Honest Limitations & Real-World Testing Plan",
       limit1Title: "1. Public order data doesn't label fragile items",
@@ -407,7 +407,7 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       boxCountHint: "箱種越少越省倉儲空間；箱種越多越省紙板與空氣",
       carrierLabel: "合作物流商",
       benchmarkLine:
-        "基準測試（10,000 筆真實 Olist 訂單）：同條件比較包材總重減少 6.6–13.5%（對我們假設的 4 箱組 −15.1%；4 種尺寸對 4 種 −3.1%）。",
+        "基準測試（10,000 筆真實 Olist 訂單，對 4 款現貨箱同條件比較）：包材總重 −13.5%，空箱率 50% 以內的訂單 7.2% → 25.4%（對 10 款現貨箱 −6.6%；4 種尺寸對 4 種 −3.2%）。",
       benchmarkLineEu:
         "基準測試（10,000 筆真實 Olist 訂單，歐盟模式，對 4 款公制現貨箱同條件比較）：塑膠緩衝 −44%，空箱率 50% 以內的訂單 7.2% → 30.3%；包材總重 −7.2%（對 10 款現貨箱約 0%）。",
       advancedHintEu: "易碎緩衝、紙袋、紙板等級與對照組紙箱",
@@ -513,7 +513,7 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       title: "所有數字是怎麼算出來的？",
       subtitle:
         "每個數字都可追溯：運費近似模型（下方說明）、紙箱幾何、美國 EPA WARM v16 係數與真實 Kaggle Olist 訂單。唯一的 ML 部分，是替沒有尺寸的商品預估尺寸，並已用保留資料測試。",
-      formulasTitle: "核心物理與法規公式",
+      formulasTitle: "工程公式與空箱率定義",
       datasetTitle: "Kaggle Olist 真實訂單清洗紀錄",
       timelineTitle: "2026–2030 關鍵法規與漲價時間表",
       limitsTitle: "誠實揭露模型限制與落地驗證方式",

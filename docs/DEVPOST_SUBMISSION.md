@@ -5,10 +5,24 @@
 **Tagline:** Pick the right box sizes from your real orders — and stop filling boxes with plastic.
 
 **TL;DR** — *A simulation on 10,000 real orders from a public dataset; no live shop pilot yet.* BoxSuite picks box sizes from a shop's own orders, in a **US mode** and an **EU mode**:
-- **US mode:** packaging mass **−13.5%** against the same 4 stock sizes with the same packing features (−6.6% against 10 stock sizes), and orders within the EU 2030 50% empty-space cap **5% → 25%**. Most of the gain comes from stocking two more, better-chosen sizes: 4 sizes vs. 4 saves only 3.1%.
-- **EU mode** (metric sizes, no carrier rates): **plastic void fill −44%** and orders within the cap **7% → 30%**, like-for-like against 4 metric stock sizes; total packaging mass changes little (−7% against 4 stock sizes, about 0% against 10).
+- **US mode — headline: packaging mass −13.5%.** Baseline: the same orders in 4 stock box sizes packed with the same paper mailers and diagonal placement (only the sizes and multi-depth differ). On that same baseline the empty space to fill drops **−50%** and orders within the EU 2030 50% empty-space cap go **7% → 25%**. Most of the gain comes from stocking two more, better-chosen sizes: 4 sizes vs. 4 saves only 3.2%; against 10 stock sizes the saving is 6.6%.
+- **EU mode — headline: plastic void fill −44%** (metric sizes, no carrier rates). Baseline: 4 metric stock sizes, same packing features. On that baseline orders within the cap go **7% → 30%**; total packaging mass changes little (−7.2%, about 0% against 10 stock sizes).
 
 Most orders are still over the cap; we show why.
+
+**Which baseline each number uses** (10,000 Olist orders; BoxSuite always 6 sizes):
+
+| Number | Mode | Compared against | Result |
+|---|---|---|---|
+| **Packaging mass (headline)** | US | 4 stock sizes, same packing features | **−13.5%** (713.6 → 617.6 kg / 1,000 orders) |
+| Empty space to fill · plastic film | US | same | −50% · 65.5 → 32.7 kg / 1,000 |
+| Orders within the 50% cap | US | same | 7.2% → 25.4% |
+| Per 50,000 orders / yr | US | same | ≈4.8 t packaging · ≈11.8 t CO₂e (materials, US EPA WARM) |
+| **Plastic void fill (headline)** | EU | 4 metric stock sizes, same packing features | **−44%** (65.1 → 36.5 kg / 1,000) |
+| Orders within the cap · packaging mass | EU | same | 7.2% → 30.3% · −7.2% |
+| Per 50,000 orders / yr | EU | same | ≈2.6 t packaging · ≈5.9 t CO₂e (US EPA WARM factors; EU factors not computed) |
+| Range of baselines | US | 6 / 10 stock sizes, same features · 4 sizes vs. 4 | −8.2% / −6.6% · −3.2% |
+| Status quo | US | 4 stock sizes, boxes only (no mailers, no diagonal placement) | −15.1%, cap 5.3% → 25.4% |
 
 **Who it's for:** small online shops (e.g. Shopify) that pack their own parcels, in the US or the EU. Art. 24(1) puts the 50% cap on the economic operator that *fills* the e-commerce packaging — the shop, or its fulfilment partner. Olist's Brazilian orders are a public stand-in for their order mix. **US mode** chooses sizes on shipping cost + packaging (a US UPS Ground rate model) and shows dollar figures. **EU mode** chooses from metric FEFCO stock sizes in mm on materials and the 50% cap only, hides every dollar figure and carrier setting, and gives the same box set whichever carrier is selected (a unit test checks this). EU-mode CO₂e still uses US EPA WARM factors; the app says so.
 
@@ -16,23 +30,23 @@ Most orders are still over the cap; we show why.
 
 ## Theme Track paragraph: the waste problem and how we measure it
 
-Shops that stock a few standard boxes ship mostly air and fill it with plastic air pillows: replaying 10,000 real orders from the public Olist dataset through a 4-box stock set, the average box is **76% empty** and only **5%** of orders are within the EU Packaging Regulation's 50% empty-space cap (Reg. (EU) 2025/40, Art. 24 — all void fill counts as empty space; applies from 1 January 2030, or 36 months after the Commission's calculation-method act if later). BoxSuite cuts **corrugated board and LDPE void fill at the source** by choosing box sizes from a shop's own orders. We measure **kg of cardboard and plastic per 1,000 orders** and the **share of orders within the 50% cap**, comparing the shop's current boxes with BoxSuite's on the *same* orders. We compute each order's empty-space ratio with Art. 24(3)'s definition (box volume minus the items' own packaging volume, over box volume, on the inner volume), because it is the strictest quantitative waste yardstick in law; the Commission's official calculation method is due by 12 February 2028 and may differ in detail. In a deployment we would run a 30-day before/after pilot tracking board purchased (kg), void-fill rolls used, and the share of measured parcels within the cap, per 1,000 shipped orders.
+Shops that stock a few standard boxes ship mostly air and fill it with plastic air pillows: replaying 10,000 real orders from the public Olist dataset through a 4-box stock set (with paper mailers and diagonal placement available), the average box is **75% empty** and only **7%** of orders are within the EU Packaging Regulation's 50% empty-space cap (Reg. (EU) 2025/40, Art. 24 — all void fill counts as empty space; applies from 1 January 2030, or 36 months after the Commission's calculation-method act if later). BoxSuite cuts **corrugated board and LDPE void fill at the source** by choosing box sizes from a shop's own orders. We measure **kg of cardboard and plastic per 1,000 orders** and the **share of orders within the 50% cap**, comparing the shop's current boxes with BoxSuite's on the *same* orders. We compute each order's empty-space ratio with Art. 24(3)'s definition (box volume minus the items' own packaging volume, over box volume, on the inner volume), because it is the strictest quantitative waste yardstick in law; the Commission's official calculation method is due by 12 February 2028 and may differ in detail. In a deployment we would run a 30-day before/after pilot tracking board purchased (kg), void-fill rolls used, and the share of measured parcels within the cap, per 1,000 shipped orders.
 
 ## Measured results
 
 Reproduce every number with `npm run benchmark`; the headline, like-for-like and out-of-sample figures are locked by `tests/slow/headlineSnapshot.test.ts`.
 
-**US mode setup:** 10,000 real mixed Olist orders (90.3% single-item; 9,887 that both box sets can pack) · UPS Ground · 0.5 cm padding · 6 BoxSuite sizes vs. a 4-box stock set (12×10×8, 16×12×10, 22×18×14, 30×24×18 in — one small, medium, large and XL box, our assumption of a typical small shop).
+**US mode setup:** 10,000 real mixed Olist orders (90.3% single-item; 9,888 that both box sets can pack) · UPS Ground · 0.5 cm padding · 6 BoxSuite sizes vs. a 4-box stock set (12×10×8, 16×12×10, 22×18×14, 30×24×18 in — one small, medium, large and XL box, our assumption of a typical small shop). Like-for-like: the stock boxes also get paper mailers and diagonal placement; multi-depth stays BoxSuite-only because stock boxes have no pre-scored heights.
 
 | Per 1,000 orders | 4 stock boxes | BoxSuite | Change |
 |---|---|---|---|
-| Void to fill (any material) | 44,584 L | 21,842 L | **−51%** |
-| Corrugated board | 660.4 kg | 584.8 kg | −11.5% |
-| LDPE air-pillow film (derived from the void: 1.5 g/L, if fully filled with pillows) | 66.9 kg | 32.6 kg | −51% |
-| **Total packaging (board + film)** | **727.3 kg** | **617.4 kg** | **−15.1%** |
-| Orders within the 2030 50% cap | 5.3% | 25.4% | ×4.8 |
+| Void to fill (any material) | 43,757 L | 21,850 L | **−50%** |
+| Corrugated board | 648.1 kg | 584.9 kg | −9.7% |
+| LDPE air-pillow film (derived from the void: 1.5 g/L, if fully filled with pillows) | 65.5 kg | 32.7 kg | −50% |
+| **Total packaging (board + film)** | **713.6 kg** | **617.6 kg** | **−13.5%** |
+| Orders within the 2030 50% cap | 7.2% | 25.4% | ×3.5 |
 
-**How much is the extra two sizes?** The 4-box set is our assumption of a typical small shop, not a measured one, and the saving depends on it. **US like-for-like: −6.6% to −13.5%** (the stock sets also get paper mailers and diagonal placement; multi-depth stays BoxSuite-only because stock boxes have no pre-scored heights): vs. 4 stock sizes −13.5%, vs. 6 −8.2%, vs. 10 common stock sizes −6.6%. With the same number of sizes (4 vs. 4) the gain is only −3.1%: most of it comes from stocking more, better-chosen sizes. Plain off-the-shelf sizes only (no custom or multi-depth boxes): −13.0% against the 4-box set.
+**How much is the extra two sizes?** The 4-box set is our assumption of a typical small shop, not a measured one, and the saving depends on it: vs. 6 stock sizes −8.2%, vs. 10 common stock sizes −6.6%. With the same number of sizes (4 vs. 4) the gain is only −3.2%: most of it comes from stocking more, better-chosen sizes. Against the 4 stock boxes *without* mailers or diagonal placement (boxes only, the status quo for many small shops) the saving is −15.1% (cap 5.3% → 25.4%); plain off-the-shelf sizes only, on that status-quo baseline, −13.0%.
 
 **EU mode, same orders** (metric FEFCO stock sets also get mailers and diagonal placement):
 
@@ -47,8 +61,8 @@ Where the saving comes from, the labour cost of multi-depth boxes, out-of-sample
 
 **What it does not solve:**
 - **74.6% of orders are still over the 2030 cap.** 90% of orders are a single item, where a fixed box set has a ceiling; the main remaining lever is shipping sturdy items in their own packaging. 12 sizes → 36.1%; 12 sizes + shipping sturdy single items in their own packaging (an Art. 24 exemption) → 64.2% (upper bound: assumes every non-fragile single item qualifies). Thicker cushioning keeps the material savings but sharply lowers cap compliance — fragile goods need a different fix.
-- Per 50,000 orders/yr: ≈5.5 t packaging avoided, ≈13.6 t CO₂e from materials (US EPA WARM v16, US end-of-life; EU factors would differ and we have not computed them). Freight CO₂e is left out. Factors and ranges: [`RESULTS_DETAIL.md`](RESULTS_DETAIL.md#co2e-and-scale).
-- **Money** is the adoption incentive, not the goal: in our US rate model the median order's shipping + packaging cost saving is $6.74, and 3.5% of orders cost more ([details](RESULTS_DETAIL.md#us-shipping-cost-model)).
+- Per 50,000 orders/yr, on the headline baseline: ≈4.8 t packaging avoided and ≈11.8 t CO₂e from materials in US mode (US EPA WARM v16, US end-of-life); ≈2.6 t and ≈5.9 t in EU mode, still with US EPA WARM factors (EU factors would differ and we have not computed them). Freight CO₂e is left out. Factors and ranges: [`RESULTS_DETAIL.md`](RESULTS_DETAIL.md#co2e-and-scale).
+- **Money** is the adoption incentive, not the goal: in our US rate model the median order's shipping + packaging cost saving is $5.83 (headline baseline), and 3.5% of orders cost more ([details](RESULTS_DETAIL.md#us-shipping-cost-model)).
 - **All of this is simulation on real order data**, not yet a live merchant pilot.
 
 ## Machine learning: "Never measured your products?"

@@ -10,10 +10,10 @@
 **Visual:** Step 1 3D studio. Orbit the two cartons: stock box full of blue air pillows (left) vs. right-sized box (right). Toggle **Plastic Bubbles** off and on.
 
 **EN:**
-> "We replayed ten thousand real online orders through a four-box stock set, our assumption of a typical small shop. The average box was seventy-six percent air. Filled with plastic air pillows, that's sixty-seven kilos of plastic film per thousand orders — on top of six hundred sixty kilos of cardboard."
+> "We replayed ten thousand real online orders through a four-box stock set, our assumption of a typical small shop. The average box was seventy-five percent air. Filled with plastic air pillows, that's sixty-five kilos of plastic film per thousand orders — on top of six hundred fifty kilos of cardboard."
 
 **繁中：**
-> 「我們把一萬筆真實網購訂單丟進四款庫存箱（我們假設的小店常見配置），平均每箱 76% 是空氣。若用塑膠氣泡袋填滿，每一千單就是 67 公斤塑膠膜，外加 660 公斤紙板。」
+> 「我們把一萬筆真實網購訂單丟進四款庫存箱（我們假設的小店常見配置），平均每箱 75% 是空氣。若用塑膠氣泡袋填滿，每一千單就是 65 公斤塑膠膜，外加 650 公斤紙板。」
 
 ---
 
@@ -22,10 +22,10 @@
 **Visual:** Click **02 Optimize Suite** (default: **10,000 Real Store Orders**). Hold on the green **"Per 1,000 orders shipped"** strip, then point at its footnote. Slide **How many box sizes** from 6 to 12 and back. Briefly show the **padding stress test** table.
 
 **EN:**
-> "BoxSuite picks six right-sized, height-adjustable box sizes for these orders. Per thousand orders, plastic film drops by half and total packaging by six and a half to thirteen and a half percent against the same kinds of stock boxes, depending on the boxes a shop uses today, and orders within the EU's 2030 fifty-percent empty-space cap go from five percent to twenty-five. Most orders are still over the cap — and the tool says so."
+> "BoxSuite picks six right-sized, height-adjustable box sizes for these orders. Against the same four stock boxes packed the same way, plastic film drops by half and total packaging by thirteen and a half percent, and orders within the EU's 2030 fifty-percent empty-space cap go from seven percent to twenty-five. A shop that already stocks ten sizes saves less — about seven percent. Switch to EU mode — metric sizes, no carrier rates — and plastic void fill drops forty-four percent. Most orders are still over the cap — and the tool says so."
 
 **繁中：**
-> 「BoxSuite 為這些訂單挑出六種合身、可調高度的箱子。每一千單，塑膠膜少一半、包材總重在同條件比較下少 6.6–13.5%（視店家現有箱型而定），符合歐盟 2030 年空箱 50% 上限的訂單從 5% 提升到 25%。多數訂單仍然超標——工具會直接標出來。」
+> 「BoxSuite 為這些訂單挑出六種合身、可調高度的箱子。和同樣打包方式的四款現貨箱相比，塑膠膜少一半、包材總重少 13.5%，空箱率在歐盟 2030 年 50% 上限以內的訂單從 7% 提升到 25%。已經備有十種尺寸的店家省得較少，約 7%。切到歐盟模式（公制尺寸、不看運費），塑膠緩衝少 44%。多數訂單仍然超標——工具會直接標出來。」
 
 ---
 
@@ -43,13 +43,13 @@
 
 ## 4 · 1:50–2:25 — From plan to boxes
 
-**Visual:** Step 2 → **Export Spec .CSV** (procurement list with quantities per 1,000 orders). Step 3 → drag the **3D fold preview** slider, click **Download 1:1 Factory .DXF**. Flash a terminal: `npm run benchmark` output, then `npm test` → **52 passed**.
+**Visual:** Step 2 → **Export Spec .CSV** (procurement list with quantities per 1,000 orders). Step 3 → drag the **3D fold preview** slider, click **Download 1:1 Factory .DXF**. Flash a terminal: `npm run benchmark` output, then `npm test` → **69 passed**.
 
 **EN:**
-> "The output is something a shop can act on Monday: which box sizes to order and how many per thousand orders — even with plain off-the-shelf sizes only, packaging still drops about thirteen percent against our assumed four-box set — plus factory-ready cut files. And in our rate model, smaller boxes also make the median order cheaper to ship — that's why a shop would actually switch."
+> "The output is something a shop can act on Monday: which box sizes to order and how many per thousand orders — plain off-the-shelf sizes are an option too — plus factory-ready cut files. And in our rate model, smaller boxes also make the median order cheaper to ship — that's why a shop would actually switch."
 
 **繁中：**
-> 「產出的是店家週一就能用的東西：該訂哪些箱型、每千單要幾個——就算只用一般現成尺寸，對我們假設的四款箱組包材也能少約 13%——再加上工廠可直接用的刀模檔。而且在我們的運費模型裡，箱子變小也讓訂單運費中位數下降——這正是店家願意換的理由。」
+> 「產出的是店家週一就能用的東西：該訂哪些箱型、每千單要幾個——也可以只選一般現成尺寸——再加上工廠可直接用的刀模檔。而且在我們的運費模型裡，箱子變小也讓訂單運費中位數下降——這正是店家願意換的理由。」
 
 ---
 

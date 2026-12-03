@@ -31,7 +31,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "BoxSuite — right-size your boxes, stop filling them with plastic",
     description:
-      "Simulated on 10,000 real orders: −51% empty space to fill, orders within the EU 2030 50% empty-space cap 5% → 25%. Free, in the browser, US and EU modes.",
+      "Simulated on 10,000 real orders, vs. 4 stock box sizes packed the same way: US mode −13.5% packaging mass, EU mode −44% plastic void fill. Free, in the browser.",
     url: "/",
     siteName: "BoxSuite",
     type: "website",
@@ -40,7 +40,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "BoxSuite — right-size your boxes, stop filling them with plastic",
     description:
-      "Simulated on 10,000 real orders: −51% empty space to fill, orders within the EU 2030 50% cap 5% → 25%.",
+      "Simulated on 10,000 real orders, vs. 4 stock box sizes packed the same way: US mode −13.5% packaging mass, EU mode −44% plastic void fill.",
   },
 };
 

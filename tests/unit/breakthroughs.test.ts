@@ -33,10 +33,6 @@ import {
   Point2D,
 } from "../../src/engine/homography";
 import { runSolverArena } from "../../src/engine/solverArena";
-import {
-  computeIntegrityChecksum,
-  verifyIntegrityChecksum,
-} from "../../src/engine/cryptoAudit";
 
 describe("Drop visualization (46–122 cm, illustrative) & center of gravity", () => {
   it("shows more internal travel and higher simulated peak G in the high-air carton than in the right-sized one", () => {
@@ -165,59 +161,5 @@ describe("Solver comparison: greedy vs k-medoids vs simulated annealing", () => 
     const last = arena.convergenceTrace[arena.convergenceTrace.length - 1];
     expect(last.saBestAvgCost).toBeLessThanOrEqual(last.greedyAvgCost);
     expect(last.saBestAvgCost).toBeLessThanOrEqual(last.kMedoidsAvgCost);
-  });
-});
-
-describe("SHA-256 integrity checksum (not a signature)", () => {
-  it("hashes canonical JSON with SHA-256 and detects a 1-digit edit", async () => {
-    const cert = await computeIntegrityChecksum({
-      schemaVersion: "boxsuite-evidence-v3",
-      generatedAtIso: "2026-11-30T00:00:00Z",
-      datasetSource: "Kaggle Olist 10,000 Real Orders",
-      solverSeed: 20261221,
-      geometryCheck: {
-        scope: "test",
-        cartonsChecked: 250,
-        allValid: true,
-        overlaps: 0,
-        outOfBounds: 0,
-        unsupportedItems: 0,
-        baseSupportMinPct: 60,
-      },
-      regulation: {
-        framework: "Regulation (EU) 2025/40 (PPWR Art. 24)",
-        emptySpaceCapPct: 50,
-        voidFillCountsAsEmpty: true,
-      },
-      metrics: {
-        ordersEvaluated: 10000,
-        ordersWithinEmptySpaceCapBeforePct: 31.2,
-        ordersWithinEmptySpaceCapAfterPct: 86.4,
-        cardboardSavedKgYear: 2948,
-        ldpeSavedKgYear: 1050,
-        co2eAvoidedMtYear: 14.04,
-        freightCo2eUpperBoundMtYear: 9.1,
-        annualCostSavedUsd: 36500,
-        medianSavingPerOrderUsd: 4.2,
-      },
-    });
-
-    expect(cert.sha256Hex).toMatch(/^[a-f0-9]{64}$/);
-    const validRes = await verifyIntegrityChecksum(cert);
-    expect(validRes.valid).toBe(true);
-
-    // Tamper with 1 single metric digit -> must fail verification!
-    const tampered = {
-      ...cert,
-      payload: {
-        ...cert.payload,
-        metrics: {
-          ...cert.payload.metrics,
-          co2eAvoidedMtYear: 99.99,
-        },
-      },
-    };
-    const tamperedRes = await verifyIntegrityChecksum(tampered);
-    expect(tamperedRes.valid).toBe(false);
   });
 });

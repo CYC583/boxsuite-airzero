@@ -6,9 +6,9 @@ export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 const stats: Array<[string, string]> = [
-  ["−51%", "empty space to fill"],
-  ["5% to 25%", "orders at most 50% empty (EU 2030 cap)"],
-  ["−6.6 to −13.5%", "packaging mass, like-for-like (US mode)"],
+  ["−13.5%", "packaging mass, US mode (vs. 4 stock sizes, same packing)"],
+  ["−44%", "plastic void fill, EU mode (vs. 4 metric stock sizes)"],
+  ["7% to 25%", "US orders at most 50% empty (EU 2030 cap), same baseline"],
 ];
 
 export default function OpengraphImage() {

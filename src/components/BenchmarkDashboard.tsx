@@ -267,8 +267,8 @@ export function BenchmarkDashboard({
           </div>
           <div className="mt-2 text-[11px] text-steel">
             {isZh
-              ? `對比 ${output!.baselineSuite.length} 款假設的庫存箱，包材總重減少 ${(perThousand.totalReductionPct * 100).toFixed(1)}%；仍有 ${(100 - perThousand.optimizedPpwrRate * 100).toFixed(1)}% 訂單超過 2030 上限（增加箱型、讓堅固單品原包裝出貨可再改善）。只比較兩邊都裝得下的訂單；年度數字依年出貨量 ${annualVolume.toLocaleString()} 單推算。`
-              : `vs. ${output!.baselineSuite.length} assumed stock boxes: ${(perThousand.totalReductionPct * 100).toFixed(1)}% less packaging by mass, yet ${(100 - perThousand.optimizedPpwrRate * 100).toFixed(1)}% of orders are still over the 2030 cap (more box sizes and shipping sturdy single items in their own packaging close more of the gap). Only orders both sets can pack are compared; yearly figures are projected to ${annualVolume.toLocaleString()} orders/yr.`}
+              ? `對比 ${output!.baselineSuite.length} 款假設的現貨箱（同樣可用紙袋與斜放，只差尺寸與多段高度），包材總重減少 ${(perThousand.totalReductionPct * 100).toFixed(1)}%；仍有 ${(100 - perThousand.optimizedPpwrRate * 100).toFixed(1)}% 訂單超過 2030 上限（增加箱型、讓堅固單品原包裝出貨可再改善）。只比較兩邊都裝得下的訂單；年度數字依年出貨量 ${annualVolume.toLocaleString()} 單推算。`
+              : `vs. ${output!.baselineSuite.length} assumed stock boxes packed with the same mailers and diagonal placement (only the sizes and multi-depth differ): ${(perThousand.totalReductionPct * 100).toFixed(1)}% less packaging by mass, yet ${(100 - perThousand.optimizedPpwrRate * 100).toFixed(1)}% of orders are still over the 2030 cap (more box sizes and shipping sturdy single items in their own packaging close more of the gap). Only orders both sets can pack are compared; yearly figures are projected to ${annualVolume.toLocaleString()} orders/yr.`}
           </div>
           {perThousand.measuredOrders < 200 && (
             <div

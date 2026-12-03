@@ -74,14 +74,14 @@ const TOUR_STEPS: TourStepDef[] = [
   {
     selector: '[data-tour="step3-tab"]',
     tab: "step3",
-    badgeEn: "5 / 5 · Factory DXF & SHA-256",
-    badgeZh: "5 / 5 · 工廠刀模與完整性校驗",
-    titleEn: "Download 1:1 .DXF & verify SHA-256",
-    titleZh: "下載 1:1 工廠刀模與完整性校驗",
+    badgeEn: "5 / 5 · Box check & factory DXF",
+    badgeZh: "5 / 5 · 單箱體檢與工廠刀模",
+    titleEn: "Check a box & download the 1:1 .DXF",
+    titleZh: "體檢單一箱型並下載 1:1 工廠刀模",
     bodyEn:
-      "Check common benchmark boxes, fold the 3D dieline, download 1:1 .DXF cut files for your supplier, and verify the SHA-256 checksum of the exported report (detects edits; not a signature).",
+      "Check common benchmark boxes, fold the 3D dieline, download 1:1 .DXF cut files for your supplier, and export the empty-space ratio report (JSON) and a warehouse packing guide.",
     bodyZh:
-      "這頁可體檢常見基準箱、拉動 3D 摺箱動畫、下載給紙箱廠的 1:1 .DXF 刀模，並用 SHA-256 檢查匯出報告是否被改動（非數位簽章）。",
+      "這頁可體檢常見基準箱、拉動 3D 摺箱動畫、下載給紙箱廠的 1:1 .DXF 刀模，並匯出空箱率報告（JSON）與倉庫打包指引。",
   },
 ];
 

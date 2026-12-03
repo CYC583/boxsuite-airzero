@@ -1,6 +1,6 @@
 {
   "name": "boxsuite-airzero",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "private": true,
   "description": "BoxSuite — pick right-sized box sets from real orders to cut cardboard and plastic void fill; measured against the EU PPWR 50% empty-space cap; FEFCO 0201 DXF export",
   "scripts": {

@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-test.describe("BoxSuite V4 Full Button, Workflow & Responsive Audit", () => {
+test.describe("BoxSuite V4 Full Button, Workflow & Responsive Check", () => {
   test("verifies all 3 workflow steps, every key button, bilingual switch, and 680px split-pane layout", async ({
     page,
   }) => {
@@ -64,16 +64,15 @@ test.describe("BoxSuite V4 Full Button, Workflow & Responsive Audit", () => {
     ).toBeVisible();
     await page.getByRole("button", { name: /Replay Live Race/i }).click();
 
-    // 4. Step 3: Checkup & DXF + 3D Folding Preview + SHA-256 Evidence Gate
+    // 4. Step 3: Checkup & DXF + 3D Folding Preview + geometry re-check line
     await page.getByRole("button", { name: /Checkup & DXF/i }).click();
     await expect(
       page.getByText(/3D Fold Preview/i)
     ).toBeVisible();
-    await expect(
-      page.getByText(/SHA-256 Integrity Checksum/i)
-    ).toBeVisible();
-    await page.getByRole("button", { name: /Verify Integrity/i }).click();
-    await expect(page.getByText(/HASH VERIFIED/i)).toBeVisible();
+    await expect(page.getByTestId("geometry-check-line")).toContainText(
+      /0 overlaps · 0 outside the box/
+    );
+    await expect(page.getByText(/SHA-256/i)).toHaveCount(0);
     await expect(
       page.getByRole("button", { name: /Download 1:1 Factory .DXF/i })
     ).toBeVisible();

@@ -3,7 +3,7 @@ import {
   Order,
   PackingOptions,
 } from "../types";
-import { optimizeBoxSuite, SuiteOptimizationOutput } from "../suiteOptimizer";
+import { BaselineMode, optimizeBoxSuite, SuiteOptimizationOutput } from "../suiteOptimizer";
 
 export interface WorkerOptimizeRequest {
   type: "OPTIMIZE";
@@ -14,6 +14,7 @@ export interface WorkerOptimizeRequest {
   customBaselineSuite?: BoxSpec[];
   annualizedOrders: number;
   computeFullPareto: boolean;
+  baselineMode?: BaselineMode;
 }
 
 export interface WorkerOptimizeResponse {
@@ -37,6 +38,7 @@ self.onmessage = (event: MessageEvent<WorkerOptimizeRequest>) => {
       customBaselineSuite: msg.customBaselineSuite,
       annualizedOrders: msg.annualizedOrders,
       computeFullPareto: msg.computeFullPareto,
+      baselineMode: msg.baselineMode,
     });
     const elapsedMs = Math.round(performance.now() - t0);
     const resp: WorkerOptimizeResponse = {

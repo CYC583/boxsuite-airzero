@@ -42,9 +42,9 @@ export function PackingSlipModal({
         billedOuterDimsIn: carton.carrier.billedOuterDims,
         wasMultiDepthCut: carton.wasCutDown,
       },
-      ppwrAudit: {
+      emptySpace: {
         emptySpaceRatio: carton.voidFill.emptySpaceRatio,
-        ppwrCompliant: carton.voidFill.ppwrCompliant,
+        withinFiftyPctCap: carton.voidFill.ppwrCompliant,
         ldpeVoidFillKg: carton.voidFill.ldpeMassKg,
       },
       geometryVerification: geo,
@@ -79,8 +79,8 @@ export function PackingSlipModal({
             </h2>
             <p className="text-xs text-slate">
               {isZh
-                ? "專為倉庫人員設計的標準裝箱順序卡，並附可稽核 Solution JSON。"
-                : "Station-ready packing instructions + verifiable 3D Solution JSON."}
+                ? "專為倉庫人員設計的標準裝箱順序卡，並附可重算的 3D 裝箱 JSON。"
+                : "Station-ready packing instructions + a 3D packing JSON you can re-check."}
             </p>
           </div>
           <button

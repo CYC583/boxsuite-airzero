@@ -61,10 +61,6 @@ import { SolverArenaCard } from "@/components/SolverArenaCard";
 import { VisionScannerModal } from "@/components/VisionScannerModal";
 import { SpotlightTour } from "@/components/SpotlightTour";
 import {
-  computeIntegrityChecksum,
-  IntegrityChecksumRecord,
-} from "@/engine/cryptoAudit";
-import {
   DROP_HEIGHT_PRESETS,
   simulateDropVisualization,
 } from "@/engine/dropPhysics";
@@ -152,7 +148,6 @@ export default function BoxSuiteStudioPage() {
   const [dropTrigger, setDropTrigger] = useState<number>(0);
   const [dropHeightIn, setDropHeightIn] = useState<number>(36);
   const [visionModalOpen, setVisionModalOpen] = useState<boolean>(false);
-  const [checksumRecord, setChecksumRecord] = useState<IntegrityChecksumRecord | null>(null);
   const [animSeed, setAnimSeed] = useState<number>(1);
   const [visibleStep, setVisibleStep] = useState<number>(99);
   const [highlightedIndex, setHighlightedIndex] = useState<number | null>(null);
@@ -540,78 +535,33 @@ export default function BoxSuiteStudioPage() {
     URL.revokeObjectURL(url);
   };
 
-  useEffect(() => {
-    if (!optOutput || !impact) {
-      setChecksumRecord(null);
-      return;
-    }
-    let cancelled = false;
-
-    // Run real independent geometric verification over live packed cartons (zero hardcoded proofs)
-    let cartonsChecked = 0;
+  // Independent geometry re-check of the packed cartons shown in this run (sampled orders + the
+  // Step 1 order). The full 10,000-order check runs in `npm run benchmark`.
+  const geometrySummary = useMemo(() => {
+    if (!optOutput) return null;
+    const cartons = optOutput.sampleResultsOptimized.flatMap((r) => (r.success ? r.cartons : []));
+    if (heroComparison.optimizedCarton) cartons.push(heroComparison.optimizedCarton);
     let overlaps = 0;
     let outOfBounds = 0;
     let unsupportedItems = 0;
     let allValid = true;
-
-    const cartonsToAudit = optOutput.sampleResultsOptimized.flatMap((r) =>
-      r.success ? r.cartons : []
-    );
-    if (heroComparison.optimizedCarton) {
-      cartonsToAudit.push(heroComparison.optimizedCarton);
-    }
-
-    for (const c of cartonsToAudit) {
-      cartonsChecked++;
+    for (const c of cartons) {
       const check = verifyCartonGeometry(c);
       if (!check.valid) allValid = false;
       overlaps += check.overlapErrors.length;
       outOfBounds += check.outOfBoundsErrors.length;
       unsupportedItems += check.supportErrors.length;
     }
-
-    computeIntegrityChecksum({
-      schemaVersion: "boxsuite-evidence-v3",
-      generatedAtIso: new Date().toISOString().slice(0, 16) + ":00Z",
-      datasetSource: datasetLabel,
-      solverSeed: optOutput.telemetry.seed,
-      geometryCheck: {
-        scope: "first 25 orders of the run + the Step 1 order (all orders: npm run benchmark)",
-        cartonsChecked,
-        allValid,
-        overlaps,
-        outOfBounds,
-        unsupportedItems,
-        baseSupportMinPct: 60,
-      },
-      regulation: {
-        framework: "Regulation (EU) 2025/40 (PPWR Art. 24)",
-        emptySpaceCapPct: 50,
-        voidFillCountsAsEmpty: true,
-      },
-      metrics: {
-        ordersEvaluated: optOutput.telemetry.ordersEvaluated,
-        ordersWithinEmptySpaceCapBeforePct: Number(
-          (optOutput.baselineMetrics.ppwrComplianceRate * 100).toFixed(2)
-        ),
-        ordersWithinEmptySpaceCapAfterPct: Number(
-          (optOutput.optimizedMetrics.ppwrComplianceRate * 100).toFixed(2)
-        ),
-        cardboardSavedKgYear: impact.boardSavedKg,
-        ldpeSavedKgYear: impact.ldpeSavedKg,
-        co2eAvoidedMtYear:
-          Math.round((impact.corrugatedCo2eSavedMT + impact.ldpeCo2eSavedMT) * 100) / 100,
-        freightCo2eUpperBoundMtYear: Math.round(impact.freightScope3Co2eSavedMT * 100) / 100,
-        annualCostSavedUsd: impact.totalSavedUsd,
-        medianSavingPerOrderUsd: optOutput.savingPerOrderUsd.median,
-      },
-    }).then((cert) => {
-      if (!cancelled) setChecksumRecord(cert);
-    });
-    return () => {
-      cancelled = true;
+    return {
+      scope: "first 25 orders of the run + the Step 1 order (all orders: npm run benchmark)",
+      cartonsChecked: cartons.length,
+      allValid,
+      overlaps,
+      outOfBounds,
+      unsupportedItems,
+      baseSupportMinPct: 60,
     };
-  }, [optOutput, impact, datasetLabel, heroComparison.optimizedCarton]);
+  }, [optOutput, heroComparison.optimizedCarton]);
 
   const handleExportPassportJson = () => {
     if (!optOutput || !impact) return;
@@ -621,14 +571,8 @@ export default function BoxSuiteStudioPage() {
       generatedAt: new Date().toISOString(),
       dataset: datasetLabel,
       annualizedOrderVolume: annualVolume,
-      integrityChecksum: checksumRecord
-        ? {
-            algorithm: "SHA-256",
-            sha256Hex: checksumRecord.sha256Hex,
-            fingerprint: checksumRecord.shortFingerprint,
-            payload: checksumRecord.payload,
-          }
-        : null,
+      solverSeed: optOutput.telemetry.seed,
+      geometryCheck: geometrySummary,
       summary: {
         ordersWithinEmptySpaceCapBeforePct: Number(
           (optOutput.baselineMetrics.ppwrComplianceRate * 100).toFixed(2)
@@ -1841,7 +1785,7 @@ export default function BoxSuiteStudioPage() {
               onExportPassport={handleExportPassportJson}
               onOpenPackingSlip={() => setSlipModalOpen(true)}
               hasAuditData={Boolean(optOutput && impact)}
-              checksumRecord={checksumRecord}
+              geometrySummary={geometrySummary}
               onBackToStep2={() => setActiveTab("step2")}
               t={t}
             />

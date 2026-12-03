@@ -104,6 +104,9 @@ export function useBoxSuiteOptimizer(params: {
       customBaselineSuite: customBaseline,
       annualizedOrders: annualVolume,
       computeFullPareto: true,
+      // Like-for-like: the stock boxes get the same mailers and diagonal placement, so the
+      // comparison isolates the box sizes (the published headline uses the same baseline).
+      baselineMode: "same-features",
     };
     optParamsRef.current = request;
 

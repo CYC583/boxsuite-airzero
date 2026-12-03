@@ -14,12 +14,7 @@ import {
   FileCheck2,
   Printer,
   Ruler,
-  ShieldCheck,
 } from "lucide-react";
-import {
-  IntegrityChecksumRecord,
-  verifyIntegrityChecksum,
-} from "@/engine/cryptoAudit";
 
 const FoldingBox3D = dynamic(
   () => import("@/components/FoldingBox3D").then((m) => m.FoldingBox3D),
@@ -50,7 +45,12 @@ interface TrapCalculatorCardProps {
   onExportPassport: () => void;
   onOpenPackingSlip: () => void;
   hasAuditData: boolean;
-  checksumRecord?: IntegrityChecksumRecord | null;
+  geometrySummary?: {
+    cartonsChecked: number;
+    overlaps: number;
+    outOfBounds: number;
+    unsupportedItems: number;
+  } | null;
   onBackToStep2: () => void;
   t: Dictionary;
 }
@@ -62,7 +62,7 @@ export function TrapCalculatorCard({
   onExportPassport,
   onOpenPackingSlip,
   hasAuditData,
-  checksumRecord,
+  geometrySummary,
   onBackToStep2,
   t,
 }: TrapCalculatorCardProps) {
@@ -75,7 +75,6 @@ export function TrapCalculatorCard({
   const [h, setH] = useState(12);
   const [weightLb, setWeightLb] = useState(4);
   const [foldProgress, setFoldProgress] = useState(0.72);
-  const [verifyState, setVerifyState] = useState<"idle" | "verified" | "failed">("idle");
 
   const audit = useMemo(() => {
     const stdInner = { l, w, h };
@@ -585,89 +584,13 @@ export function TrapCalculatorCard({
               </button>
             </div>
 
-            {/* SHA-256 integrity checksum (detects edits to an exported passport; not a signature) */}
-            {checksumRecord && (
-              <div className="mt-3 rounded-xl border border-sage-border bg-sage-soft/50 p-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-sage">
-                    <ShieldCheck className="h-3.5 w-3.5" />
-                    <span>
-                      {t.step3.cutLine.includes("裁切")
-                        ? "SHA-256 完整性校驗碼（Web Crypto，非數位簽章）"
-                        : "SHA-256 Integrity Checksum (Web Crypto, not a signature)"}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        const res = await verifyIntegrityChecksum(checksumRecord);
-                        setVerifyState(res.valid ? "verified" : "failed");
-                      }}
-                      className="rounded-lg border border-sage-border bg-sheet px-2 py-0.5 font-mono text-[10px] font-semibold text-sage hover:bg-sage-soft"
-                    >
-                      {verifyState === "verified"
-                        ? t.step3.cutLine.includes("裁切")
-                          ? "✓ 雜湊驗證通過"
-                          : "✓ HASH VERIFIED"
-                        : t.step3.cutLine.includes("裁切")
-                          ? "驗證校驗碼"
-                          : "Verify Integrity"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        navigator.clipboard?.writeText(checksumRecord.canonicalJson);
-                      }}
-                      className="rounded-lg border border-hairline bg-sheet px-2 py-0.5 font-mono text-[10px] font-semibold text-slate hover:bg-stone hover:text-ink"
-                    >
-                      {t.step3.cutLine.includes("裁切")
-                        ? "複製明文 JSON"
-                        : "Copy Preimage"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        const tampered = {
-                          ...checksumRecord,
-                          payload: {
-                            ...checksumRecord.payload,
-                            metrics: {
-                              ...checksumRecord.payload.metrics,
-                              co2eAvoidedMtYear:
-                                checksumRecord.payload.metrics.co2eAvoidedMtYear + 99.9,
-                            },
-                          },
-                        };
-                        const res = await verifyIntegrityChecksum(tampered);
-                        setVerifyState(res.valid ? "verified" : "failed");
-                      }}
-                      className="rounded-lg border border-coral-border bg-sheet px-2 py-0.5 font-mono text-[10px] font-semibold text-coral hover:bg-coral-soft"
-                    >
-                      {t.step3.cutLine.includes("裁切")
-                        ? "模擬改動一個數字"
-                        : "Edit One Number"}
-                    </button>
-                  </div>
-                </div>
-                {verifyState === "failed" && (
-                  <div className="mt-1.5 rounded-lg border border-coral-border bg-coral-soft px-2.5 py-1 font-mono text-[10px] font-bold text-coral">
-                    {t.step3.cutLine.includes("裁切")
-                      ? "✗ 數字被改動：SHA-256 校驗碼不符。（校驗碼可偵測匯出後的改動，但任何人都能重新計算，並非防偽簽章。）"
-                      : "✗ Changed: the SHA-256 checksum no longer matches. (It detects edits after export; anyone can recompute it, so it is not a signature.)"}
-                  </div>
-                )}
-                <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-slate">
-                  <span>
-                    {t.step3.cutLine.includes("裁切")
-                      ? `即時幾何驗證：${checksumRecord.payload.geometryCheck.cartonsChecked} 箱 · ${checksumRecord.payload.geometryCheck.overlaps} 穿模 · ${checksumRecord.payload.geometryCheck.outOfBounds} 越界`
-                      : `Geometry check (25 sampled orders): ${checksumRecord.payload.geometryCheck.cartonsChecked} cartons · ${checksumRecord.payload.geometryCheck.overlaps} overlaps · ${checksumRecord.payload.geometryCheck.outOfBounds} OOB`}
-                  </span>
-                </div>
-                <div className="mt-1 break-all rounded-lg bg-sheet/80 px-2.5 py-1.5 font-mono text-[10px] text-slate">
-                  SHA-256: {checksumRecord.sha256Hex}
-                </div>
-              </div>
+            {/* Geometry re-check of the cartons in this run (no overlaps, inside the box, supported) */}
+            {geometrySummary && (
+              <p className="mt-3 font-mono text-[10px] text-slate" data-testid="geometry-check-line">
+                {t.step3.cutLine.includes("裁切")
+                  ? `幾何複查（本次前 25 單 + 步驟 1 訂單）：${geometrySummary.cartonsChecked} 箱 · ${geometrySummary.overlaps} 重疊 · ${geometrySummary.outOfBounds} 超出箱外 · ${geometrySummary.unsupportedItems} 支撐不足`
+                  : `Geometry re-check (first 25 orders + the Step 1 order): ${geometrySummary.cartonsChecked} boxes · ${geometrySummary.overlaps} overlaps · ${geometrySummary.outOfBounds} outside the box · ${geometrySummary.unsupportedItems} unsupported`}
+              </p>
             )}
           </div>
         </div>

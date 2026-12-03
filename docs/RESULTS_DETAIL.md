@@ -2,9 +2,26 @@
 
 Everything here is printed by `npm run benchmark` / `npm run train:dims`. The short version is in [`DEVPOST_SUBMISSION.md`](DEVPOST_SUBMISSION.md).
 
+## Baselines
+
+The headline in each mode is a **like-for-like** comparison: the shop's 4 stock box sizes get the same paper mailers and diagonal placement as BoxSuite, so only the sizes (and BoxSuite's pre-scored multi-depth heights) differ. Every headline figure — mass, plastic, empty space, the 50% cap, yearly kg and CO₂e — comes from that one comparison.
+
+| | US mode (headline: packaging mass) | EU mode (headline: plastic void fill) |
+|---|---|---|
+| Baseline | 4 stock sizes (12×10×8 … 30×24×18 in), same packing features | 4 metric stock sizes (300×250×200 … 800×600×450 mm), same packing features |
+| Total packaging / 1,000 orders | 713.6 → 617.6 kg (**−13.5%**) | 707.5 → 656.3 kg (−7.2%) |
+| Board / 1,000 orders | 648.1 → 584.9 kg (−9.7%) | 642.4 → 619.8 kg (−3.5%) |
+| LDPE film / 1,000 orders | 65.5 → 32.7 kg (−50%) | 65.1 → 36.5 kg (**−44%**) |
+| Void to fill / 1,000 orders | 43,757 → 21,850 L (−50%) | 43,471 → 24,418 L (−44%) |
+| Average empty space per order | 75.1% → 59.7% | 74.7% → 59.3% |
+| Orders within the 50% cap | 7.2% → 25.4% (74.6% still over) | 7.2% → 30.3% (69.8% still over) |
+| Per 50,000 orders / yr | ≈4.8 t packaging · ≈11.8 t CO₂e | ≈2.6 t packaging · ≈5.9 t CO₂e (US factors) |
+
+Other baselines, all on the same orders: US vs. 6 stock sizes −8.2%, vs. 10 −6.6%, 4 sizes vs. 4 −3.2%; **status quo** (4 stock sizes, boxes only — no mailers, no diagonal placement) −15.1%, cap 5.3% → 25.4%. The attribution, stock-size-only, out-of-sample, padding and void-fill checks below are against that status quo, because they switch packing features on one at a time.
+
 ## Attribution
 
-**Where the saving comes from** (cumulative, same orders):
+**Where the saving comes from** (cumulative, same orders, vs. the status-quo 4-box set):
 
 | Step | Total packaging | LDPE kg / 1,000 | Within cap |
 |---|---|---|---|
@@ -18,7 +35,7 @@ Choosing sizes does most of the board saving; **multi-depth boxes cut the remain
 ## Robustness
 
 - **Standard stock sizes only** (5 of the 6 default sizes are custom "DIM-safe" insets that need a supplier quote): −13.9%, within cap 5.3% → 22.4% — this still uses pre-scored multi-depth versions, which not every supplier stocks. Plain stock sizes, no multi-depth: **−13.0%**, 11.5%.
-- **Like-for-like: −6.6% to −13.5%** (the stock boxes also get mailers and diagonal placement): vs. 4 stock sizes −13.5%, vs. 6 −8.2%, vs. 10 common stock sizes −6.6%; same number of sizes (4 vs. 4) −3.1%. Without those features on the stock side: vs. 6 −9.6%, vs. 10 −8.0%.
+- **Like-for-like range** (the stock boxes also get mailers and diagonal placement): vs. 4 stock sizes −13.5% (headline), vs. 6 −8.2%, vs. 10 common stock sizes −6.6%; same number of sizes (4 vs. 4) −3.2%. Without those features on the stock side: vs. 6 −9.6%, vs. 10 −8.0%.
 - **Phased adoption:** plain stock sizes −13.0% (cap 11.5%) → + pre-scored multi-depth −13.9% (cap 22.4%) → + custom DIM-safe sizes (US) −15.1% (cap 25.4%).
 - **Out of sample** (box set designed on the even-numbered half of the orders, scored on the odd half): −15.2%, vs. −15.9% when designed and scored on the same even half — no overfitting. Both are on 5,000-order halves, so neither equals the full-set −15.1%.
 - **Void-fill assumption:** LDPE = 1.5 g per liter of void, *assuming the void is fully filled with air pillows* (from Pregis 200×130 mm air-pillow film specs, ≈1.2–1.6 g/L). At 60% fill: LDPE 40.1 → 19.6 kg, total −13.7%. A shop that fills with kraft paper has no LDPE to save, but the void volume (−51%) and the board saving still apply.
@@ -44,13 +61,17 @@ Choosing sizes does most of the board saving; **multi-depth boxes cut the remain
 
 ## CO₂e and scale
 
-- Per 50,000 orders/yr: ≈5.5 t packaging avoided and **≈13.6 t CO₂e from materials** (US EPA WARM v16, Exhibit 1-1: avoiding a box saves the gap between its end of life and source reduction, −5.58 t/short ton — 2.44 if it would have been recycled (−3.14), 5.76 if landfilled (+0.18); LDPE film 1.82). We assume every avoided box would have been recycled (range up to 27.4 t if landfilled); weighting by the US corrugated-box recycling rate (96.5% in 2018, US EPA) gives ≈14.1 t. These are US end-of-life factors; EU figures would differ and we have not computed them.
-- Freight CO₂e is left out of the headline: parcel networks do not shrink truck trips one-for-one, so our ≈13.9 t trailer estimate is only an upper bound.
-- **Scale (hypothetical):** the saving is ≈0.11 kg of packaging per order. If 1,000 shops of this size switched (an assumption, not a forecast), that is ≈5,500 t of packaging a year.
+All on the headline (like-for-like, 4 stock sizes) baseline.
+
+- **US mode, per 50,000 orders/yr:** ≈4.8 t packaging avoided and **≈11.8 t CO₂e from materials** (US EPA WARM v16, Exhibit 1-1: avoiding a box saves the gap between its end of life and source reduction, −5.58 t/short ton — 2.44 if it would have been recycled (−3.14), 5.76 if landfilled (+0.18); LDPE film 1.82). We assume every avoided box would have been recycled (range up to 23.4 t if landfilled); weighting by the US corrugated-box recycling rate (96.5% in 2018, US EPA) gives ≈12.2 t.
+- **EU mode, per 50,000 orders/yr:** ≈2.6 t packaging avoided and ≈5.9 t CO₂e — computed with the same US EPA WARM factors (range up to 10.0 t). EU end-of-life factors would differ and we have not computed them.
+- Freight CO₂e is left out of the headline: parcel networks do not shrink truck trips one-for-one, so our trailer estimate (≈13.3 t US) is only an upper bound.
+- **Scale (hypothetical):** the US saving is ≈0.1 kg of packaging per order. If 1,000 shops of this size switched (an assumption, not a forecast), that is ≈4,800 t of packaging a year.
+- For reference, against the status-quo 4-box set (boxes only) the US figures are ≈5.5 t and ≈13.6 t CO₂e.
 
 ## US shipping cost model
 
-Money is the adoption incentive, not the goal. In our Zone-5 ground rate approximation (calibrated to the UPS 2027 $12.70 minimum, × 0.75), the median order costs $28.04 → $23.24, and the median *per-order* saving is $6.74 (IQR $3.19–$15.94 — a median of differences, so not $28.04 − $23.24); 3.5% of orders cost more. Part of the gap is large boxes: 9.6% of orders hit the Additional Handling Surcharge in the stock set vs. 4.1%. The app leads with the per-order median and also shows the yearly sum, which those large parcels pull up.
+Money is the adoption incentive, not the goal. In our Zone-5 ground rate approximation (calibrated to the UPS 2027 $12.70 minimum, × 0.75), on the headline baseline the median order costs $28.03 → $23.24, and the median *per-order* saving is $5.83 (IQR $2.80–$15.20 — a median of differences, so not $28.03 − $23.24); 3.5% of orders cost more (status-quo baseline: $6.74). Part of the gap is large boxes: 9.6% of orders hit the Additional Handling Surcharge in the stock set vs. 4.1%. The app leads with the per-order median and also shows the yearly sum, which those large parcels pull up.
 
 ## EU mode
 
@@ -59,12 +80,12 @@ EU mode chooses each order's box and the box set on board + plastic mass with a 
 | BoxSuite 6 sizes vs. | Total packaging | LDPE kg / 1,000 | Within the 50% cap |
 |---|---|---|---|
 | 4 metric stock sizes, status quo (no mailers, no diagonal) | −8.9% | 66.4 → 36.5 | 5.3% → 30.3% |
-| 4 metric stock sizes, like-for-like | −7.2% | 65.1 → 36.5 | 7.2% → 30.3% |
+| **4 metric stock sizes, like-for-like (headline)** | −7.2% | 65.1 → 36.5 (−44%) | 7.2% → 30.3% |
 | 6 metric stock sizes, like-for-like | −1.8% | 61.2 → 36.5 | 13.3% → 30.3% |
 | 10 metric stock sizes, like-for-like | −0.1% | 59.8 → 36.5 | 16.5% → 30.3% |
-| 4 sizes vs. 4, like-for-like | −0.0% | 65.1 → 40.2 | 7.2% → 18.7% |
+| 4 sizes vs. 4, like-for-like | +0.3% (heavier) | 65.1 → 40.2 | 7.2% → 18.7% |
 
-The metric 4-box set is 300×250×200, 400×300×250, 550×450×350 and 800×600×450 mm; the 6- and 10-size sets add smaller common sizes (from 150×100×80 mm). Results are identical with UPS or DHL selected, and a unit test checks that the box set does not change with the carrier. The metric 4-box set is within a few mm of the US one (12×10×8 in = 305×254×203 mm), which is why both start at 5.3% within the cap.
+The metric 4-box set is 300×250×200, 400×300×250, 550×450×350 and 800×600×450 mm; the 6- and 10-size sets add smaller common sizes (from 150×100×80 mm). Results are identical with UPS or DHL selected, and a unit test checks that the box set does not change with the carrier. The metric 4-box set is within a few mm of the US one (12×10×8 in = 305×254×203 mm), which is why both start at 5.3% within the cap on the status-quo baseline and 7.2% like-for-like.
 
 **Reading it honestly:** EU mode's objective weights plastic more than board and penalises orders over 50% empty, so it trades a little board for much less plastic. Total mass barely moves against a broad stock set; the gain is plastic (−39% to −44%) and the share of orders within the cap (×1.8 to ×4.2). CO₂e in EU mode still uses US EPA WARM factors; we have not sourced an EU factor set, and the app labels it that way.
 
