@@ -15,11 +15,11 @@
 
 ## Theme Track paragraph: the waste problem and how we measure it
 
-Shops that stock a few standard boxes ship mostly air and fill it with plastic air pillows: replaying 10,000 real orders from the public Olist dataset through a 4-box stock set (with paper mailers and diagonal placement available), the average box is **75% empty** and only **7%** of orders are within the EU Packaging Regulation's 50% empty-space cap (Reg. (EU) 2025/40, Art. 24 — all void fill counts as empty space; applies from 1 January 2030, or 36 months after the Commission's calculation-method act if later). BoxSuite cuts **corrugated board and LDPE void fill at the source** by choosing box sizes from a shop's own orders. We measure **kg of cardboard and plastic per 1,000 orders** and the **share of orders within the 50% cap**, comparing the shop's current boxes with BoxSuite's on the *same* orders. We compute each order's empty-space ratio with Art. 24(3)'s definition (box volume minus the items' own packaging volume, over box volume, on the inner volume), because it is the strictest quantitative waste yardstick in law; the Commission's official calculation method is due by 12 February 2028 and may differ in detail. In a deployment we would run a 30-day before/after pilot tracking board purchased (kg), void-fill rolls used, and the share of measured parcels within the cap, per 1,000 shipped orders.
+Replaying 10,000 real orders from the public Olist dataset through a 4-box stock set, the average box is **75% empty** and only **7%** of orders are within the 50% empty-space cap of the EU Packaging Regulation (Reg. (EU) 2025/40, Art. 24; all void fill counts as empty space; applies from 2030 at the earliest). BoxSuite cuts **corrugated board and LDPE void fill at the source** by choosing box sizes from a shop's own orders. We measure **kg of cardboard and plastic per 1,000 orders** and the **share of orders within the cap**, on the *same* orders for the shop's boxes and BoxSuite's. The empty-space ratio follows Art. 24(3)'s definition; the Commission's official calculation method is due by 12 February 2028 and may differ in detail.
 
 ## Measured results
 
-Reproduce every number with `npm run benchmark`; the headline, like-for-like and out-of-sample figures are locked by `tests/slow/headlineSnapshot.test.ts`.
+Every number is reprinted by `npm run benchmark`; the headline, like-for-like and out-of-sample figures are locked by `tests/slow/headlineSnapshot.test.ts`.
 
 **Which baseline each number uses** (10,000 Olist orders; BoxSuite always 6 sizes):
 
@@ -35,81 +35,50 @@ Reproduce every number with `npm run benchmark`; the headline, like-for-like and
 | Range of baselines | US | 6 / 10 stock sizes, same features · 4 sizes vs. 4 | −8.2% / −6.6% · −3.2% |
 | Status quo | US | 4 stock sizes, boxes only (no mailers, no diagonal placement) | −15.1%, cap 5.3% → 25.4% |
 
-EU-mode CO₂e uses European factors instead of US EPA WARM (corrugated board: FEFCO, cradle-to-grave; LDPE: Plastics Europe resin, cradle-to-gate). BoxSuite's EU box set is the same whichever carrier is selected (a unit test checks this).
+- **Setup:** 6 BoxSuite sizes vs. 4 stock boxes (12×10×8, 16×12×10, 22×18×14, 30×24×18 in; our assumption of a typical small shop), UPS Ground, 0.5 cm padding, 9,888 orders that both box sets can pack. The stock boxes also get paper mailers and diagonal placement; only multi-depth (pre-scored) boxes are BoxSuite-only. Plastic film is derived from the void at 1.5 g/L, assuming it is filled with air pillows.
+- **Where the gain comes from:** mostly from stocking two more, better-chosen sizes (4 vs. 4 sizes: only −3.2%).
+- **Is the 4-box baseline realistic? Probably on the wasteful side.** Its 75% empty space is above every category average (18–64%) in the only measured study we found (DS Smith, 190 deliveries), so read −13.5% as the upper end and **−8.2% to −6.6%** (vs. 6–10 stock sizes) as the safer claim.
+- **EU mode** optimizes plastic and the cap, not total mass: against 10 metric stock sizes, packaging mass is unchanged (−0.1%) while plastic film still falls 59.8 → 36.5 kg.
 
-**US mode setup:** 10,000 real mixed Olist orders (90.3% single-item; 9,888 that both box sets can pack) · UPS Ground · 0.5 cm padding · 6 BoxSuite sizes vs. a 4-box stock set (12×10×8, 16×12×10, 22×18×14, 30×24×18 in — one small, medium, large and XL box, our assumption of a typical small shop). Like-for-like: the stock boxes also get paper mailers and diagonal placement; multi-depth stays BoxSuite-only because stock boxes have no pre-scored heights.
-
-| Per 1,000 orders | 4 stock boxes | BoxSuite | Change |
-|---|---|---|---|
-| Void to fill (any material) | 43,757 L | 21,850 L | **−50%** |
-| Corrugated board | 648.1 kg | 584.9 kg | −9.7% |
-| LDPE air-pillow film (derived from the void: 1.5 g/L, if fully filled with pillows) | 65.5 kg | 32.7 kg | −50% |
-| **Total packaging (board + film)** | **713.6 kg** | **617.6 kg** | **−13.5%** |
-| Orders within the 2030 50% cap | 7.2% | 25.4% | ×3.5 |
-
-**How much is the extra two sizes?** The 4-box set is our assumption of a typical small shop, not a measured one, and the saving depends on it: vs. 6 stock sizes −8.2%, vs. 10 common stock sizes −6.6%. With the same number of sizes (4 vs. 4) the gain is only −3.2%: most of it comes from stocking more, better-chosen sizes. Against the 4 stock boxes *without* mailers or diagonal placement (boxes only, the status quo for many small shops) the saving is −15.1% (cap 5.3% → 25.4%); plain off-the-shelf sizes only, on that status-quo baseline, −13.0%.
-
-**EU mode, same orders** (metric FEFCO stock sets also get mailers and diagonal placement):
-
-| Per 1,000 orders, BoxSuite 6 sizes vs. | Total packaging | LDPE film | Within the 50% cap |
-|---|---|---|---|
-| 4 metric stock sizes | −7.2% | 65.1 → 36.5 kg | 7.2% → 30.3% |
-| 10 metric stock sizes | −0.1% | 59.8 → 36.5 kg | 16.5% → 30.3% |
-
-EU mode optimizes plastic and the cap rather than total mass, so its gain is less plastic and more orders within the cap, not lighter packaging.
-
-**Is the 4-box baseline realistic? Probably on the wasteful side.** The only *measured* study we found — DS Smith (2018) ordered 498 products from 44 online retailers in 5 countries and measured 190 deliveries — reports average empty space from **18% (clothing and footwear) to 64% (glassware)** by category. Our assumed 4-box set averages **75–76%** empty on the Olist orders (75% with mailers and diagonal placement available), above that whole range (the excerpt we could read does not say how DS Smith measured empty space, so the two are not strictly comparable). On box counts, DHL's carton-set study (Singh & Ardjmand, *J. Business Logistics*, 2020) describes a warehouse stocking **9** sizes; we found no public figure for small shops. So read the −13.5% headline (vs. 4 stock sizes) as the upper end of the like-for-like range, and −8.2% (vs. 6) to −6.6% (vs. 10) as the safer claim.
-
-Where the saving comes from, the labour cost of multi-depth boxes, out-of-sample, stock-size-only, padding and void-fill checks: [`docs/RESULTS_DETAIL.md`](RESULTS_DETAIL.md).
+Attribution, out-of-sample, stock-size-only, padding, void-fill and labour checks: [`RESULTS_DETAIL.md`](RESULTS_DETAIL.md).
 
 **What it does not solve:**
-- **74.6% of orders are still over the 2030 cap.** 90% of orders are a single item, where a fixed box set has a ceiling; the main remaining lever is shipping sturdy items in their own packaging. 12 sizes → 36.1%; 12 sizes + shipping sturdy single items in their own packaging (an Art. 24 exemption) → 64.2% (upper bound: assumes every non-fragile single item qualifies). Thicker cushioning keeps the material savings but sharply lowers cap compliance — fragile goods need a different fix.
-- Per 50,000 orders/yr, on the headline baseline: ≈4.8 t packaging avoided and ≈11.8 t CO₂e from materials in US mode (US EPA WARM v16, US end-of-life); ≈2.6 t and ≈3.6 t in EU mode with European factors (FEFCO board, Plastics Europe LDPE resin; US WARM on the same masses would give 5.9 t — the methods differ, so compare with care). Freight CO₂e is left out. Factors and ranges: [`RESULTS_DETAIL.md`](RESULTS_DETAIL.md#co2e-and-scale).
-- **Money** is the adoption incentive, not the goal: in our US rate model the median order's shipping + packaging cost saving is $5.83 (headline baseline), and 3.5% of orders cost more ([details](RESULTS_DETAIL.md#us-shipping-cost-model)).
+- **74.6% of orders are still over the 2030 cap.** 90% are single items, where a fixed box set has a ceiling; shipping sturdy items in their own packaging is the main remaining lever ([numbers](RESULTS_DETAIL.md#robustness)).
+- CO₂e counts materials only, not freight ([factors](RESULTS_DETAIL.md#co2e-and-scale)). **Money** is the adoption incentive, not the goal: in our US rate model the median order saves $5.83 and 3.5% of orders cost more ([details](RESULTS_DETAIL.md#us-shipping-cost-model)).
 - **All of this is simulation on real order data**, not yet a live merchant pilot.
 
 ## Machine learning: "Never measured your products?"
 
-Shopify's order and product exports have weights, product types and listing text but **no dimensions**, which blocks any box-sizing tool. BoxSuite ships a category-conditioned **k-nearest-neighbour regressor** trained on 8,525 real Olist products. Its distance uses log weight plus three currency-free listing features that a Shopify products export also has — **name length, description length and photo count** — and it sizes every SKU of an imported Shopify catalog.
+Shopify exports have weights, product types and listing text but **no dimensions**. BoxSuite ships a category-conditioned **k-nearest-neighbour regressor** trained on 8,525 real Olist products, using log weight plus three listing features a Shopify products export also has (**name length, description length, photo count**).
 
-**What it achieves:** a box set designed from *estimated* sizes, scored on the *true* sizes of orders whose products the model never saw, keeps **91.9% of the waste saving** (95% CI 85.5–98.4%, 25 folds), where a category-median baseline keeps 46.2%. The design and the comparison box set are both optimised on materials, the quantity scored. Test and validation are split by *product group* (category + weight + dims), so a variant listing never has an identical twin in training.
-
-- **Honest limits:** listing features (lengths and counts, not text or image understanding) make single-item size estimates better, but the *box set* designed from them is not measurably better than weight-only k-NN. On multi-item orders the gain over the category median is only borderline (CI lower bound +0.1 pp). About half of single-item estimates still pick too small a box, so estimates only *plan* the box set; the app lists which products to measure first. Olist names and descriptions are Portuguese and its sizes are package dimensions with a size floor — domain shifts for an English-language shop.
-- **In the product:** the Shopify import shows how each product type was mapped and lists the SKUs to measure first.
-- Per-SKU error table, confidence intervals, protocol and per-fold results: [`docs/RESULTS_DETAIL.md`](RESULTS_DETAIL.md#size-estimator-ml-details). `npm run train:dims` retrains deterministically; a test asserts the published metrics.
+- **Result:** a box set designed from *estimated* sizes, scored on the *true* sizes of orders whose products the model never saw, keeps **91.9% of the waste saving** (95% CI 85.5–98.4%, 25 folds); a category-median baseline keeps 46.2%. Splits are by *product group*, so no variant listing has an identical twin in training.
+- **Honest limits:** the box set is not measurably better than weight-only k-NN; the multi-item gain is borderline; about half of single-item estimates still pick too small a box, so estimates *plan* the box set and the app lists which products to measure first. Olist listings are Portuguese package dimensions — a domain shift for an English-language shop.
+- Protocol and per-fold results: [`RESULTS_DETAIL.md`](RESULTS_DETAIL.md#size-estimator-ml-details); a test asserts the published metrics.
 
 ## How it differs from existing tools
 
-Enterprise cartonization and right-sizing (e.g. Paccurate's packing API, Packsize's on-demand box machines) target warehouses with integrations or capital equipment. BoxSuite is for a small shop deciding which boxes to *buy*: free, runs entirely in the browser with no data upload, reads a Shopify export even without product dimensions, reports waste and the EU empty-space cap rather than only cost, and outputs supplier-ready sizes and dielines.
+Enterprise cartonization and right-sizing (e.g. Paccurate's packing API, Packsize's on-demand box machines) target warehouses with integrations or capital equipment. BoxSuite is for a small shop deciding which boxes to *buy*: free, in the browser with no data upload, works from a Shopify export without product dimensions, reports waste and the EU cap rather than only cost, and outputs supplier-ready sizes and dielines.
 
-**Phased adoption:**
-1. **Stock sizes now** — buy the recommended sizes off the shelf (no quotes needed). Use up current boxes first.
-2. **Multi-depth** — add pre-scored versions once the pilot shows the cut-down time is acceptable.
-3. **Custom DIM-safe sizes** (US) — after supplier quotes (MOQ, unit price).
-
-The saving at each phase is in [`RESULTS_DETAIL.md`](RESULTS_DETAIL.md#robustness).
-
-**Switching cost:** regular slotted boxes need no cutting die or machine, so there is no up-front tooling. The costs are shelf space for 2 more sizes than the assumed 4-box set, using up the old boxes, the multi-depth cut-down time above, and any price premium for custom sizes — unknown until the supplier quotes, which is why they come last. For US shipping, the typical order's shipping saving in our rate model is far larger than a plausible per-box premium; the pilot would confirm it.
+**Phased adoption** ([saving per phase](RESULTS_DETAIL.md#robustness)): 1. buy the recommended sizes off the shelf, after using up current boxes; 2. add pre-scored multi-depth versions once the pilot shows the cut-down time is acceptable; 3. (US) custom DIM-safe sizes after supplier quotes. Regular slotted boxes need no cutting die, so there is no up-front tooling.
 
 ## What it does
 
-1. **See the waste (3D).** A real order in a stock box vs. a right-sized one, with the plastic void fill, live geometry checks, and a drop view of how items move in the void.
-2. **Import orders.** Olist sample data, any CSV with dimensions (comma, semicolon or tab; cm/g, mm/kg or in/lb), or a **Shopify orders export + products export** — sizes estimated by the ML model, with the type mapping and a "measure these first" list shown. Shops can mark products that **ship in their own packaging** or are **fragile** (CSV columns or Shopify tags); fragile wins over own packaging, and a fragile item always gets a box and ≥2 cm padding.
-3. **Find the box set.** Simulated annealing picks K sizes; the dashboard shows kg of board and plastic per 1,000 orders, the share of orders within the cap, a K = 3…12 trade-off curve, a padding stress test and a procurement CSV (quantities per 1,000 orders).
-4. **Order the boxes.** 1:1 FEFCO 0201 `.DXF` dielines with CUT, CREASE and multi-depth SCORE layers.
-5. **Check the work.** "How We Calculate" lists formulas, the dataset cleaning log, the ML hold-out results, limitations and sources.
+1. **See the waste (3D):** a real order in a stock box vs. a right-sized one, plastic void fill included.
+2. **Import orders:** any CSV or a **Shopify export**; flag products as **fragile** (≥2 cm padding) or **ships in own packaging**.
+3. **Find the box set:** kg per 1,000 orders, share within the cap, a K = 3…12 trade-off curve and a procurement CSV.
+4. **Order the boxes:** 1:1 FEFCO 0201 `.DXF` dielines (CUT, CREASE, multi-depth SCORE).
 
 ## How we built it
 
-- **Engine (`src/engine/`, pure TypeScript, in a Web Worker):** extreme-point 3D packer; geometry verifier run on every carton of all 10,000 orders, plus item-conservation and size checks per order (0 invalid); FEFCO 0201 board area and McKee compression check; seeded greedy + simulated-annealing box-set search; carrier dimensional-weight rules (UPS/FedEx round every side up; USPS applies DIM above 1,728 in³); matched-order comparison so neither side benefits from dropping hard orders.
-- **Frontend:** Next.js 15, React 19, Tailwind CSS v4, Three.js (react-three-fiber), Recharts; English / 繁體中文.
-- **Quality:** strict TypeScript, ESLint, Vitest unit + slow (headline and ML lock) tests, Playwright end-to-end tests (incl. the Shopify import and an EU-mode check that no $, inch or US-carrier text shows), GitHub Actions CI. No backend; no data leaves the browser.
+- **Engine (`src/engine/`, TypeScript in a Web Worker):** extreme-point 3D packer with a geometry and item-conservation verifier (0 invalid cartons on all 10,000 orders); FEFCO 0201 board area and McKee compression; seeded greedy + simulated-annealing box-set search; carrier dimensional-weight rules; matched-order comparison so neither side benefits from dropping hard orders.
+- **Frontend:** Next.js 15, React 19, Tailwind CSS v4, Three.js (react-three-fiber), Recharts; English / 繁體中文. No backend; no data leaves the browser.
+- **Quality:** strict TypeScript, ESLint, Vitest unit + slow (headline and ML lock) tests, Playwright end-to-end tests (Shopify import, EU mode shows no $/inch/US-carrier text, no-WebGL fallback), GitHub Actions CI.
 
 ## What's next
 
-- Run the 30-day merchant pilot above, including packing time for multi-depth boxes and physical drop tests of the new sizes.
-- Quote real minimum order quantities and unit prices for the custom DIM-safe sizes.
-- Validate the size estimator on a real English-language Shopify catalog with measured dimensions, and gather more multi-item orders to settle the multi-item comparison.
+- A 30-day before/after merchant pilot: board bought (kg), void-fill rolls used and parcels within the cap per 1,000 orders, plus multi-depth packing time and drop tests.
+- Get real minimum order quantities and unit prices for the custom sizes.
+- Validate the size estimator on an English-language Shopify catalog with measured dimensions.
 
 ## Sources
 
