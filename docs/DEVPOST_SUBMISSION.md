@@ -4,11 +4,22 @@
 **Live demo:** https://boxsuite-airzero.vercel.app · **Code:** https://github.com/CYC583/boxsuite-airzero
 **Tagline:** Pick the right box sizes from your real orders — and stop filling boxes with plastic.
 
-**TL;DR** — *A simulation on 10,000 real orders from a public dataset; no live shop pilot yet.* BoxSuite picks box sizes from a shop's own orders, in a **US mode** and an **EU mode**:
-- **US mode — headline: packaging mass −13.5%.** Baseline: the same orders in 4 stock box sizes packed with the same paper mailers and diagonal placement (only the sizes and multi-depth differ). On that same baseline the empty space to fill drops **−50%** and orders within the EU 2030 50% empty-space cap go **7% → 25%**. Most of the gain comes from stocking two more, better-chosen sizes: 4 sizes vs. 4 saves only 3.2%; against 10 stock sizes the saving is 6.6%.
-- **EU mode — headline: plastic void fill −44%** (metric sizes, no carrier rates). Baseline: 4 metric stock sizes, same packing features. On that baseline orders within the cap go **7% → 30%**; total packaging mass changes little (−7.2%, about 0% against 10 stock sizes).
+**TL;DR** — Small online shops ship mostly air and fill it with plastic. BoxSuite reads a shop's own orders (any CSV, or a Shopify export even without product sizes) and picks the box sizes that waste the least, in the browser.
+- **US mode: −13.5% packaging mass. EU mode: −44% plastic void fill.** 10,000 real orders, against the same orders in 4 stock box sizes packed the same way.
+- **Orders within the EU's 2030 50% empty-space cap: 7% → 25% (US) and 30% (EU).** Most orders are still over the cap; we show why.
+- *This is a simulation on public order data (Olist); there is no live shop pilot yet.* Against a shop that already stocks 6–10 sizes, the saving is smaller: −8.2% to −6.6%.
 
-Most orders are still over the cap; we show why.
+**Who it's for:** small shops (e.g. on Shopify) that pack their own parcels, in the US or the EU — PPWR Art. 24(1) puts the 50% cap on whoever *fills* the parcel. Olist's Brazilian orders stand in for their order mix. **US mode** picks sizes on shipping cost + packaging and shows dollar figures; **EU mode** picks metric FEFCO sizes on materials and the cap only, and hides every dollar figure and carrier setting.
+
+---
+
+## Theme Track paragraph: the waste problem and how we measure it
+
+Shops that stock a few standard boxes ship mostly air and fill it with plastic air pillows: replaying 10,000 real orders from the public Olist dataset through a 4-box stock set (with paper mailers and diagonal placement available), the average box is **75% empty** and only **7%** of orders are within the EU Packaging Regulation's 50% empty-space cap (Reg. (EU) 2025/40, Art. 24 — all void fill counts as empty space; applies from 1 January 2030, or 36 months after the Commission's calculation-method act if later). BoxSuite cuts **corrugated board and LDPE void fill at the source** by choosing box sizes from a shop's own orders. We measure **kg of cardboard and plastic per 1,000 orders** and the **share of orders within the 50% cap**, comparing the shop's current boxes with BoxSuite's on the *same* orders. We compute each order's empty-space ratio with Art. 24(3)'s definition (box volume minus the items' own packaging volume, over box volume, on the inner volume), because it is the strictest quantitative waste yardstick in law; the Commission's official calculation method is due by 12 February 2028 and may differ in detail. In a deployment we would run a 30-day before/after pilot tracking board purchased (kg), void-fill rolls used, and the share of measured parcels within the cap, per 1,000 shipped orders.
+
+## Measured results
+
+Reproduce every number with `npm run benchmark`; the headline, like-for-like and out-of-sample figures are locked by `tests/slow/headlineSnapshot.test.ts`.
 
 **Which baseline each number uses** (10,000 Olist orders; BoxSuite always 6 sizes):
 
@@ -24,17 +35,7 @@ Most orders are still over the cap; we show why.
 | Range of baselines | US | 6 / 10 stock sizes, same features · 4 sizes vs. 4 | −8.2% / −6.6% · −3.2% |
 | Status quo | US | 4 stock sizes, boxes only (no mailers, no diagonal placement) | −15.1%, cap 5.3% → 25.4% |
 
-**Who it's for:** small online shops (e.g. Shopify) that pack their own parcels, in the US or the EU. Art. 24(1) puts the 50% cap on the economic operator that *fills* the e-commerce packaging — the shop, or its fulfilment partner. Olist's Brazilian orders are a public stand-in for their order mix. **US mode** chooses sizes on shipping cost + packaging (a US UPS Ground rate model) and shows dollar figures. **EU mode** chooses from metric FEFCO stock sizes in mm on materials and the 50% cap only, hides every dollar figure and carrier setting, and gives the same box set whichever carrier is selected (a unit test checks this). EU-mode CO₂e uses European factors instead of US EPA WARM (corrugated: FEFCO, cradle-to-grave; LDPE: Plastics Europe resin, cradle-to-gate): ≈3.6 t per 50,000 orders/yr on the headline baseline.
-
----
-
-## Theme Track paragraph: the waste problem and how we measure it
-
-Shops that stock a few standard boxes ship mostly air and fill it with plastic air pillows: replaying 10,000 real orders from the public Olist dataset through a 4-box stock set (with paper mailers and diagonal placement available), the average box is **75% empty** and only **7%** of orders are within the EU Packaging Regulation's 50% empty-space cap (Reg. (EU) 2025/40, Art. 24 — all void fill counts as empty space; applies from 1 January 2030, or 36 months after the Commission's calculation-method act if later). BoxSuite cuts **corrugated board and LDPE void fill at the source** by choosing box sizes from a shop's own orders. We measure **kg of cardboard and plastic per 1,000 orders** and the **share of orders within the 50% cap**, comparing the shop's current boxes with BoxSuite's on the *same* orders. We compute each order's empty-space ratio with Art. 24(3)'s definition (box volume minus the items' own packaging volume, over box volume, on the inner volume), because it is the strictest quantitative waste yardstick in law; the Commission's official calculation method is due by 12 February 2028 and may differ in detail. In a deployment we would run a 30-day before/after pilot tracking board purchased (kg), void-fill rolls used, and the share of measured parcels within the cap, per 1,000 shipped orders.
-
-## Measured results
-
-Reproduce every number with `npm run benchmark`; the headline, like-for-like and out-of-sample figures are locked by `tests/slow/headlineSnapshot.test.ts`.
+EU-mode CO₂e uses European factors instead of US EPA WARM (corrugated board: FEFCO, cradle-to-grave; LDPE: Plastics Europe resin, cradle-to-gate). BoxSuite's EU box set is the same whichever carrier is selected (a unit test checks this).
 
 **US mode setup:** 10,000 real mixed Olist orders (90.3% single-item; 9,888 that both box sets can pack) · UPS Ground · 0.5 cm padding · 6 BoxSuite sizes vs. a 4-box stock set (12×10×8, 16×12×10, 22×18×14, 30×24×18 in — one small, medium, large and XL box, our assumption of a typical small shop). Like-for-like: the stock boxes also get paper mailers and diagonal placement; multi-depth stays BoxSuite-only because stock boxes have no pre-scored heights.
 

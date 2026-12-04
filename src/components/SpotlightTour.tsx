@@ -33,9 +33,9 @@ const TOUR_STEPS: TourStepDef[] = [
     titleEn: "See the empty space in a real order",
     titleZh: "一秒切換範例或抽真實訂單",
     bodyEn:
-      "Compare a stock box (left) with a right-sized one (right): the blue pillows are the plastic void fill BoxSuite removes. Switch presets or draw a real Kaggle Olist order.",
+      "Compare the stock box (labelled CURRENT) with a right-sized one (BOXSUITE): the blue pillows are the plastic void fill BoxSuite removes. Switch presets or draw a real Kaggle Olist order.",
     bodyZh:
-      "左邊是庫存箱、右邊是合身箱，藍色氣泡就是 BoxSuite 要減掉的塑膠填充。可以切換範例或抽一筆真實 Kaggle Olist 訂單。",
+      "比較庫存箱（標示「公版箱」）和合身箱（「最佳化」），藍色氣泡就是 BoxSuite 要減掉的塑膠填充。可以切換範例或抽一筆真實 Kaggle Olist 訂單。",
   },
   {
     selector: '[data-tour="step2-tab"]',

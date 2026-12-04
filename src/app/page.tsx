@@ -22,6 +22,7 @@ import {
   SlidersHorizontal,
   Upload,
   X,
+  Loader2,
 } from "lucide-react";
 import {
   BoardGrade,
@@ -75,9 +76,16 @@ const UnifiedStudio3D = dynamic(
     import("@/components/UnifiedStudio3D").then((mod) => mod.UnifiedStudio3D),
   {
     ssr: false,
+    // On phones the story card covers the top of the stage, so the status sits low, above the dock
     loading: () => (
-      <div className="flex h-full w-full items-center justify-center bg-stage font-mono text-xs text-steel">
-        Loading 3D Packaging Studio...
+      <div
+        role="status"
+        className="flex h-full w-full items-end justify-center bg-stage px-3 pb-32 sm:items-center sm:pb-0"
+      >
+        <span className="inline-flex items-center gap-2 rounded-full border border-hairline bg-sheet/90 px-3 py-1.5 font-mono text-xs text-steel shadow-sm">
+          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+          Loading 3D preview…
+        </span>
       </div>
     ),
   }

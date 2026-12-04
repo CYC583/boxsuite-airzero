@@ -22,7 +22,7 @@ jobs:
         run: npm run test:fast
       - name: Benchmark and ML locks (slow, CPU-bound)
         run: npm run test:slow
-      # next/font downloads Google Fonts at build time; retry once on a transient network error
-      - run: npm run build || (sleep 20 && npm run build)
+      # Fonts are bundled in src/fonts, so the build needs no network access
+      - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e

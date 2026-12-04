@@ -1,25 +1,30 @@
 import type { Metadata } from "next";
-import { Space_Grotesk, JetBrains_Mono, Noto_Sans_TC } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
-const spaceGrotesk = Space_Grotesk({
+// Fonts are bundled in src/fonts (latin subset, variable weight 400–700, SIL OFL 1.1) so the
+// build never has to download them from Google Fonts — a transient fetch error used to fail it.
+const spaceGrotesk = localFont({
+  src: "../fonts/SpaceGrotesk-latin-wght.woff2",
   variable: "--font-display",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: "400 700",
+  display: "swap",
 });
 
-const jetbrainsMono = JetBrains_Mono({
+const jetbrainsMono = localFont({
+  src: "../fonts/JetBrainsMono-latin-wght.woff2",
   variable: "--font-mono-code",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: "400 700",
+  display: "swap",
 });
 
-// Traditional Chinese UI text; self-hosted by next/font (no render-blocking stylesheet).
-// Not preloaded: the CJK font is large and only needed once the 繁中 locale renders.
-const notoSansTc = Noto_Sans_TC({
+// Not preloaded: only needed once the 繁中 locale renders. CJK glyphs fall back to the
+// system font (PingFang TC etc.), as before.
+const notoSansTc = localFont({
+  src: "../fonts/NotoSansTC-latin-wght.woff2",
   variable: "--font-tc",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: "400 700",
+  display: "swap",
   preload: false,
 });
 
