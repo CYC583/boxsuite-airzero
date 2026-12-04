@@ -31,6 +31,10 @@ function load(file: string): Order[] {
 }
 
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
+// Engine values are unrounded; round once here, the same way the app and docs do
+const kg1 = (x: number) => x.toFixed(1);
+// Signed mass change: a heavier BoxSuite set prints as +x% instead of being hidden as 0
+const change = (x: number) => (x >= 0 ? `−${pct(x)}` : `+${pct(-x)} (heavier)`);
 
 function report(
   label: string,
@@ -46,18 +50,18 @@ function report(
   console.log(`\n## ${label} — K = ${k} (${Date.now() - t0} ms)`);
   console.log(`Orders: ${h.ordersInput} · compared on ${h.coverage.packedByBoth} packable by both · unpackable: baseline ${h.coverage.unpackableByBaseline}, BoxSuite ${h.coverage.unpackableByOptimized}`);
   console.table({
-    "Cardboard kg / 1,000 orders": { baseline: p.baselineBoardKg, boxsuite: p.optimizedBoardKg },
-    "LDPE air pillow kg / 1,000 orders": { baseline: p.baselineLdpeKg, boxsuite: p.optimizedLdpeKg },
+    "Cardboard kg / 1,000 orders": { baseline: kg1(p.baselineBoardKg), boxsuite: kg1(p.optimizedBoardKg) },
+    "LDPE air pillow kg / 1,000 orders": { baseline: kg1(p.baselineLdpeKg), boxsuite: kg1(p.optimizedLdpeKg) },
     "Total packaging kg / 1,000 orders": {
-      baseline: Math.round((p.baselineBoardKg + p.baselineLdpeKg) * 10) / 10,
-      boxsuite: Math.round((p.optimizedBoardKg + p.optimizedLdpeKg) * 10) / 10,
+      baseline: kg1(p.baselineBoardKg + p.baselineLdpeKg),
+      boxsuite: kg1(p.optimizedBoardKg + p.optimizedLdpeKg),
     },
     "Within PPWR 2030 50% cap": { baseline: pct(p.baselinePpwrRate), boxsuite: pct(p.optimizedPpwrRate) },
   });
   const a = h.annual;
   const materialCo2 = a.corrugatedCo2eSavedMT + a.ldpeCo2eSavedMT;
-  console.log(`Void to fill: ${p.baselineVoidLiters} -> ${p.optimizedVoidLiters} L / 1,000 orders (−${pct(1 - p.optimizedVoidLiters / p.baselineVoidLiters)}, any fill material)`);
-  console.log(`Total packaging mass: ${pct(p.totalReductionPct)} less · still over the 50% cap: ${pct(h.stillOverCapRate)}`);
+  console.log(`Void to fill: ${Math.round(p.baselineVoidLiters)} -> ${Math.round(p.optimizedVoidLiters)} L / 1,000 orders (−${pct(1 - p.optimizedVoidLiters / p.baselineVoidLiters)}, any fill material)`);
+  console.log(`Total packaging mass: ${change(p.totalReductionPct)} · still over the 50% cap: ${pct(h.stillOverCapRate)}`);
   console.log(`Per 50,000 orders/yr: ${Math.round(a.totalPhysicalWasteSavedKg)} kg packaging · CO2e material ${materialCo2.toFixed(2)} t + freight (estimate) ${a.freightScope3Co2eSavedMT.toFixed(2)} t`);
   const usd = (x: number) => "$" + x.toFixed(2);
   console.log(
@@ -124,13 +128,13 @@ const scenarios: Array<[string, Partial<typeof APP_DEFAULT_OPTIONS>, number]> = 
 ];
 for (const [name, patch, k] of scenarios) {
   const h = computeHeadline(mixed, { ...APP_DEFAULT_OPTIONS, ...patch }, k);
-  console.log(`${name}: within cap ${pct(h.perThousand.optimizedPpwrRate)}, packaging −${pct(h.perThousand.totalReductionPct)}`);
+  console.log(`${name}: within cap ${pct(h.perThousand.optimizedPpwrRate)}, packaging ${change(h.perThousand.totalReductionPct)}`);
 }
 
 const line = (name: string, h: ReturnType<typeof computeHeadline>) =>
   console.log(
-    `${name}: packaging −${pct(h.perThousand.totalReductionPct)}, ` +
-      `LDPE ${h.perThousand.baselineLdpeKg} -> ${h.perThousand.optimizedLdpeKg} kg, ` +
+    `${name}: packaging ${change(h.perThousand.totalReductionPct)}, ` +
+      `LDPE ${kg1(h.perThousand.baselineLdpeKg)} -> ${kg1(h.perThousand.optimizedLdpeKg)} kg, ` +
       `within cap ${pct(h.perThousand.baselinePpwrRate)} -> ${pct(h.perThousand.optimizedPpwrRate)}`
   );
 

@@ -11,7 +11,7 @@ The headline in each mode is a **like-for-like** comparison: the shop's 4 stock 
 | Baseline | 4 stock sizes (12×10×8 … 30×24×18 in), same packing features | 4 metric stock sizes (300×250×200 … 800×600×450 mm), same packing features |
 | Total packaging / 1,000 orders | 713.6 → 617.6 kg (**−13.5%**) | 707.5 → 656.3 kg (−7.2%) |
 | Board / 1,000 orders | 648.1 → 584.9 kg (−9.7%) | 642.4 → 619.8 kg (−3.5%) |
-| LDPE film / 1,000 orders | 65.5 → 32.7 kg (−50%) | 65.1 → 36.5 kg (**−44%**) |
+| LDPE film / 1,000 orders | 65.5 → 32.6 kg (−50%) | 65.1 → 36.5 kg (**−44%**) |
 | Void to fill / 1,000 orders | 43,757 → 21,850 L (−50%) | 43,471 → 24,418 L (−44%) |
 | Average empty space per order | 75.1% → 59.7% | 74.7% → 59.3% |
 | Orders within the 50% cap | 7.2% → 25.4% (74.6% still over) | 7.2% → 30.3% (69.8% still over) |
@@ -34,9 +34,9 @@ Choosing sizes does most of the board saving; **multi-depth boxes cut the remain
 
 ## Robustness
 
-- **Standard stock sizes only** (5 of the 6 default sizes are custom "DIM-safe" insets that need a supplier quote): −13.9%, within cap 5.3% → 22.4% — this still uses pre-scored multi-depth versions, which not every supplier stocks. Plain stock sizes, no multi-depth: **−13.0%**, 11.5%.
+- **Standard stock sizes only** (5 of the 6 default sizes are custom "DIM-safe" insets that need a supplier quote): −13.8%, within cap 5.3% → 22.4% — this still uses pre-scored multi-depth versions, which not every supplier stocks. Plain stock sizes, no multi-depth: **−13.0%**, 11.5%.
 - **Like-for-like range** (the stock boxes also get mailers and diagonal placement): vs. 4 stock sizes −13.5% (headline), vs. 6 −8.2%, vs. 10 common stock sizes −6.6%; same number of sizes (4 vs. 4) −3.2%. Without those features on the stock side: vs. 6 −9.6%, vs. 10 −8.0%.
-- **Phased adoption:** plain stock sizes −13.0% (cap 11.5%) → + pre-scored multi-depth −13.9% (cap 22.4%) → + custom DIM-safe sizes (US) −15.1% (cap 25.4%).
+- **Phased adoption:** plain stock sizes −13.0% (cap 11.5%) → + pre-scored multi-depth −13.8% (cap 22.4%) → + custom DIM-safe sizes (US) −15.1% (cap 25.4%).
 - **Out of sample** (box set designed on the even-numbered half of the orders, scored on the odd half): −15.2%, vs. −15.9% when designed and scored on the same even half — no overfitting. Both are on 5,000-order halves, so neither equals the full-set −15.1%.
 - **Void-fill assumption:** LDPE = 1.5 g per liter of void, *assuming the void is fully filled with air pillows* (from Pregis 200×130 mm air-pillow film specs, ≈1.2–1.6 g/L). At 60% fill: LDPE 40.1 → 19.6 kg, total −13.7%. A shop that fills with kraft paper has no LDPE to save, but the void volume (−51%) and the board saving still apply.
 - **Thicker cushioning for fragile goods** (box set re-optimized at each padding, `npm run benchmark`): 1 cm per side −11.2% (cap 3.8% → 18.3%); 2 cm −5.7% (1.4% → 6.3%). The in-app padding table instead re-packs the *same* box set at each padding, so its rows differ (e.g. 1 cm: 16.3% within cap). Less padding than needed would trade packaging for breakage, which costs far more than the box; fragile SKUs should keep their padding, and the pilot would track damage claims.
@@ -55,8 +55,8 @@ Choosing sizes does most of the board saving; **multi-depth boxes cut the remain
 - **Features.** Log weight, plus log(1 + name length), log(1 + description length) and log(1 + photo count), standardised on the training SKUs (`npm run prepare:features` builds them from the public Olist products table). Price is left out: it is in BRL on Olist and in an unknown currency in a Shopify export, so it would not transfer. A query's unknown features are left out of its distance, so with weight alone the model behaves like weight-only k-NN.
 - **Protocol.** Test = 20% of *product groups* by hash (category + weight + sorted dims), scored once — grouping keeps Olist's identical variant listings on one side; splitting by SKU id let 16% of test SKUs have an identical twin in training and inflated earlier results. On a separate validation split (1,326 SKUs) we searched k ∈ {5, 9, 15, 25, 40, 60} × cube-root scaling on/off × listing-feature weight ∈ {0, 0.05, 0.1, 0.15, 0.25, 0.4}: k = 9, scaling off, weight 0.25 won (validation error ×1.55 vs. ×1.61 for the best weight-only setting, k = 25). Empty or zero feature values are treated as unknown, and standardised features are clamped to ±3 sd.
 - **Test SKUs:** volume error ×1.54 (weight only ×1.64, category median ×1.98); same smallest stock box 21.4% (14.1%, 8.2%); box too small 48.2% (54.6%, 58.8%).
-- **Decision level, all orders** (25 random folds × 400 held-out orders; their SKUs and any identical twins removed from training): waste saving kept 91.9% (CI 85.5–98.4%); weight-only 91.0%; category median 46.2% (CI 39.7–52.6%). Paired difference vs. category median +45.8 pp (CI +36.7 to +54.8, significant); vs. weight-only +0.9 pp (CI −4.4 to +6.2, not significant). The design box set and the true-dims comparison set are both optimised on materials (board + plastic + >50% penalty), the quantity scored; an earlier version optimised cost and scored waste, which let the ratio exceed 100% (published then as 103.4%).
-- **Decision level, multi-item orders only** (7 folds — only 3,000 such orders): kept 91.9% (CI 82.3–101.5%); weight-only 88.4%; category median 82.0%. Difference vs. category median +9.9 pp (CI +0.1 to +19.8): borderline, the lower bound is just above 0.
+- **Decision level, all orders** (25 random folds × 400 held-out orders; their SKUs and any identical twins removed from training): waste saving kept 92.0% (CI 85.5–98.4%); weight-only 91.0%; category median 45.5% (CI 38.0–52.9%). Paired difference vs. category median +46.5 pp (CI +36.7 to +56.3, significant); vs. weight-only +0.9 pp (CI −4.3 to +6.2, not significant). The design box set and the true-dims comparison set are both optimised on materials (board + plastic + >50% penalty), the quantity scored; an earlier version optimised cost and scored waste, which let the ratio exceed 100% (published then as 103.4%).
+- **Decision level, multi-item orders only** (7 folds — only 3,000 such orders): kept 91.9% (CI 82.4–101.5%); weight-only 88.4%; category median 82.0%. Difference vs. category median +10.0 pp (CI +0.1 to +19.9): borderline, the lower bound is just above 0.
 - **What we can't claim yet.** Hyper-parameters are chosen on SKU-level validation data that can overlap the decision-level folds; the folds share most of their training data, so all intervals are somewhat optimistic. Single-item box choice from an estimate is still unreliable (48.2% pick a box that is too small; covering 90% of items needs every side ×2.00, test coverage 91.1%, after which 24.9% exceed every stock box), so estimates only *plan* the box set.
 - **In the product.** The Shopify import shows how each product type was mapped and lists the SKUs to measure first (unknown type or few similar products, then most units shipped).
 - Code: `dimensionPredictor.ts`, `dimModelEval.ts`; `npm run train:dims` retrains deterministically and a test asserts the published metrics equal what the code produces.
@@ -85,13 +85,13 @@ EU mode chooses each order's box and the box set on board + plastic mass with a 
 
 | BoxSuite 6 sizes vs. | Total packaging | LDPE kg / 1,000 | Within the 50% cap |
 |---|---|---|---|
-| 4 metric stock sizes, status quo (no mailers, no diagonal) | −8.9% | 66.4 → 36.5 | 5.3% → 30.3% |
+| 4 metric stock sizes, status quo (no mailers, no diagonal) | −9.0% | 66.4 → 36.5 | 5.3% → 30.3% |
 | **4 metric stock sizes, like-for-like (headline)** | −7.2% | 65.1 → 36.5 (−44%) | 7.2% → 30.3% |
 | 6 metric stock sizes, like-for-like | −1.8% | 61.2 → 36.5 | 13.3% → 30.3% |
 | 10 metric stock sizes, like-for-like | −0.1% | 59.8 → 36.5 | 16.5% → 30.3% |
 | 4 sizes vs. 4, like-for-like | +0.3% (heavier) | 65.1 → 40.2 | 7.2% → 18.7% |
 
-The metric 4-box set is 300×250×200, 400×300×250, 550×450×350 and 800×600×450 mm; the 6- and 10-size sets add smaller common sizes (from 150×100×80 mm). Results are identical with UPS or DHL selected, and a unit test checks that the box set does not change with the carrier. The metric 4-box set is within a few mm of the US one (12×10×8 in = 305×254×203 mm), which is why both start at 5.3% within the cap on the status-quo baseline and 7.2% like-for-like.
+The metric 4-box set is 300×250×200, 400×300×250, 550×450×350 and 800×600×450 mm; the 6- and 10-size sets add smaller common sizes (from 150×100×80 mm). EU mode has no carrier input: the US carrier setting is hidden and ignored, and a unit test checks that the box set and every result stay the same whichever value is left in it. The metric 4-box set is within a few mm of the US one (12×10×8 in = 305×254×203 mm), which is why both start at 5.3% within the cap on the status-quo baseline and 7.2% like-for-like.
 
 **Reading it honestly:** EU mode's objective weights plastic more than board and penalises orders over 50% empty, so it trades a little board for much less plastic. Total mass barely moves against a broad stock set; the gain is plastic (−39% to −44%) and the share of orders within the cap (×1.8 to ×4.2). Average empty space against the 4-box status quo: 76.0% → 59.3%. CO₂e in EU mode uses the European factors in [CO₂e and scale](#co2e-and-scale): ≈3.6 t per 50,000 orders/yr on the headline baseline (≈4.1 t against the 4-box status quo), most of it (3.1 t) from plastic.
 

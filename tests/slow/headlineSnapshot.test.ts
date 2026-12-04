@@ -189,6 +189,9 @@ describe("EU headline: like-for-like vs. 4 metric stock sizes", () => {
   it("4 sizes vs. 4: +0.3% mass (heavier), LDPE 65.1 → 40.2 kg, within cap 7.2% → 18.7%", () => {
     const p = euLfl(4, 4).perThousand;
     expect(massPct(p)).toBe("-0.3");
+    // Not clamped to 0: a heavier set must show up as a negative reduction in the app and benchmark
+    expect(p.totalReductionPct).toBeLessThan(0);
+    expect((p.totalReductionPct * 100).toFixed(1)).toBe(massPct(p));
     expect(p.optimizedLdpeKg).toBeCloseTo(40.15, 1);
     expect(p.baselinePpwrRate).toBeCloseTo(0.0724, 3);
     expect(p.optimizedPpwrRate).toBeCloseTo(0.1867, 3);

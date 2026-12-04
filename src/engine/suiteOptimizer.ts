@@ -122,7 +122,7 @@ export interface SuiteOptimizationOutput {
   sampleResultsBaseline: OrderPackingResult[];
   sampleResultsOptimized: OrderPackingResult[];
   /** Per-order saving (baseline − BoxSuite cost) on matched orders; the mean is skewed by large parcels */
-  savingPerOrderUsd: { p25: number; median: number; p75: number };
+  savingPerOrderUsd: { p25: number; median: number; p75: number; shareMoreExpensive: number };
   /** Median shipping + packaging cost per order on matched orders */
   medianCostPerOrderUsd: { baseline: number; optimized: number };
 }
@@ -447,7 +447,14 @@ export function optimizeBoxSuite(params: {
       ? Math.round(perOrderSavings[Math.floor((perOrderSavings.length - 1) * p)] * 100) / 100
       : 0;
   return {
-    savingPerOrderUsd: { p25: qs(0.25), median: qs(0.5), p75: qs(0.75) },
+    savingPerOrderUsd: {
+      p25: qs(0.25),
+      median: qs(0.5),
+      p75: qs(0.75),
+      // Same definition as benchmarkHeadline.ts, so the app and `npm run benchmark` agree
+      shareMoreExpensive:
+        Math.round((perOrderSavings.filter((x) => x < 0).length / Math.max(1, perOrderSavings.length)) * 1000) / 1000,
+    },
     medianCostPerOrderUsd: { baseline: median(baseCosts), optimized: median(optCosts) },
     coverage: matched.coverage,
     baselineSuite,

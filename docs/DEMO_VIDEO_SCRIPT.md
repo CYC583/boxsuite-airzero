@@ -7,7 +7,7 @@
 
 ## 1 · 0:00–0:20 — The waste
 
-**Visual:** Step 1 3D studio. Orbit the two cartons: stock box full of blue air pillows (left) vs. right-sized box (right). Toggle **Plastic Bubbles** off and on.
+**Visual:** Step 1 3D studio. Orbit the two cartons: stock box full of blue air pillows (left) vs. right-sized box (right). Toggle **Air Pillows** off and on.
 
 **EN:**
 > "We replayed ten thousand real online orders through a four-box stock set, our assumption of a typical small shop. The average box was seventy-five percent air. Filled with plastic air pillows, that's sixty-five kilos of plastic film per thousand orders — on top of six hundred fifty kilos of cardboard."
