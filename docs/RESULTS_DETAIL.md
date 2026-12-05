@@ -4,14 +4,14 @@ Everything here is printed by `npm run benchmark` / `npm run train:dims`. The sh
 
 ## Baselines
 
-The headline in each mode is a **like-for-like** comparison: the shop's 4 stock box sizes get the same paper mailers and diagonal placement as BoxSuite, so only the sizes (and BoxSuite's pre-scored multi-depth heights) differ. Every headline figure — mass, plastic, empty space, the 50% cap, yearly kg and CO₂e — comes from that one comparison.
+Both modes use **one headline metric, total packaging mass (board + plastic film), against one like-for-like baseline**: the shop's 4 stock box sizes get the same paper mailers and diagonal placement as BoxSuite, so only the sizes (and BoxSuite's pre-scored multi-depth heights) differ. Every headline figure — mass, plastic, empty space, the 50% cap, yearly kg and CO₂e — comes from that one comparison.
 
-| | US mode (headline: packaging mass) | EU mode (headline: plastic void fill) |
+| | US mode | EU mode |
 |---|---|---|
 | Baseline | 4 stock sizes (12×10×8 … 30×24×18 in), same packing features | 4 metric stock sizes (300×250×200 … 800×600×450 mm), same packing features |
-| Total packaging / 1,000 orders | 713.6 → 617.6 kg (**−13.5%**) | 707.5 → 656.3 kg (−7.2%) |
+| **Total packaging / 1,000 orders (headline)** | 713.6 → 617.6 kg (**−13.5%**) | 707.5 → 656.3 kg (**−7.2%**) |
 | Board / 1,000 orders | 648.1 → 584.9 kg (−9.7%) | 642.4 → 619.8 kg (−3.5%) |
-| LDPE film / 1,000 orders | 65.5 → 32.6 kg (−50%) | 65.1 → 36.5 kg (**−44%**) |
+| LDPE film / 1,000 orders | 65.5 → 32.6 kg (−50%) | 65.1 → 36.5 kg (−44%) |
 | Void to fill / 1,000 orders | 43,757 → 21,850 L (−50%) | 43,471 → 24,418 L (−44%) |
 | Average empty space per order | 75.1% → 59.7% | 74.7% → 59.3% |
 | Orders within the 50% cap | 7.2% → 25.4% (74.6% still over) | 7.2% → 30.3% (69.8% still over) |
@@ -32,9 +32,39 @@ Other baselines, all on the same orders: US vs. 6 stock sizes −8.2%, vs. 10 �
 
 Choosing sizes does most of the board saving; **multi-depth boxes cut the remaining plastic by about a third (50.2 → 32.7 kg) and roughly double the share within the cap**. Step 2 trades board for plastic: the re-optimized set uses about 23 kg more board per 1,000 orders while LDPE falls by 17.5 kg, so total mass moves from −13.1% to −12.3%. Step 3 trades a little cap compliance (−0.4 pp) for less board: the box set is re-optimized with much lighter paper mailers available, and a soft item in a mailer can still be more than half empty space. Multi-depth boxes are a standard commercial box type: the packer cuts the four corners down to a pre-scored line and folds. That happens on **569 of every 1,000 orders**; at an assumed 20 s per cut-down, about **3.2 labour hours per 1,000 orders**, not included in any cost figure. The pilot would time it.
 
+## Search vs. simple rules
+
+Does the box-set search add anything a shop could not get with a simple rule? Two rules a shop could follow without BoxSuite, on the same 10,000 orders with the same candidate sizes and packing features (`src/engine/simpleRules.ts`; printed by `npm run benchmark`, locked by `tests/slow/headlineSnapshot.test.ts`; each comparison counts only orders every set in it can pack):
+
+- **Most-used sizes:** every order votes for the smallest candidate box it fits in on its own; stock the K − 1 most-voted sizes plus the same fallback box the search keeps. The rule sees all 10,000 orders; the search designs on a 350-order sample.
+- **Multi-depth stock boxes:** keep the 4 stock sizes but buy them pre-scored (US: 12×10×8 at 4/6 in, 16×12×10 at 6/8 in, …; metric: 50 mm steps).
+
+![Packaging per 1,000 orders vs. number of box sizes: BoxSuite search, the most-used-sizes rule, and the 4 stock sizes with and without multi-depth](charts/search-vs-rules.png)
+
+At K = 6 (the app default), kg per 1,000 orders:
+
+| Box set | US total | US plastic | US within cap | EU total | EU plastic | EU within cap |
+|---|---|---|---|---|---|---|
+| 4 stock sizes (headline baseline) | 713.6 | 65.5 | 7.2% | 707.5 | 65.1 | 7.2% |
+| 4 stock sizes, multi-depth | 690.3 | 40.4 | 13.7% | 678.1 | 36.0 | 16.7% |
+| 6 most-used sizes (rule) | 643.6 | 34.0 | 26.2% | 822.2 | 49.5 | 25.1% |
+| **BoxSuite 6 (search)** | **617.6** | 32.7 | 25.4% | **656.3** | 36.5 | 30.3% |
+
+Search vs. the most-used rule at every K (total packaging, lower is better):
+
+| K | 3 | 4 | 6 | 8 | 10 | 12 |
+|---|---|---|---|---|---|---|
+| US | −35.4% | −15.7% | −4.0% | −0.2% | −2.1% | −2.2% |
+| EU | −13.3% | −14.9% | −20.2% | −10.9% | −11.8% | −5.3% |
+
+**Reading it honestly:**
+- **US:** the search matters most when a shop stocks few sizes (K = 3–4). At K = 6 the most-used rule gets within 4% of the search and has slightly more orders within the cap (26.2% vs. 25.4%); at K = 8 the two are level. Against the 4-box baseline, most of the US gain comes from stocking more, well-chosen sizes, which the rule also does.
+- **EU:** the search beats the rule at every K, by 5–20%. With metric sizes the rule's 5 most-voted boxes are all small (180×130×100 to 450×350×250 mm), so every larger order falls to the 800×600×450 mm fallback box, and the rule ends up heavier than the 4 stock boxes.
+- **Multi-depth alone** removes most of the plastic: in EU mode, pre-scored versions of the 4 stock boxes use 36.0 kg of plastic per 1,000 orders vs. BoxSuite's 36.5 kg. What the size choice adds is board (642 → 620 kg) and the 50% cap (16.7% → 30.3% of orders).
+
 ## Robustness
 
-- **Standard stock sizes only** (5 of the 6 default sizes are custom "DIM-safe" insets that need a supplier quote): −13.8%, within cap 5.3% → 22.4% — this still uses pre-scored multi-depth versions, which not every supplier stocks. Plain stock sizes, no multi-depth: **−13.0%**, 11.5%.
+- **Standard stock sizes only** (5 of the 6 default sizes are custom "DIM-safe" insets that need a supplier quote): −13.8%, within cap 5.3% → 22.4% — this still uses pre-scored multi-depth versions, which not every supplier stocks. Plain stock sizes, no multi-depth: **−13.0%**, 11.5% (against the like-for-like headline baseline: −11.3%, cap 7.2% → 11.5%).
 - **Like-for-like range** (the stock boxes also get mailers and diagonal placement): vs. 4 stock sizes −13.5% (headline), vs. 6 −8.2%, vs. 10 common stock sizes −6.6%; same number of sizes (4 vs. 4) −3.2%. Without those features on the stock side: vs. 6 −9.6%, vs. 10 −8.0%.
 - **Phased adoption:** plain stock sizes −13.0% (cap 11.5%) → + pre-scored multi-depth −13.8% (cap 22.4%) → + custom DIM-safe sizes (US) −15.1% (cap 25.4%).
 - **Out of sample** (box set designed on the even-numbered half of the orders, scored on the odd half): −15.2%, vs. −15.9% when designed and scored on the same even half — no overfitting. Both are on 5,000-order halves, so neither equals the full-set −15.1%.

@@ -25,27 +25,34 @@ Shops that stock a few standard boxes ship mostly air and fill it with plastic a
 
 ## Measured result
 
-10,000 real mixed orders sampled from the 95,762 cleaned orders of the public [Olist dataset](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce). **This is a simulation** on real order data; there is no live shop pilot yet. One headline number per mode:
+10,000 real mixed orders sampled from the 95,762 cleaned orders of the public [Olist dataset](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce). **This is a simulation** on real order data; there is no live shop pilot yet.
 
-- **US mode: packaging mass −13.5%** — 6 BoxSuite sizes vs. 4 stock sizes packed with the same paper mailers and diagonal placement (UPS Ground, 0.5 cm padding).
-- **EU mode: plastic void fill −44%** — 6 metric BoxSuite sizes vs. 4 metric stock sizes, same packing features; no carrier rates.
+**One headline metric and one baseline in both modes:** total packaging mass (corrugated board + plastic film) per 1,000 orders, 6 BoxSuite sizes vs. 4 stock box sizes packed with the same paper mailers and diagonal placement.
 
-**Which baseline each number uses** (BoxSuite always 6 sizes):
+- **US mode: −13.5%** (713.6 → 617.6 kg per 1,000 orders; UPS Ground, 0.5 cm padding)
+- **EU mode: −7.2%** (707.5 → 656.3 kg; metric sizes, no carrier rates)
 
-| Number | Mode | Compared against | Result |
-|---|---|---|---|
-| **Packaging mass (headline)** | US | 4 stock sizes, same packing features | **−13.5%** (713.6 → 617.6 kg / 1,000 orders) |
-| Empty space to fill · LDPE film | US | same | −50% (43,757 → 21,850 L) · 65.5 → 32.6 kg / 1,000 |
-| Corrugated board | US | same | 648.1 → 584.9 kg / 1,000 (−9.7%) |
-| Orders with ≤50% empty space (EU PPWR Art. 24 cap, from 2030) | US | same | 7.2% → 25.4% |
-| Per 50,000 orders / yr | US | same | ≈4.8 t packaging · ≈11.8 t CO₂e (materials, US EPA WARM v16; ≈12.2 t at the US 96.5% box recycling rate) |
-| **Plastic void fill (headline)** | EU | 4 metric stock sizes, same packing features | **−44%** (65.1 → 36.5 kg / 1,000) |
-| Orders within the cap · packaging mass | EU | same | 7.2% → 30.3% · −7.2% (≈0% vs. 10 stock sizes) |
-| Per 50,000 orders / yr | EU | same | ≈2.6 t packaging · ≈3.6 t CO₂e (European factors: FEFCO board, Plastics Europe LDPE; [sources](docs/RESULTS_DETAIL.md#co2e-and-scale)) |
-| Range of baselines | US | 6 / 10 stock sizes, same features · 4 sizes vs. 4 | −8.2% / −6.6% · −3.2% |
-| Status quo | US | 4 stock sizes, boxes only (no mailers, no diagonal) | −15.1%, cap 5.3% → 25.4% |
-| **Off-the-shelf sizes only** (no custom, no pre-scored boxes) | US | same status quo | **−13.0%**, cap 5.3% → 11.5% |
-| Out of sample | US | status quo, designed on half the orders, scored on the other half | −15.2% (in sample −15.9%) |
+| Same baseline: 4 stock sizes, same packing features | US mode | EU mode |
+|---|---|---|
+| **Total packaging / 1,000 orders (headline)** | **−13.5%** (713.6 → 617.6 kg) | **−7.2%** (707.5 → 656.3 kg) |
+| Plastic air pillows (LDPE film) / 1,000 orders | 65.5 → 32.6 kg (−50%) | 65.1 → 36.5 kg (−44%) |
+| Corrugated board / 1,000 orders | 648.1 → 584.9 kg | 642.4 → 619.8 kg |
+| Orders with ≤50% empty space (EU PPWR Art. 24 cap, from 2030) | 7.2% → 25.4% | 7.2% → 30.3% |
+| Per 50,000 orders / yr | ≈4.8 t packaging · ≈11.8 t CO₂e (US EPA WARM v16) | ≈2.6 t packaging · ≈3.6 t CO₂e (FEFCO board, Plastics Europe LDPE; [sources](docs/RESULTS_DETAIL.md#co2e-and-scale)) |
+| Against 10 stock sizes instead of 4 | −6.6% | −0.1% |
+
+**Does the search beat a simple rule?** Against "stock the K sizes your orders use most" (same candidates, same packing), the search is lighter at every K in both modes, by 4.0% (US) and 20.2% (EU) at K = 6. In US mode the rule comes close from K = 6 up, so most of the US gain comes from stocking more, well-chosen sizes. Pre-scored versions of the 4 stock boxes alone cut most of the plastic. [Details](docs/RESULTS_DETAIL.md#search-vs-simple-rules).
+
+![Packaging per 1,000 orders vs. number of box sizes: BoxSuite search, the most-used-sizes rule, and the 4 stock sizes with and without multi-depth](docs/charts/search-vs-rules.png)
+
+Other checks, US mode, each with its baseline named:
+
+| Check | Compared against | Total packaging |
+|---|---|---|
+| Off-the-shelf sizes only (no custom, no pre-scored boxes) | 4 stock sizes, same packing features | −11.3%, cap 7.2% → 11.5% |
+| 6 stock sizes · 4 sizes vs. 4 | same packing features | −8.2% · −3.2% |
+| Status quo | 4 stock sizes, boxes only (no mailers, no diagonal) | −15.1%, cap 5.3% → 25.4% |
+| Out of sample | status quo; designed on half the orders, scored on the other half | −15.2% (in sample −15.9%) |
 
 - **Honest about what's left:** 74.6% of orders are still over the cap in US mode (69.8% in EU mode) — 90% are single items, where a fixed box set has a ceiling.
 - Details: [`docs/RESULTS_DETAIL.md`](docs/RESULTS_DETAIL.md) ([EU mode](docs/RESULTS_DETAIL.md#eu-mode)).

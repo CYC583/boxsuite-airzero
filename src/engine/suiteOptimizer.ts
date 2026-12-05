@@ -141,6 +141,32 @@ export function evaluateSuiteOnOrders(
 }
 
 /**
+ * The candidate sizes a box set is chosen from, plus the fallback box every set keeps.
+ * Shared by the optimizer and the simple-rule baseline (simpleRules.ts) so both pick
+ * from exactly the same sizes.
+ */
+export function candidatePoolFor(options: PackingOptions): { pool: BoxSpec[]; fallbackBox: BoxSpec } {
+  const catalog = getCandidateCatalog({
+    grade: options.boardGrade,
+    dimSafe: options.enableDimSafe,
+    multiDepth: options.enableMultiDepth,
+    catalog: options.catalog,
+  });
+  // Always reserve the largest box as safety fallback. It keeps full nominal inner dims
+  // (no DIM-Safe inset): oversize orders are billed as oversize anyway, and shrinking the
+  // fallback would leave orders unpackable that the merchant's own XL box can ship.
+  const fallbackBox = options.enableDimSafe
+    ? getCandidateCatalog({
+        grade: options.boardGrade,
+        dimSafe: false,
+        multiDepth: options.enableMultiDepth,
+        catalog: options.catalog,
+      }).slice(-1)[0]
+    : catalog[catalog.length - 1];
+  return { pool: catalog.slice(0, catalog.length - 1), fallbackBox };
+}
+
+/**
  * Outer-layer Box-Suite Optimizer:
  * 1. Always anchors the largest fallback box so 100% of packable orders succeed.
  * 2. Uses fast deterministic Greedy Forward Selection + Simulated Annealing swap
@@ -168,25 +194,7 @@ export function optimizeBoxSuite(params: {
     params.customBaselineSuite && params.customBaselineSuite.length > 0
       ? params.customBaselineSuite
       : getBaselineSuiteFor(options.catalog, options.boardGrade);
-  const catalog = getCandidateCatalog({
-    grade: options.boardGrade,
-    dimSafe: options.enableDimSafe,
-    multiDepth: options.enableMultiDepth,
-    catalog: options.catalog,
-  });
-
-  // Always reserve the largest box as safety fallback. It keeps full nominal inner dims
-  // (no DIM-Safe inset): oversize orders are billed as oversize anyway, and shrinking the
-  // fallback would leave orders unpackable that the merchant's own XL box can ship.
-  const fallbackBox = options.enableDimSafe
-    ? getCandidateCatalog({
-        grade: options.boardGrade,
-        dimSafe: false,
-        multiDepth: options.enableMultiDepth,
-        catalog: options.catalog,
-      }).slice(-1)[0]
-    : catalog[catalog.length - 1];
-  const pool = catalog.slice(0, catalog.length - 1);
+  const { pool, fallbackBox } = candidatePoolFor(options);
 
   // Stratified subsample (up to 350 orders) for fast inner SA evaluation
   const searchSample =

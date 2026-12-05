@@ -1,0 +1,324 @@
+{
+  "US": {
+    "atDefaultK": {
+      "comparedOrders": 9888,
+      "rows": [
+        {
+          "name": "4 stock sizes",
+          "boardKg": 648.1142597087394,
+          "ldpeKg": 65.51137742718402,
+          "totalKg": 713.6256371359234,
+          "withinCapRate": 0.07241100323624595,
+          "cutDownsPerThousand": 0
+        },
+        {
+          "name": "4 stock sizes, multi-depth",
+          "boardKg": 649.868456715213,
+          "ldpeKg": 40.40598705501574,
+          "totalKg": 690.2744437702288,
+          "withinCapRate": 0.13723705501618122,
+          "cutDownsPerThousand": 761.326860841424
+        },
+        {
+          "name": "6 most-used sizes (rule)",
+          "boardKg": 609.630390372174,
+          "ldpeKg": 33.96972087378659,
+          "totalKg": 643.6001112459606,
+          "withinCapRate": 0.2622370550161812,
+          "cutDownsPerThousand": 576.0517799352751
+        },
+        {
+          "name": "BoxSuite 6 (search)",
+          "boardKg": 584.9285598705509,
+          "ldpeKg": 32.65005056634314,
+          "totalKg": 617.578610436894,
+          "withinCapRate": 0.2540453074433657,
+          "cutDownsPerThousand": 569.2758899676376
+        }
+      ]
+    },
+    "byK": [
+      {
+        "k": 3,
+        "comparedOrders": 9888,
+        "rule": {
+          "name": "3 most-used sizes (rule)",
+          "boardKg": 1147.2881371359322,
+          "ldpeKg": 88.8738470873774,
+          "totalKg": 1236.1619842233097,
+          "withinCapRate": 0.12075242718446602,
+          "cutDownsPerThousand": 708.838996763754
+        },
+        "search": {
+          "name": "BoxSuite 3 (search)",
+          "boardKg": 753.932807443388,
+          "ldpeKg": 45.11995347896415,
+          "totalKg": 799.0527609223521,
+          "withinCapRate": 0.1397653721682848,
+          "cutDownsPerThousand": 793.9927184466019
+        }
+      },
+      {
+        "k": 4,
+        "comparedOrders": 9888,
+        "rule": {
+          "name": "4 most-used sizes (rule)",
+          "boardKg": 774.5408980582822,
+          "ldpeKg": 45.74475121359237,
+          "totalKg": 820.2856492718746,
+          "withinCapRate": 0.16403721682847897,
+          "cutDownsPerThousand": 675.1618122977346
+        },
+        "search": {
+          "name": "BoxSuite 4 (search)",
+          "boardKg": 653.6658980582058,
+          "ldpeKg": 37.46005258899627,
+          "totalKg": 691.1259506472021,
+          "withinCapRate": 0.1610032362459547,
+          "cutDownsPerThousand": 744.4377022653722
+        }
+      },
+      {
+        "k": 6,
+        "comparedOrders": 9888,
+        "rule": {
+          "name": "6 most-used sizes (rule)",
+          "boardKg": 609.630390372174,
+          "ldpeKg": 33.96972087378659,
+          "totalKg": 643.6001112459606,
+          "withinCapRate": 0.2622370550161812,
+          "cutDownsPerThousand": 576.0517799352751
+        },
+        "search": {
+          "name": "BoxSuite 6 (search)",
+          "boardKg": 584.9285598705509,
+          "ldpeKg": 32.65005056634314,
+          "totalKg": 617.578610436894,
+          "withinCapRate": 0.2540453074433657,
+          "cutDownsPerThousand": 569.2758899676376
+        }
+      },
+      {
+        "k": 8,
+        "comparedOrders": 9888,
+        "rule": {
+          "name": "8 most-used sizes (rule)",
+          "boardKg": 565.789401294502,
+          "ldpeKg": 31.22262338187714,
+          "totalKg": 597.0120246763792,
+          "withinCapRate": 0.3134101941747573,
+          "cutDownsPerThousand": 486.65048543689323
+        },
+        "search": {
+          "name": "BoxSuite 8 (search)",
+          "boardKg": 565.3132382686085,
+          "ldpeKg": 30.528286812297825,
+          "totalKg": 595.8415250809063,
+          "withinCapRate": 0.31947815533980584,
+          "cutDownsPerThousand": 587.4797734627831
+        }
+      },
+      {
+        "k": 10,
+        "comparedOrders": 9888,
+        "rule": {
+          "name": "10 most-used sizes (rule)",
+          "boardKg": 564.2606189320427,
+          "ldpeKg": 31.205794902912743,
+          "totalKg": 595.4664138349555,
+          "withinCapRate": 0.31907362459546923,
+          "cutDownsPerThousand": 468.54773462783174
+        },
+        "search": {
+          "name": "BoxSuite 10 (search)",
+          "boardKg": 553.4756978155351,
+          "ldpeKg": 29.727831715210435,
+          "totalKg": 583.2035295307455,
+          "withinCapRate": 0.3313106796116505,
+          "cutDownsPerThousand": 585.5582524271845
+        }
+      },
+      {
+        "k": 12,
+        "comparedOrders": 9888,
+        "rule": {
+          "name": "12 most-used sizes (rule)",
+          "boardKg": 557.4026294498458,
+          "ldpeKg": 30.25761529126232,
+          "totalKg": 587.6602447411082,
+          "withinCapRate": 0.33980582524271846,
+          "cutDownsPerThousand": 457.92880258899675
+        },
+        "search": {
+          "name": "BoxSuite 12 (search)",
+          "boardKg": 545.6819377022667,
+          "ldpeKg": 29.13846076051796,
+          "totalKg": 574.8203984627847,
+          "withinCapRate": 0.3606391585760518,
+          "cutDownsPerThousand": 554.1059870550163
+        }
+      }
+    ]
+  },
+  "EU": {
+    "atDefaultK": {
+      "comparedOrders": 9883,
+      "rows": [
+        {
+          "name": "4 stock sizes",
+          "boardKg": 642.3979864414367,
+          "ldpeKg": 65.08010725488204,
+          "totalKg": 707.4780936963188,
+          "withinCapRate": 0.07244763735707781,
+          "cutDownsPerThousand": 0
+        },
+        {
+          "name": "4 stock sizes, multi-depth",
+          "boardKg": 642.1140645553697,
+          "ldpeKg": 35.985318223211145,
+          "totalKg": 678.0993827785809,
+          "withinCapRate": 0.16725690579783467,
+          "cutDownsPerThousand": 765.1522816958413
+        },
+        {
+          "name": "6 most-used sizes (rule)",
+          "boardKg": 772.631447940868,
+          "ldpeKg": 49.529879591217316,
+          "totalKg": 822.1613275320854,
+          "withinCapRate": 0.25103713447333803,
+          "cutDownsPerThousand": 581.8071435798846
+        },
+        {
+          "name": "BoxSuite 6 (search)",
+          "boardKg": 619.8335323281937,
+          "ldpeKg": 36.50140645552988,
+          "totalKg": 656.3349387837235,
+          "withinCapRate": 0.30253971466154,
+          "cutDownsPerThousand": 660.7305474046342
+        }
+      ]
+    },
+    "byK": [
+      {
+        "k": 3,
+        "comparedOrders": 9883,
+        "rule": {
+          "name": "3 most-used sizes (rule)",
+          "boardKg": 814.3699079226553,
+          "ldpeKg": 52.611049276535624,
+          "totalKg": 866.9809571991909,
+          "withinCapRate": 0.15278761509663058,
+          "cutDownsPerThousand": 699.38277850855
+        },
+        "search": {
+          "name": "BoxSuite 3 (search)",
+          "boardKg": 709.1818779722404,
+          "ldpeKg": 42.55729029646869,
+          "totalKg": 751.7391682687091,
+          "withinCapRate": 0.13497925731053323,
+          "cutDownsPerThousand": 854.4976221795002
+        }
+      },
+      {
+        "k": 4,
+        "comparedOrders": 9883,
+        "rule": {
+          "name": "4 most-used sizes (rule)",
+          "boardKg": 783.1564403520599,
+          "ldpeKg": 50.121309319032804,
+          "totalKg": 833.2777496710927,
+          "withinCapRate": 0.18496407973287463,
+          "cutDownsPerThousand": 635.333400789234
+        },
+        "search": {
+          "name": "BoxSuite 4 (search)",
+          "boardKg": 669.251158555074,
+          "ldpeKg": 40.15082464838586,
+          "totalKg": 709.4019832034598,
+          "withinCapRate": 0.18668420520084994,
+          "cutDownsPerThousand": 752.807851866842
+        }
+      },
+      {
+        "k": 6,
+        "comparedOrders": 9883,
+        "rule": {
+          "name": "6 most-used sizes (rule)",
+          "boardKg": 772.631447940868,
+          "ldpeKg": 49.529879591217316,
+          "totalKg": 822.1613275320854,
+          "withinCapRate": 0.25103713447333803,
+          "cutDownsPerThousand": 581.8071435798846
+        },
+        "search": {
+          "name": "BoxSuite 6 (search)",
+          "boardKg": 619.8335323281937,
+          "ldpeKg": 36.50140645552988,
+          "totalKg": 656.3349387837235,
+          "withinCapRate": 0.30253971466154,
+          "cutDownsPerThousand": 660.7305474046342
+        }
+      },
+      {
+        "k": 8,
+        "comparedOrders": 9883,
+        "rule": {
+          "name": "8 most-used sizes (rule)",
+          "boardKg": 652.8035313164017,
+          "ldpeKg": 39.53200445208952,
+          "totalKg": 692.3355357684912,
+          "withinCapRate": 0.307700091065466,
+          "cutDownsPerThousand": 489.8310229687342
+        },
+        "search": {
+          "name": "BoxSuite 8 (search)",
+          "boardKg": 585.9295760396533,
+          "ldpeKg": 30.83699281594673,
+          "totalKg": 616.7665688556,
+          "withinCapRate": 0.36213700293433165,
+          "cutDownsPerThousand": 694.8295052109684
+        }
+      },
+      {
+        "k": 10,
+        "comparedOrders": 9883,
+        "rule": {
+          "name": "10 most-used sizes (rule)",
+          "boardKg": 636.7218759486,
+          "ldpeKg": 38.9000910654659,
+          "totalKg": 675.6219670140658,
+          "withinCapRate": 0.3205504401497521,
+          "cutDownsPerThousand": 438.8343620358191
+        },
+        "search": {
+          "name": "BoxSuite 10 (search)",
+          "boardKg": 566.9922695537468,
+          "ldpeKg": 29.11808155418405,
+          "totalKg": 596.1103511079309,
+          "withinCapRate": 0.43337043407872106,
+          "cutDownsPerThousand": 619.245168471112
+        }
+      },
+      {
+        "k": 12,
+        "comparedOrders": 9883,
+        "rule": {
+          "name": "12 most-used sizes (rule)",
+          "boardKg": 582.6861884043271,
+          "ldpeKg": 32.35363755944543,
+          "totalKg": 615.0398259637726,
+          "withinCapRate": 0.34179904887180007,
+          "cutDownsPerThousand": 407.36618435697665
+        },
+        "search": {
+          "name": "BoxSuite 12 (search)",
+          "boardKg": 553.9604472325956,
+          "ldpeKg": 28.616624506728865,
+          "totalKg": 582.5770717393244,
+          "withinCapRate": 0.43893554588687644,
+          "cutDownsPerThousand": 585.8544976221795
+        }
+      }
+    ]
+  }
+}
