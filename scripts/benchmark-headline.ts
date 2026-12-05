@@ -14,6 +14,7 @@ import path from "path";
 import { APP_DEFAULT_OPTIONS, EU_MODE_OPTIONS, computeHeadline } from "../src/engine/benchmarkHeadline";
 import { EPA_FACTORS, materialsCo2eMT } from "../src/engine/impactCalculator";
 import { getEuStockSuite, getSmbBaselineSuite } from "../src/engine/boxCatalog";
+import { SearchVsRules, searchVsSimpleRules } from "../src/engine/simpleRules";
 import { Order } from "../src/engine/types";
 
 type Compact = { id: string; items: Array<[string, string, number, number, number, number]> };
@@ -31,6 +32,10 @@ function load(file: string): Order[] {
 }
 
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
+// Engine values are unrounded; round once here, the same way the app and docs do
+const kg1 = (x: number) => x.toFixed(1);
+// Signed mass change: a heavier BoxSuite set prints as +x% instead of being hidden as 0
+const change = (x: number) => (x >= 0 ? `−${pct(x)}` : `+${pct(-x)} (heavier)`);
 
 function report(
   label: string,
@@ -46,18 +51,18 @@ function report(
   console.log(`\n## ${label} — K = ${k} (${Date.now() - t0} ms)`);
   console.log(`Orders: ${h.ordersInput} · compared on ${h.coverage.packedByBoth} packable by both · unpackable: baseline ${h.coverage.unpackableByBaseline}, BoxSuite ${h.coverage.unpackableByOptimized}`);
   console.table({
-    "Cardboard kg / 1,000 orders": { baseline: p.baselineBoardKg, boxsuite: p.optimizedBoardKg },
-    "LDPE air pillow kg / 1,000 orders": { baseline: p.baselineLdpeKg, boxsuite: p.optimizedLdpeKg },
+    "Cardboard kg / 1,000 orders": { baseline: kg1(p.baselineBoardKg), boxsuite: kg1(p.optimizedBoardKg) },
+    "LDPE air pillow kg / 1,000 orders": { baseline: kg1(p.baselineLdpeKg), boxsuite: kg1(p.optimizedLdpeKg) },
     "Total packaging kg / 1,000 orders": {
-      baseline: Math.round((p.baselineBoardKg + p.baselineLdpeKg) * 10) / 10,
-      boxsuite: Math.round((p.optimizedBoardKg + p.optimizedLdpeKg) * 10) / 10,
+      baseline: kg1(p.baselineBoardKg + p.baselineLdpeKg),
+      boxsuite: kg1(p.optimizedBoardKg + p.optimizedLdpeKg),
     },
     "Within PPWR 2030 50% cap": { baseline: pct(p.baselinePpwrRate), boxsuite: pct(p.optimizedPpwrRate) },
   });
   const a = h.annual;
   const materialCo2 = a.corrugatedCo2eSavedMT + a.ldpeCo2eSavedMT;
-  console.log(`Void to fill: ${p.baselineVoidLiters} -> ${p.optimizedVoidLiters} L / 1,000 orders (−${pct(1 - p.optimizedVoidLiters / p.baselineVoidLiters)}, any fill material)`);
-  console.log(`Total packaging mass: ${pct(p.totalReductionPct)} less · still over the 50% cap: ${pct(h.stillOverCapRate)}`);
+  console.log(`Void to fill: ${Math.round(p.baselineVoidLiters)} -> ${Math.round(p.optimizedVoidLiters)} L / 1,000 orders (−${pct(1 - p.optimizedVoidLiters / p.baselineVoidLiters)}, any fill material)`);
+  console.log(`Total packaging mass: ${change(p.totalReductionPct)} · still over the 50% cap: ${pct(h.stillOverCapRate)}`);
   console.log(`Per 50,000 orders/yr: ${Math.round(a.totalPhysicalWasteSavedKg)} kg packaging · CO2e material ${materialCo2.toFixed(2)} t + freight (estimate) ${a.freightScope3Co2eSavedMT.toFixed(2)} t`);
   const usd = (x: number) => "$" + x.toFixed(2);
   console.log(
@@ -111,6 +116,39 @@ console.log(`10,000 mixed orders: ${pct(singleShare)} single-item, ${pct(1 - sin
 // plastic, empty space, the 50% cap, the yearly kg and CO2e — comes from this one comparison.
 report("HEADLINE US — like-for-like vs. 4 stock sizes", mixed, 6, APP_DEFAULT_OPTIONS, "same-features");
 report("HEADLINE EU — like-for-like vs. 4 metric stock sizes", mixed, 6, EU_MODE_OPTIONS, "same-features", getEuStockSuite(4));
+// Does the search add anything over simple rules? Same candidates and packing features for every
+// set; compared on the orders every set can pack. The numbers also feed docs/charts/.
+const ruleRow = (r: SearchVsRules["atDefaultK"]["rows"][number]) =>
+  `${r.name.padEnd(28)} total ${kg1(r.totalKg).padStart(6)} kg (board ${kg1(r.boardKg)} + LDPE ${kg1(r.ldpeKg)}) · ` +
+  `within cap ${pct(r.withinCapRate)} · cut-downs ${Math.round(r.cutDownsPerThousand)} / 1,000`;
+const searchVsRules: Record<string, SearchVsRules> = {};
+for (const [mode, options, stock, metric] of [
+  ["US", APP_DEFAULT_OPTIONS, getSmbBaselineSuite(APP_DEFAULT_OPTIONS.boardGrade), false],
+  ["EU", EU_MODE_OPTIONS, getEuStockSuite(4), true],
+] as const) {
+  const r = searchVsSimpleRules(mixed, options, stock, metric);
+  searchVsRules[mode] = r;
+  console.log(`\n## ${mode}: search vs. simple rules, per 1,000 orders (${r.atDefaultK.comparedOrders} orders every set can pack)`);
+  for (const row of r.atDefaultK.rows) console.log(ruleRow(row));
+  const [stock4, , rule6, search6] = r.atDefaultK.rows;
+  console.log(
+    `Search vs. most-used rule at K = 6: packaging ${change(1 - search6.totalKg / rule6.totalKg)}; ` +
+      `vs. 4 stock sizes: ${change(1 - search6.totalKg / stock4.totalKg)}`
+  );
+  for (const p of r.byK) {
+    console.log(
+      `K = ${String(p.k).padStart(2)}: rule ${kg1(p.rule.totalKg).padStart(6)} kg, cap ${pct(p.rule.withinCapRate)} · ` +
+        `search ${kg1(p.search.totalKg).padStart(6)} kg, cap ${pct(p.search.withinCapRate)} · ` +
+        `search vs. rule ${change(1 - p.search.totalKg / p.rule.totalKg)}`
+    );
+  }
+}
+fs.mkdirSync(path.resolve(process.cwd(), "docs/charts"), { recursive: true });
+fs.writeFileSync(
+  path.resolve(process.cwd(), "docs/charts/search-vs-rules.json"),
+  JSON.stringify(searchVsRules, null, 2) + "\n"
+);
+
 report("10,000 real mixed Olist orders (app default dataset)", mixed);
 report("10,000 real mixed Olist orders, K-matched to the 4-box stock set", mixed, 4);
 report("3,000 real multi-item Olist orders", multi);
@@ -124,13 +162,13 @@ const scenarios: Array<[string, Partial<typeof APP_DEFAULT_OPTIONS>, number]> = 
 ];
 for (const [name, patch, k] of scenarios) {
   const h = computeHeadline(mixed, { ...APP_DEFAULT_OPTIONS, ...patch }, k);
-  console.log(`${name}: within cap ${pct(h.perThousand.optimizedPpwrRate)}, packaging −${pct(h.perThousand.totalReductionPct)}`);
+  console.log(`${name}: within cap ${pct(h.perThousand.optimizedPpwrRate)}, packaging ${change(h.perThousand.totalReductionPct)}`);
 }
 
 const line = (name: string, h: ReturnType<typeof computeHeadline>) =>
   console.log(
-    `${name}: packaging −${pct(h.perThousand.totalReductionPct)}, ` +
-      `LDPE ${h.perThousand.baselineLdpeKg} -> ${h.perThousand.optimizedLdpeKg} kg, ` +
+    `${name}: packaging ${change(h.perThousand.totalReductionPct)}, ` +
+      `LDPE ${kg1(h.perThousand.baselineLdpeKg)} -> ${kg1(h.perThousand.optimizedLdpeKg)} kg, ` +
       `within cap ${pct(h.perThousand.baselinePpwrRate)} -> ${pct(h.perThousand.optimizedPpwrRate)}`
   );
 
@@ -191,6 +229,11 @@ for (const cm of [1, 2]) {
 console.log("\n## Standard stock sizes only (DIM-safe custom sizes off)");
 line("K = 6 stock sizes", computeHeadline(mixed, { ...APP_DEFAULT_OPTIONS, enableDimSafe: false }));
 line("K = 6 stock sizes, no multi-depth", computeHeadline(mixed, { ...APP_DEFAULT_OPTIONS, enableDimSafe: false, enableMultiDepth: false }));
+// Same, against the headline (like-for-like) baseline, so it can sit next to the headline figure
+line(
+  "K = 6 stock sizes, no multi-depth, same features (like-for-like)",
+  computeHeadline(mixed, { ...APP_DEFAULT_OPTIONS, enableDimSafe: false, enableMultiDepth: false }, 6, 50000, "same-features")
+);
 
 // EU mode: metric FEFCO stock sizes (mm) vs. a metric 4-box status quo, sizes and every
 // per-order box picked on materials + the 50% cap only (no carrier rates, no US DIM-safe sizes).

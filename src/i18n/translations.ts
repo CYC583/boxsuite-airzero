@@ -171,6 +171,16 @@ export interface Dictionary {
     validOrders: string;
     multiOrders: string;
   };
+  fallback3d: {
+    title: string;
+    body: string;
+    retry: string;
+  };
+  errorPage: {
+    title: string;
+    body: string;
+    retry: string;
+  };
 }
 
 export const TRANSLATIONS: Record<Locale, Dictionary> = {
@@ -194,7 +204,7 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       presetDiagonal: "15\" Long Tripod (Angled Fit)",
       presetMultiDepth: "Flat Books (Fold-Down Height)",
       replay: "Replay Packing",
-      showBubbles: "Plastic Bubbles",
+      showBubbles: "Air Pillows",
       xrayBox: "See-Through Box",
       beforeTitle: "What Stores Use Today",
       beforeSub: "Standard stock box — mostly empty air & plastic fill",
@@ -211,7 +221,7 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       dragTip: "Drag either 3D box to rotate · Scroll to zoom",
       summaryStrip:
         "Ready to test this on thousands of real store orders (or your own CSV)?",
-      nextCta: "Step 2: Find Your Best Boxes",
+      nextCta: "Step 2: Results on 10,000 Real Orders",
     },
     step2: {
       title: "Find the exact box sizes your warehouse should buy.",
@@ -229,9 +239,9 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       boxCountHint: "Fewer boxes save shelf space; more boxes cut wasted air",
       carrierLabel: "Shipping Carrier",
       benchmarkLine:
-        "Benchmark, 10,000 real Olist orders, vs. 4 stock sizes packed the same way: packaging mass −13.5%, orders within the 50% cap 7.2% → 25.4% (vs. 10 stock sizes −6.6%; 4 sizes vs. 4: −3.2%).",
+        "Benchmark, 10,000 real Olist orders, vs. 4 stock sizes packed the same way: packaging mass −13.5%, plastic air pillows −50%, orders within the 50% cap 7.2% → 25.4% (vs. 10 stock sizes: packaging mass −6.6%).",
       benchmarkLineEu:
-        "Benchmark, 10,000 real Olist orders, EU mode like-for-like vs. 4 metric stock sizes: plastic void fill −44%, orders within the 50% cap 7.2% → 30.3%; total packaging mass −7.2% (≈0% vs. 10 stock sizes).",
+        "Benchmark, 10,000 real Olist orders, vs. 4 metric stock sizes packed the same way: packaging mass −7.2%, plastic air pillows −44%, orders within the 50% cap 7.2% → 30.3% (vs. 10 stock sizes: packaging mass −0.1%).",
       advancedHintEu: "Fragile padding, mailers, cardboard grade & baseline boxes",
       kpiCo2SubEu: "EU factors: FEFCO 2021 board (cradle-to-grave), Plastics Europe 2026 LDPE resin (cradle-to-gate)",
       ghgTruckSubEu: "Upper-bound estimate with a US EPA truck factor; not in the headline",
@@ -284,7 +294,7 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       chartEu: "≤50% empty (%)",
       ghgTitle: "Where the CO₂ Savings Come From (t CO₂e / yr)",
       ghgBoard: "Less Cardboard Manufactured",
-      ghgPlastic: "Less Plastic Bubble Fill",
+      ghgPlastic: "Fewer Plastic Air Pillows",
       ghgTrucks: "Fewer Delivery Truck Trips",
       ghgTruckSub: "Upper-bound estimate, not in the headline",
       nextCta: "Step 3: Box Checkup & Download Cut Files",
@@ -351,13 +361,23 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
         "The only measured study we found (DS Smith, 2018: 190 deliveries from 44 online retailers in 5 countries, 498 products) reports average empty space from 18% (clothing and footwear) to 64% (glassware) by product category. Our assumed 4-box set averages 75–76% empty on the Olist orders, above that whole range; the excerpt we could read does not say how empty space was measured, so the figures are not strictly comparable. In DHL's carton-set study (Singh & Ardjmand, 2020) one warehouse stocked 9 sizes, more than our 4, and we found no public count for small shops. Read the −13.5% headline (vs. 4 stock sizes) as the upper end: the like-for-like results against 6 or 10 stock sizes (−8.2%, −6.6%) are the more defensible figures.",
       pilotTitle: "How a Real Store Validates Savings in 30 Days",
       pilotBody:
-        "Compare 30 days before vs. 30 days after switching box sizes using three real invoices: carrier dimensional-weight bills, cardboard box purchase tonnage, and bubble-wrap roll usage per 1,000 orders.",
+        "Compare 30 days before vs. 30 days after switching box sizes using three real invoices: carrier dimensional-weight bills, cardboard box purchase tonnage, and air-pillow film rolls used per 1,000 orders.",
       sourcesTitle: "Official Sources & Research",
       rawProducts: "Raw Olist Products",
       validProducts: "Clean Products Used",
       rawRows: "Raw Order Rows",
       validOrders: "Valid Unique Orders",
       multiOrders: "Multi-Item Orders (2+ items)",
+    },
+    fallback3d: {
+      title: "3D preview could not load on this device",
+      body: "Every number here is computed without 3D. Step 2 (box-set optimization) and Step 3 (DXF export) still work.",
+      retry: "Try 3D again",
+    },
+    errorPage: {
+      title: "Something went wrong on this page",
+      body: "This view hit an unexpected error. Reload it to continue; the optimizer runs entirely in your browser.",
+      retry: "Reload view",
     },
   },
   "zh-TW": {
@@ -396,7 +416,7 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       cutDownTag: "折線裁切壓低",
       dragTip: "用滑鼠拖曳任一 3D 紙箱即可旋轉 · 滾輪可縮放",
       summaryStrip: "想用數千筆真實電商訂單（或你自己的訂單 CSV）算看看嗎？",
-      nextCta: "下一步：算出你的最佳紙箱",
+      nextCta: "下一步：看 10,000 筆真實訂單結果",
     },
     step2: {
       title: "算出倉庫最該採購哪幾種紙箱尺寸。",
@@ -414,9 +434,9 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       boxCountHint: "箱種越少越省倉儲空間；箱種越多越省紙板與空氣",
       carrierLabel: "合作物流商",
       benchmarkLine:
-        "基準測試（10,000 筆真實 Olist 訂單，對 4 款現貨箱同條件比較）：包材總重 −13.5%，空箱率 50% 以內的訂單 7.2% → 25.4%（對 10 款現貨箱 −6.6%；4 種尺寸對 4 種 −3.2%）。",
+        "基準測試（10,000 筆真實 Olist 訂單，對 4 款現貨箱同條件比較）：包材總重 −13.5%，塑膠氣泡袋 −50%，空箱率 50% 以內的訂單 7.2% → 25.4%（對 10 款現貨箱：包材總重 −6.6%）。",
       benchmarkLineEu:
-        "基準測試（10,000 筆真實 Olist 訂單，歐盟模式，對 4 款公制現貨箱同條件比較）：塑膠緩衝 −44%，空箱率 50% 以內的訂單 7.2% → 30.3%；包材總重 −7.2%（對 10 款現貨箱約 0%）。",
+        "基準測試（10,000 筆真實 Olist 訂單，對 4 款公制現貨箱同條件比較）：包材總重 −7.2%，塑膠氣泡袋 −44%，空箱率 50% 以內的訂單 7.2% → 30.3%（對 10 款現貨箱：包材總重 −0.1%）。",
       advancedHintEu: "易碎緩衝、紙袋、紙板等級與對照組紙箱",
       kpiCo2SubEu: "歐盟係數：FEFCO 2021 紙板（搖籃到墳墓）、Plastics Europe 2026 LDPE 樹脂（搖籃到出廠）",
       ghgTruckSubEu: "上限估計，使用美國 EPA 卡車係數，未計入主數字",
@@ -543,6 +563,16 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       rawRows: "原始訂單明細筆數",
       validOrders: "有效獨立訂單總數",
       multiOrders: "多件商品訂單數（2 件以上）",
+    },
+    fallback3d: {
+      title: "此裝置無法載入 3D 預覽",
+      body: "頁面上的數字都不需要 3D 就能算出。第 2 步（箱組最佳化）與第 3 步（DXF 刀模匯出）照常可用。",
+      retry: "重新載入 3D",
+    },
+    errorPage: {
+      title: "這個頁面發生錯誤",
+      body: "畫面發生非預期錯誤，重新載入即可繼續；最佳化計算全部在你的瀏覽器內執行。",
+      retry: "重新載入畫面",
     },
   },
 };

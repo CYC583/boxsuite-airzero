@@ -32,6 +32,10 @@ import { SensitivityMatrixCard } from "@/components/SensitivityMatrixCard";
 
 const SQM_PER_SQFT = 0.09290304;
 
+/** Signed one-decimal change: −49.9% / +0.3%, rounded once (same as README and the benchmark) */
+const formatChangePct = (fraction: number) =>
+  `${fraction <= 0 ? "−" : "+"}${Math.abs(fraction * 100).toFixed(1)}%`;
+
 const PalletCanvas3D = dynamic(
   () =>
     import("@/components/PalletCanvas3D").then((mod) => mod.PalletCanvas3D),
@@ -267,8 +271,8 @@ export function BenchmarkDashboard({
           </div>
           <div className="mt-2 text-[11px] text-steel">
             {isZh
-              ? `對比 ${output!.baselineSuite.length} 款假設的現貨箱（同樣可用紙袋與斜放，只差尺寸與多段高度），包材總重減少 ${(perThousand.totalReductionPct * 100).toFixed(1)}%；仍有 ${(100 - perThousand.optimizedPpwrRate * 100).toFixed(1)}% 訂單超過 2030 上限（增加箱型、讓堅固單品原包裝出貨可再改善）。只比較兩邊都裝得下的訂單；年度數字依年出貨量 ${annualVolume.toLocaleString()} 單推算。`
-              : `vs. ${output!.baselineSuite.length} assumed stock boxes packed with the same mailers and diagonal placement (only the sizes and multi-depth differ): ${(perThousand.totalReductionPct * 100).toFixed(1)}% less packaging by mass, yet ${(100 - perThousand.optimizedPpwrRate * 100).toFixed(1)}% of orders are still over the 2030 cap (more box sizes and shipping sturdy single items in their own packaging close more of the gap). Only orders both sets can pack are compared; yearly figures are projected to ${annualVolume.toLocaleString()} orders/yr.`}
+              ? `對比 ${output!.baselineSuite.length} 款假設的現貨箱（同樣可用紙袋與斜放，只差尺寸與多段高度），包材總重${perThousand.totalReductionPct >= 0 ? "減少" : "增加"} ${Math.abs(perThousand.totalReductionPct * 100).toFixed(1)}%；仍有 ${(100 - perThousand.optimizedPpwrRate * 100).toFixed(1)}% 訂單超過 2030 上限（增加箱型、讓堅固單品原包裝出貨可再改善）。只比較兩邊都裝得下的訂單；年度數字依年出貨量 ${annualVolume.toLocaleString()} 單推算。`
+              : `vs. ${output!.baselineSuite.length} assumed stock boxes packed with the same mailers and diagonal placement (only the sizes and multi-depth differ): ${Math.abs(perThousand.totalReductionPct * 100).toFixed(1)}% ${perThousand.totalReductionPct >= 0 ? "less" : "more"} packaging by mass, yet ${(100 - perThousand.optimizedPpwrRate * 100).toFixed(1)}% of orders are still over the 2030 cap (more box sizes and shipping sturdy single items in their own packaging close more of the gap). Only orders both sets can pack are compared; yearly figures are projected to ${annualVolume.toLocaleString()} orders/yr.`}
           </div>
           {perThousand.measuredOrders < 200 && (
             <div
@@ -310,10 +314,44 @@ export function BenchmarkDashboard({
                 {t.step2.boardWord} +{" "}
                 {Math.round(impact.ldpeSavedKg).toLocaleString()} kg LDPE
               </div>
+              {perThousand && perThousand.baselineLdpeKg > 0 && (
+                <div className="mt-1.5 inline-flex rounded-md border border-sage-border bg-sage-soft px-2 py-0.5 font-mono text-[11px] font-semibold text-sage tabular-nums">
+                  {isZh ? "塑膠氣泡袋 " : "Plastic air pillows "}
+                  {formatChangePct(perThousand.optimizedLdpeKg / perThousand.baselineLdpeKg - 1)}
+                </div>
+              )}
             </>
           )}
         </div>
 
+        {/* Waste first, then the EU cap; money comes last and smallest (it is the adoption incentive, not the goal) */}
+        <div className="p-5">
+          <div className="text-xs font-medium text-slate">
+            {t.step2.kpiEuRule}
+          </div>
+          {isLoading || !output || !impact ? (
+            <div className="mt-2 h-7 w-28 animate-pulse rounded-lg bg-mist" />
+          ) : (
+            <>
+              <div className="mt-1.5 flex items-baseline gap-2">
+                <span className="font-mono text-2xl font-bold text-sage tabular-nums">
+                  {(
+                    output.optimizedMetrics.ppwrComplianceRate * 100
+                  ).toFixed(1)}
+                  %
+                </span>
+                <span className="font-mono text-xs font-semibold text-sage tabular-nums">
+                  +{impact.ppwrComplianceGainPp.toFixed(1)} pp
+                </span>
+              </div>
+              <div className="mt-1 font-mono text-[11px] text-steel tabular-nums">
+                {t.step2.kpiBaseline}:{" "}
+                {(output.baselineMetrics.ppwrComplianceRate * 100).toFixed(1)}% →{" "}
+                {(output.optimizedMetrics.ppwrComplianceRate * 100).toFixed(1)}%
+              </div>
+            </>
+          )}
+        </div>
         <div className="p-5">
           <div className="text-xs font-medium text-slate">{t.step2.kpiCo2}</div>
           {isLoading || !impact ? (
@@ -355,8 +393,8 @@ export function BenchmarkDashboard({
               </div>
               <div className="mt-1 font-mono text-[11px] leading-relaxed text-steel tabular-nums">
                 {isZh
-                  ? `年度合計 $${Math.round(impact.totalSavedUsd).toLocaleString()}（${annualVolume.toLocaleString()} 單加總，大件佔很多）`
-                  : `yearly total $${Math.round(impact.totalSavedUsd).toLocaleString()} (sum over ${annualVolume.toLocaleString()} orders; large parcels add a lot)`}
+                  ? `${((output?.savingPerOrderUsd.shareMoreExpensive ?? 0) * 100).toFixed(1)}% 的訂單會變貴；明細見下方`
+                  : `${((output?.savingPerOrderUsd.shareMoreExpensive ?? 0) * 100).toFixed(1)}% of orders cost more; details below`}
               </div>
               </>
             </>
@@ -364,32 +402,6 @@ export function BenchmarkDashboard({
         </div>
         )}
 
-        <div className="p-5">
-          <div className="text-xs font-medium text-slate">
-            {t.step2.kpiEuRule}
-          </div>
-          {isLoading || !output || !impact ? (
-            <div className="mt-2 h-7 w-28 animate-pulse rounded-lg bg-mist" />
-          ) : (
-            <>
-              <div className="mt-1.5 flex items-baseline gap-2">
-                <span className="font-mono text-2xl font-bold text-sage tabular-nums">
-                  {(
-                    output.optimizedMetrics.ppwrComplianceRate * 100
-                  ).toFixed(1)}
-                  %
-                </span>
-                <span className="font-mono text-xs font-semibold text-sage tabular-nums">
-                  +{impact.ppwrComplianceGainPp.toFixed(1)} pp
-                </span>
-              </div>
-              <div className="mt-1 font-mono text-[11px] text-steel tabular-nums">
-                {t.step2.kpiBaseline}:{" "}
-                {(output.baselineMetrics.ppwrComplianceRate * 100).toFixed(1)}%
-              </div>
-            </>
-          )}
-        </div>
       </div>
 
       {/* Unit economics per order (no tooling: RSC stock/custom sizes need no cutting die) */}

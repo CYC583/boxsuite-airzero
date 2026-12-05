@@ -37,6 +37,7 @@ import {
   generateFefco0201Dxf,
 } from "@/engine/dxfGenerator";
 import { Dictionary } from "@/i18n/translations";
+import { Safe3D } from "@/components/Safe3D";
 
 interface TrapCalculatorCardProps {
   carrier: CarrierName;
@@ -535,7 +536,9 @@ export function TrapCalculatorCard({
                 onChange={(e) => setFoldProgress(Number(e.target.value))}
                 className="studio-range"
               />
-              <FoldingBox3D dims={isEu ? eu.boxIn : audit.dsInner} foldProgress={foldProgress} />
+              <Safe3D labels={t.fallback3d} className="w-full" fallbackClassName="min-h-[200px] items-center">
+                <FoldingBox3D dims={isEu ? eu.boxIn : audit.dsInner} foldProgress={foldProgress} />
+              </Safe3D>
             </div>
 
             <div className="mt-3 flex items-center justify-between rounded-xl bg-stone px-3.5 py-2.5 font-mono text-xs">

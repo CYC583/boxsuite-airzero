@@ -32,7 +32,7 @@ export type CompactOrder = {
 
 export interface SuiteScore {
   packedOrders: number;
-  wasteReductionPct: number; // 0..1 vs baseline suite
+  wasteReductionPct: number; // fraction vs baseline suite (negative = heavier)
   ppwrReadyRate: number; // 0..1
   costUsd: number;
 }

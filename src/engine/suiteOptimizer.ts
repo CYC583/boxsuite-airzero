@@ -122,7 +122,7 @@ export interface SuiteOptimizationOutput {
   sampleResultsBaseline: OrderPackingResult[];
   sampleResultsOptimized: OrderPackingResult[];
   /** Per-order saving (baseline − BoxSuite cost) on matched orders; the mean is skewed by large parcels */
-  savingPerOrderUsd: { p25: number; median: number; p75: number };
+  savingPerOrderUsd: { p25: number; median: number; p75: number; shareMoreExpensive: number };
   /** Median shipping + packaging cost per order on matched orders */
   medianCostPerOrderUsd: { baseline: number; optimized: number };
 }
@@ -138,6 +138,32 @@ export function evaluateSuiteOnOrders(
   const results = orders.map((o) => packOrderWithSuite(o, suite, options));
   const metrics = aggregateSuiteMetrics(results);
   return { results, metrics };
+}
+
+/**
+ * The candidate sizes a box set is chosen from, plus the fallback box every set keeps.
+ * Shared by the optimizer and the simple-rule baseline (simpleRules.ts) so both pick
+ * from exactly the same sizes.
+ */
+export function candidatePoolFor(options: PackingOptions): { pool: BoxSpec[]; fallbackBox: BoxSpec } {
+  const catalog = getCandidateCatalog({
+    grade: options.boardGrade,
+    dimSafe: options.enableDimSafe,
+    multiDepth: options.enableMultiDepth,
+    catalog: options.catalog,
+  });
+  // Always reserve the largest box as safety fallback. It keeps full nominal inner dims
+  // (no DIM-Safe inset): oversize orders are billed as oversize anyway, and shrinking the
+  // fallback would leave orders unpackable that the merchant's own XL box can ship.
+  const fallbackBox = options.enableDimSafe
+    ? getCandidateCatalog({
+        grade: options.boardGrade,
+        dimSafe: false,
+        multiDepth: options.enableMultiDepth,
+        catalog: options.catalog,
+      }).slice(-1)[0]
+    : catalog[catalog.length - 1];
+  return { pool: catalog.slice(0, catalog.length - 1), fallbackBox };
 }
 
 /**
@@ -168,25 +194,7 @@ export function optimizeBoxSuite(params: {
     params.customBaselineSuite && params.customBaselineSuite.length > 0
       ? params.customBaselineSuite
       : getBaselineSuiteFor(options.catalog, options.boardGrade);
-  const catalog = getCandidateCatalog({
-    grade: options.boardGrade,
-    dimSafe: options.enableDimSafe,
-    multiDepth: options.enableMultiDepth,
-    catalog: options.catalog,
-  });
-
-  // Always reserve the largest box as safety fallback. It keeps full nominal inner dims
-  // (no DIM-Safe inset): oversize orders are billed as oversize anyway, and shrinking the
-  // fallback would leave orders unpackable that the merchant's own XL box can ship.
-  const fallbackBox = options.enableDimSafe
-    ? getCandidateCatalog({
-        grade: options.boardGrade,
-        dimSafe: false,
-        multiDepth: options.enableMultiDepth,
-        catalog: options.catalog,
-      }).slice(-1)[0]
-    : catalog[catalog.length - 1];
-  const pool = catalog.slice(0, catalog.length - 1);
+  const { pool, fallbackBox } = candidatePoolFor(options);
 
   // Stratified subsample (up to 350 orders) for fast inner SA evaluation
   const searchSample =
@@ -447,7 +455,14 @@ export function optimizeBoxSuite(params: {
       ? Math.round(perOrderSavings[Math.floor((perOrderSavings.length - 1) * p)] * 100) / 100
       : 0;
   return {
-    savingPerOrderUsd: { p25: qs(0.25), median: qs(0.5), p75: qs(0.75) },
+    savingPerOrderUsd: {
+      p25: qs(0.25),
+      median: qs(0.5),
+      p75: qs(0.75),
+      // Same definition as benchmarkHeadline.ts, so the app and `npm run benchmark` agree
+      shareMoreExpensive:
+        Math.round((perOrderSavings.filter((x) => x < 0).length / Math.max(1, perOrderSavings.length)) * 1000) / 1000,
+    },
     medianCostPerOrderUsd: { baseline: median(baseCosts), optimized: median(optCosts) },
     coverage: matched.coverage,
     baselineSuite,

@@ -273,7 +273,7 @@ export interface PerThousandWaste {
   /** Void volume to fill (liters / 1,000 orders) — material-independent */
   baselineVoidLiters: number;
   optimizedVoidLiters: number;
-  /** Combined cardboard + LDPE reduction, 0..1 */
+  /** Combined cardboard + LDPE reduction as a fraction; negative when the optimized set is heavier */
   totalReductionPct: number;
   /** PPWR 2030 empty-space readiness (orders <= 50% empty space), 0..1 */
   baselinePpwrRate: number;
@@ -291,7 +291,10 @@ export function wastePerThousandOrders(
 ): PerThousandWaste {
   const baseN = Math.max(1, baseline.packedCount);
   const optN = Math.max(1, optimized.packedCount);
-  const per = (kg: number, n: number) => round2((kg / n) * 1000);
+  // Unrounded on purpose: rounding here and again for display (toFixed) made the app, the
+  // benchmark and the docs disagree by 0.1 (e.g. 32.65 shown as 32.6, 3.15% as 3.1%).
+  // Round once, where the number is shown.
+  const per = (kg: number, n: number) => (kg / n) * 1000;
   const baselineBoardKg = per(baseline.totalBoardKg, baseN);
   const optimizedBoardKg = per(optimized.totalBoardKg, optN);
   const baselineLdpeKg = per(baseline.totalLdpeKg, baseN);
@@ -306,7 +309,8 @@ export function wastePerThousandOrders(
     optimizedLdpeKg,
     baselineVoidLiters: per(baseline.totalLdpeLiters, baseN),
     optimizedVoidLiters: per(optimized.totalLdpeLiters, optN),
-    totalReductionPct: baseTotal > 0 ? round4(Math.max(0, 1 - optTotal / baseTotal)) : 0,
+    // Signed: negative when BoxSuite's set is heavier (e.g. EU mode, 4 sizes vs. 4), not clamped to 0
+    totalReductionPct: baseTotal > 0 ? 1 - optTotal / baseTotal : 0,
     baselinePpwrRate: baseline.ppwrComplianceRate,
     optimizedPpwrRate: optimized.ppwrComplianceRate,
   };
