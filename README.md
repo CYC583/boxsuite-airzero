@@ -19,7 +19,7 @@ Browser-native 3D box-set optimizer for small online shops · Arbiter Hacks V1 �
 
 ---
 
-Shops that stock a few standard boxes ship mostly air and fill it with plastic air pillows. BoxSuite replays a shop's real orders (public Olist data, any CSV, or a **Shopify export**), picks the box sizes that waste the least cardboard and plastic, estimates missing product sizes with a small ML model, and exports factory-ready `.DXF` dielines. **Everything runs in the browser** — no backend, no database, no paid API, no data leaves the device.
+Shops that stock a few standard boxes ship mostly air and fill it with plastic air pillows. BoxSuite replays a shop's real orders (public Olist data, any CSV, or a **Shopify export**), picks the box sizes that waste the least cardboard and plastic, estimates missing product sizes with a small ML model, and exports 1:1 `.DXF` dielines (cut, crease and score layers) for a box maker to check and produce. **Everything runs in the browser** — no backend, no database, no paid API, no data leaves the device.
 
 ![Step 2: packaging per 1,000 orders on 10,000 real orders](docs/screenshots/step2-per-1000-orders.png)
 
@@ -35,7 +35,7 @@ Shops that stock a few standard boxes ship mostly air and fill it with plastic a
 | Same baseline: 4 stock sizes, same packing features | US mode | EU mode |
 |---|---|---|
 | **Total packaging / 1,000 orders (headline)** | **−13.5%** (713.6 → 617.6 kg) | **−7.2%** (707.5 → 656.3 kg) |
-| Plastic air pillows (LDPE film) / 1,000 orders | 65.5 → 32.6 kg (−50%) | 65.1 → 36.5 kg (−44%) |
+| Plastic air pillows (LDPE film) / 1,000 orders | 65.5 → 32.7 kg (−50%) | 65.1 → 36.5 kg (−44%) |
 | Corrugated board / 1,000 orders | 648.1 → 584.9 kg | 642.4 → 619.8 kg |
 | Orders with ≤50% empty space (EU PPWR Art. 24 cap, from 2030) | 7.2% → 25.4% | 7.2% → 30.3% |
 | Per 50,000 orders / yr | ≈4.8 t packaging · ≈11.8 t CO₂e (US EPA WARM v16) | ≈2.6 t packaging · ≈3.6 t CO₂e (FEFCO board, Plastics Europe LDPE; [sources](docs/RESULTS_DETAIL.md#co2e-and-scale)) |
@@ -99,7 +99,7 @@ flowchart LR
 | Module | Source | What it does | Verifiable spec |
 |---|---|---|---|
 | 3D packer + verifier | [`packer3d.ts`](src/engine/packer3d.ts), [`geometryVerifier.ts`](src/engine/geometryVerifier.ts) | Extreme-point placement, 6 orthogonal rotations, diagonal fit for long items, multi-depth cut-down, 2-box splits, paper mailers | 0 overlaps, in bounds, ≥60% base support, every ordered unit placed once at its own size — **0 invalid on all 10,000 orders** (`npm run benchmark`) |
-| Box-set optimizer | [`suiteOptimizer.ts`](src/engine/suiteOptimizer.ts), [`solverArena.ts`](src/engine/solverArena.ts) | Seeded (Mulberry32) greedy + simulated annealing over K = 3…12 sizes; compares both box sets only on orders both can pack; side-by-side with greedy and K-medoids | Deterministic; out-of-sample −15.2% vs. in-sample −15.9% |
+| Box-set optimizer | [`suiteOptimizer.ts`](src/engine/suiteOptimizer.ts), [`solverArena.ts`](src/engine/solverArena.ts) | Seeded (Mulberry32) greedy + simulated annealing over K = 3…12 sizes; compares both box sets only on orders both can pack; side-by-side with two simple baselines (evenly spaced sizes, volume-quantile sizing) | Deterministic; out-of-sample −15.2% vs. in-sample −15.9% |
 | ML size estimator | [`dimensionPredictor.ts`](src/engine/dimensionPredictor.ts), [`dimModelEval.ts`](src/engine/dimModelEval.ts) | Category-conditioned k-NN on log weight + listing features (name / description length, photo count) for SKUs without dimensions (e.g. Shopify) | Group-split held-out volume error ×1.54 (weight only ×1.64, category median ×1.98); box set from estimates keeps 92.0% of the waste saving (CI 85.5–98.4%, 25 folds) vs. 45.5% for the category median |
 | Dieline generator | [`dxfGenerator.ts`](src/engine/dxfGenerator.ts), [`corrugatedPhysics.ts`](src/engine/corrugatedPhysics.ts) | 1:1 FEFCO 0201 AutoCAD R12 `.DXF` with CUT, CREASE and multi-depth SCORE layers; C-flute dims and McKee compression check | Layer table and score lines unit-tested |
 | Drop illustration | [`dropPhysics.ts`](src/engine/dropPhysics.ts) | Rigid-body drop from 46/76/91/122 cm: v₀ = √(2gh), kinetic energy, pairwise AABB separation, moving center of gravity | 0 item overlaps across all 90 frames (unit test); illustrative — no cushioning or breakage model |

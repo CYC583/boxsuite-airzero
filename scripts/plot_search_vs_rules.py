@@ -45,13 +45,23 @@ for ax, mode, title in [(axes[0], "US", "US mode (inch sizes)"), (axes[1], "EU",
         ax.axhline(y, color=REF, lw=1.2, ls=style, zorder=1)
         ax.text(12.7, y, f"{short} {y:,.0f}", color=MUTED, fontsize=8.5, va="center", ha="left")
 
-    rule_plot = [min(v, Y_MAX - 8) for v in rule]
-    ax.plot(ks, rule_plot, color=RULE, lw=2, marker="o", ms=6, mec="white", mew=1.2, zorder=3)
+    # Points above the axis are not drawn at a false height: the line runs dashed to the top
+    # edge, where an open up-arrow and the true value mark it as off scale
+    on = [(k, v) for k, v in zip(ks, rule) if v <= Y_MAX]
+    ax.plot([k for k, _ in on], [v for _, v in on], color=RULE, lw=2, marker="o", ms=6,
+            mec="white", mew=1.2, zorder=3)
+    for i, (k, v) in enumerate(zip(ks, rule)):
+        if v <= Y_MAX:
+            continue
+        nb = i + 1 if i + 1 < len(ks) and rule[i + 1] <= Y_MAX else i - 1
+        k2, v2 = ks[nb], rule[nb]
+        k_edge = k2 + (k - k2) * (Y_MAX - v2) / (v - v2)  # where the true segment leaves the axis
+        ax.plot([k2, k_edge], [v2, Y_MAX], color=RULE, lw=2, ls=(0, (3, 2)), zorder=3, clip_on=False)
+        ax.plot([k_edge], [Y_MAX], marker="^", ms=8, mfc="white", mec=RULE, mew=1.6, zorder=5,
+                clip_on=False)
+        ax.annotate(f"K = {k}: {v:,.0f} kg, off scale", (k_edge, Y_MAX), xytext=(8, -9),
+                    textcoords="offset points", color=TEXT, fontsize=8.5, va="center")
     ax.plot(ks, search, color=SEARCH, lw=2, marker="o", ms=6, mec="white", mew=1.2, zorder=4)
-    for k, v in zip(ks, rule):
-        if v > Y_MAX:
-            ax.annotate(f"{v:,.0f} ↑", (k, Y_MAX - 8), xytext=(8, -2), textcoords="offset points",
-                        color=TEXT, fontsize=8.5, va="center")
 
     # Direct labels at K = 6 (the app default), placed where neither line runs: the rule label
     # above-right (its line falls to the right), the search label below-left (its line comes

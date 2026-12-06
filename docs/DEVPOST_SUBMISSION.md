@@ -26,7 +26,7 @@ One metric, one baseline, both modes: **total packaging mass per 1,000 orders**,
 | Per 1,000 orders | US mode | EU mode |
 |---|---|---|
 | **Total packaging (headline)** | **713.6 → 617.6 kg (−13.5%)** | **707.5 → 656.3 kg (−7.2%)** |
-| Plastic film (air pillows) | 65.5 → 32.6 kg (−50%) | 65.1 → 36.5 kg (−44%) |
+| Plastic film (air pillows) | 65.5 → 32.7 kg (−50%) | 65.1 → 36.5 kg (−44%) |
 | Orders within the 50% cap | 7.2% → 25.4% | 7.2% → 30.3% |
 | Per 50,000 orders a year | ≈4.8 t packaging, ≈11.8 t CO₂e | ≈2.6 t packaging, ≈3.6 t CO₂e |
 | Against 10 stock sizes instead of 4 | −6.6% | −0.1% |

@@ -138,8 +138,8 @@ describe("A4 homography scanner (footprint only)", () => {
   });
 });
 
-describe("Solver comparison: greedy vs k-medoids vs simulated annealing", () => {
-  it("runs deterministic Greedy vs K-Medoids vs BoxSuite SA and produces 64-step convergence trace", () => {
+describe("Solver comparison: evenly spaced vs volume-quantile vs simulated annealing", () => {
+  it("runs deterministic evenly-spaced vs volume-quantile vs BoxSuite SA and produces 64-step convergence trace", () => {
     const sampleOrders = Array.from({ length: 18 }, (_, i) => ({
       orderId: `ARENA-${i}`,
       items: HERO_SHOWCASE_ORDER.items.map((it, j) => ({
@@ -160,6 +160,6 @@ describe("Solver comparison: greedy vs k-medoids vs simulated annealing", () => 
     expect(arena.convergenceTrace.length).toBe(64);
     const last = arena.convergenceTrace[arena.convergenceTrace.length - 1];
     expect(last.saBestAvgCost).toBeLessThanOrEqual(last.greedyAvgCost);
-    expect(last.saBestAvgCost).toBeLessThanOrEqual(last.kMedoidsAvgCost);
+    expect(last.saBestAvgCost).toBeLessThanOrEqual(last.volQuantileAvgCost);
   });
 });

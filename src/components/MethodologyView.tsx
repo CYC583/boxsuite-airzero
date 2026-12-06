@@ -82,10 +82,10 @@ export function MethodologyView({
     {
       name: isZh
         ? "多目標模擬退火目標函數 J(B)（Box-Suite 最佳化）"
-        : "Multi-Objective Simulated Annealing J(B) & K-Medoids Baseline",
+        : "Multi-Objective Simulated Annealing J(B)",
       expr: "J(B) = Σ [ C_ship(o,B) + C_board(o,B) + C_void(o,B) + λ_ppwr·I(ESR>50%) + 5·m_board + 8·m_ldpe ]",
       note: isZh
-        ? "參考 Singh & Ardjmand (2020) 與 Kandula et al. (2025)，以確定性 Mulberry32 種子於瀏覽器端平行求解帕累托最佳 K 箱組合。"
+        ? "參考 Singh & Ardjmand (2020) 與 Kandula et al. (2025)，以確定性 Mulberry32 種子的模擬退火，在瀏覽器端最小化加權目標 J(B)，選出 K 款箱型。"
         : "Grounded in Singh & Ardjmand (2020) and Kandula et al. (2025); solved deterministically in-browser with Mulberry32 seeded Simulated Annealing.",
     },
     {

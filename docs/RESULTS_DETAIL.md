@@ -11,7 +11,7 @@ Both modes use **one headline metric, total packaging mass (board + plastic film
 | Baseline | 4 stock sizes (12×10×8 … 30×24×18 in), same packing features | 4 metric stock sizes (300×250×200 … 800×600×450 mm), same packing features |
 | **Total packaging / 1,000 orders (headline)** | 713.6 → 617.6 kg (**−13.5%**) | 707.5 → 656.3 kg (**−7.2%**) |
 | Board / 1,000 orders | 648.1 → 584.9 kg (−9.7%) | 642.4 → 619.8 kg (−3.5%) |
-| LDPE film / 1,000 orders | 65.5 → 32.6 kg (−50%) | 65.1 → 36.5 kg (−44%) |
+| LDPE film / 1,000 orders | 65.5 → 32.7 kg (−50%) | 65.1 → 36.5 kg (−44%) |
 | Void to fill / 1,000 orders | 43,757 → 21,850 L (−50%) | 43,471 → 24,418 L (−44%) |
 | Average empty space per order | 75.1% → 59.7% | 74.7% → 59.3% |
 | Orders within the 50% cap | 7.2% → 25.4% (74.6% still over) | 7.2% → 30.3% (69.8% still over) |
@@ -29,6 +29,8 @@ Other baselines, all on the same orders: US vs. 6 stock sizes −8.2%, vs. 10 �
 | 2. + multi-depth boxes (pre-scored; cut to the item height) | −12.3% | 32.7 | 25.8% |
 | 3. + paper mailers for soft goods | −15.0% | 32.7 | 25.4% |
 | 4. + diagonal placement of long items | −15.1% | 32.6 | 25.4% |
+
+Step 4 is the same box set as the headline (32.7 kg LDPE). It shows 32.6 here because the status-quo comparison uses its own common orders: 9,887 that both box sets can pack, against 9,888 for the like-for-like headline.
 
 Choosing sizes does most of the board saving; **multi-depth boxes cut the remaining plastic by about a third (50.2 → 32.7 kg) and roughly double the share within the cap**. Step 2 trades board for plastic: the re-optimized set uses about 23 kg more board per 1,000 orders while LDPE falls by 17.5 kg, so total mass moves from −13.1% to −12.3%. Step 3 trades a little cap compliance (−0.4 pp) for less board: the box set is re-optimized with much lighter paper mailers available, and a soft item in a mailer can still be more than half empty space. Multi-depth boxes are a standard commercial box type: the packer cuts the four corners down to a pre-scored line and folds. That happens on **569 of every 1,000 orders**; at an assumed 20 s per cut-down, about **3.2 labour hours per 1,000 orders**, not included in any cost figure. The pilot would time it.
 

@@ -68,7 +68,7 @@ const r: Partial<Record<"usL4" | "usL10" | "us4v4" | "euL4" | "euL10", PerThousa
  * commit (`npm run benchmark` prints the new values).
  */
 describe("US headline: like-for-like vs. 4 stock sizes (10,000 real mixed Olist orders)", () => {
-  it("packaging mass −13.5%, LDPE 65.5 → 32.6 kg, within cap 7.2% → 25.4%, per-year kg and CO2e", () => {
+  it("packaging mass −13.5%, LDPE 65.5 → 32.7 kg, within cap 7.2% → 25.4%, per-year kg and CO2e", () => {
     const h = usLfl(6);
     const p = h.perThousand;
     r.usL4 = p;
@@ -76,7 +76,7 @@ describe("US headline: like-for-like vs. 4 stock sizes (10,000 real mixed Olist 
     expect(p.baselineBoardKg).toBeCloseTo(648.11, 1);
     expect(p.optimizedBoardKg).toBeCloseTo(584.93, 1);
     expect(p.baselineLdpeKg).toBeCloseTo(65.51, 1);
-    expect(p.optimizedLdpeKg).toBeCloseTo(32.65, 1);
+    expect(p.optimizedLdpeKg).toBeCloseTo(32.650, 3); // 32.650 kg: shown as 32.7
     expect(p.baselineVoidLiters).toBeCloseTo(43757.34, 0);
     expect(p.optimizedVoidLiters).toBeCloseTo(21850.3, 0);
     expect(p.totalReductionPct).toBeCloseTo(0.1346, 3);

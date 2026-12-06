@@ -104,8 +104,8 @@ export function SolverArenaCard({
               {showMoney && (
               <span className="rounded-full border border-sage-border bg-sage-soft px-2 py-0.5 font-mono text-[10px] font-semibold text-sage">
                 {isZh
-                  ? `比貪婪法每千單少 $${savePer1kOrders.toLocaleString()} 成本（平均，-${Math.max(0, arena.saVsGreedySavingsPct)}%）`
-                  : `vs. greedy: $${savePer1kOrders.toLocaleString()} less cost per 1k orders (mean, -${Math.max(0, arena.saVsGreedySavingsPct)}%)`}
+                  ? `比等距挑選每千單少 $${savePer1kOrders.toLocaleString()} 成本（平均，-${Math.max(0, arena.saVsGreedySavingsPct)}%）`
+                  : `vs. evenly spaced sizes: $${savePer1kOrders.toLocaleString()} less cost per 1k orders (mean, -${Math.max(0, arena.saVsGreedySavingsPct)}%)`}
               </span>
               )}
               <span className="rounded-full border border-hairline bg-stone px-2 py-0.5 font-mono text-[10px] text-slate">
@@ -120,8 +120,8 @@ export function SolverArenaCard({
             </div>
             <p className="mt-0.5 text-xs text-slate">
               {isZh
-                ? `用同一批 ${arena.ordersEvaluated} 筆訂單（目前資料集）與固定種子 #${arena.seed}，比較「體積分位數貪婪法」、「K-Medoids（Singh & Ardjmand 2020）」與 BoxSuite 模擬退火。`
-                : `Same ${arena.ordersEvaluated} orders from the current dataset (seed #${arena.seed}): Volume-Quantile Greedy vs. K-Medoids (Singh & Ardjmand 2020) vs. BoxSuite simulated annealing.`}
+                ? `用同一批 ${arena.ordersEvaluated} 筆訂單（目前資料集）與固定種子 #${arena.seed}，比較「等距挑選尺寸」、「體積分位數選箱」兩個簡單基準與 BoxSuite 模擬退火。`
+                : `Same ${arena.ordersEvaluated} orders from the current dataset (seed #${arena.seed}): evenly spaced sizes vs. volume-quantile sizing (two simple baselines) vs. BoxSuite simulated annealing.`}
             </p>
           </div>
         </div>
@@ -193,7 +193,7 @@ export function SolverArenaCard({
                 <Line
                   type="monotone"
                   dataKey="greedyAvgCost"
-                  name="Greedy First-Fit"
+                  name="Evenly spaced"
                   stroke="#94A3B8"
                   strokeDasharray="4 4"
                   dot={false}
@@ -202,8 +202,8 @@ export function SolverArenaCard({
                 />
                 <Line
                   type="monotone"
-                  dataKey="kMedoidsAvgCost"
-                  name="K-Medoids (2020)"
+                  dataKey="volQuantileAvgCost"
+                  name="Volume-quantile"
                   stroke="#D97706"
                   strokeDasharray="3 3"
                   dot={false}

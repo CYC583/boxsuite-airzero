@@ -9,12 +9,12 @@ export interface ArenaIterationPoint {
   saBestAvgCost: number;
   saCurrentAvgCost: number;
   greedyAvgCost: number;
-  kMedoidsAvgCost: number;
+  volQuantileAvgCost: number;
   accepted: boolean;
 }
 
 export interface SolverCompetitorResult {
-  id: "greedy" | "kmedoids" | "boxsuite_sa";
+  id: "greedy" | "volume_quantile" | "boxsuite_sa";
   name: string;
   reference: string;
   avgCostUsd: number;
@@ -38,13 +38,14 @@ export interface SolverArenaResult {
   ];
   convergenceTrace: ArenaIterationPoint[];
   saVsGreedySavingsPct: number;
-  saVsKMedoidsSavingsPct: number;
+  saVsVolQuantileSavingsPct: number;
 }
 
 /**
  * Runs a true 3-way head-to-head benchmark on real orders:
- *  1. Naive Volume-Quantile Greedy (Standard SMB / heuristic baseline)
- *  2. K-Medoids (PAM) Carton Clustering (Academic baseline: Singh & Ardjmand 2020)
+ *  1. Evenly spaced catalog sizes (every n-th candidate size; naive baseline)
+ *  2. Volume-quantile sizing: for each order-volume quantile, the candidate box closest to
+ *     1.45x that volume (a simple heuristic; not k-medoids/PAM clustering)
  *  3. BoxSuite Multi-Objective Simulated Annealing (Our champion solver)
  *
  * Returns full per-iteration convergence telemetry for live animation & auditing.
@@ -118,7 +119,7 @@ export function runSolverArena(params: {
     return finiteCount > 0 ? total / finiteCount : 0;
   };
 
-  // --- COMPETITOR 1: Naive Volume-Quantile Greedy ---
+  // --- COMPETITOR 1: evenly spaced catalog sizes (every n-th candidate) ---
   const t1 = performance.now();
   const greedySet: number[] = [fallbackIdx];
   const stride = Math.max(1, Math.floor(poolLen / Math.max(1, targetK - 1)));
@@ -136,16 +137,17 @@ export function runSolverArena(params: {
   const greedyEval = evaluateSuiteOnOrders(evalOrders, greedyBoxes, options);
   const greedyMs = Math.max(1, performance.now() - t1);
 
-  // --- COMPETITOR 2: K-Medoids (PAM) Carton Clustering (Singh & Ardjmand 2020) ---
+  // --- COMPETITOR 2: volume-quantile sizing ---
   const t2 = performance.now();
-  // Map each order to its single cheapest feasible box, then run 1D/3D medoid frequency clustering
+  // Sum each order's item volume, take K-1 volume quantiles, and pick the candidate box closest
+  // to 1.45x each quantile (headroom for 3D shape). A simple heuristic, not k-medoids/PAM.
   const orderBestVols = evalOrders.map((o) => {
     let vol = 0;
     for (const it of o.items) vol += it.lIn * it.wIn * it.hIn;
     return vol;
   });
   const sortedVols = [...orderBestVols].sort((a, b) => a - b);
-  const kMedoidsSet: number[] = [fallbackIdx];
+  const volQuantileSet: number[] = [fallbackIdx];
   for (let q = 1; q < targetK; q++) {
     const quantileVol =
       sortedVols[Math.min(sortedVols.length - 1, Math.floor((q / targetK) * sortedVols.length))];
@@ -153,7 +155,7 @@ export function runSolverArena(params: {
     let bestBox = 0;
     let bestDiff = Infinity;
     for (let b = 0; b < poolLen; b++) {
-      if (kMedoidsSet.includes(b)) continue;
+      if (volQuantileSet.includes(b)) continue;
       const boxVol =
         catalog[b].innerDims.l * catalog[b].innerDims.w * catalog[b].innerDims.h;
       const diff = Math.abs(boxVol - quantileVol * 1.45);
@@ -162,27 +164,27 @@ export function runSolverArena(params: {
         bestBox = b;
       }
     }
-    if (!kMedoidsSet.includes(bestBox)) kMedoidsSet.push(bestBox);
+    if (!volQuantileSet.includes(bestBox)) volQuantileSet.push(bestBox);
   }
-  const kMedoidsObj = evalSetObj(kMedoidsSet);
-  const kMedoidsBoxes = kMedoidsSet.map((i) => catalog[i]);
-  const kMedoidsEval = evaluateSuiteOnOrders(evalOrders, kMedoidsBoxes, options);
-  const kMedoidsMs = Math.max(1, performance.now() - t2);
+  const volQuantileObj = evalSetObj(volQuantileSet);
+  const volQuantileBoxes = volQuantileSet.map((i) => catalog[i]);
+  const volQuantileEval = evaluateSuiteOnOrders(evalOrders, volQuantileBoxes, options);
+  const volQuantileMs = Math.max(1, performance.now() - t2);
 
   // --- COMPETITOR 3: BoxSuite Multi-Objective Simulated Annealing ---
   const t3 = performance.now();
-  // Initialize from K-Medoids + greedy forward kick, then run SA with adaptive swap & double-swap
+  // Initialize from the better of the two baselines, then run SA with adaptive swap & double-swap
   let currentSet = [...greedySet];
   let currentObj = evalSetObj(currentSet);
   let bestSet = [...currentSet];
   let bestObj = currentObj;
 
-  // Also check if kMedoids is a better starting seed
-  if (kMedoidsObj < bestObj) {
-    currentSet = [...kMedoidsSet];
-    currentObj = kMedoidsObj;
-    bestSet = [...kMedoidsSet];
-    bestObj = kMedoidsObj;
+  // Also check if the volume-quantile set is a better starting seed
+  if (volQuantileObj < bestObj) {
+    currentSet = [...volQuantileSet];
+    currentObj = volQuantileObj;
+    bestSet = [...volQuantileSet];
+    bestObj = volQuantileObj;
   }
 
   const convergenceTrace: ArenaIterationPoint[] = [];
@@ -225,7 +227,7 @@ export function runSolverArena(params: {
       saBestAvgCost: Number(bestObj.toFixed(3)),
       saCurrentAvgCost: Number(currentObj.toFixed(3)),
       greedyAvgCost: Number(greedyObj.toFixed(3)),
-      kMedoidsAvgCost: Number(kMedoidsObj.toFixed(3)),
+      volQuantileAvgCost: Number(volQuantileObj.toFixed(3)),
       accepted,
     });
 
@@ -262,19 +264,19 @@ export function runSolverArena(params: {
 
   const cGreedy = toComp(
     "greedy",
-    "Volume-Quantile Greedy",
-    "Standard SMB Heuristic",
+    "Evenly Spaced Sizes",
+    "Every n-th candidate size (naive)",
     greedyEval,
     greedyMs,
     greedyBoxes
   );
-  const cKMedoids = toComp(
-    "kmedoids",
-    "K-Medoids + Extreme-Point",
-    "Singh & Ardjmand (2020) Baseline",
-    kMedoidsEval,
-    kMedoidsMs,
-    kMedoidsBoxes
+  const cVolQuantile = toComp(
+    "volume_quantile",
+    "Volume-Quantile Sizing",
+    "Box nearest each order-volume quantile (heuristic)",
+    volQuantileEval,
+    volQuantileMs,
+    volQuantileBoxes
   );
   const cSa = toComp(
     "boxsuite_sa",
@@ -291,11 +293,11 @@ export function runSolverArena(params: {
           (((cGreedy.avgCostUsd - cSa.avgCostUsd) / cGreedy.avgCostUsd) * 100).toFixed(1)
         )
       : 0;
-  const saVsKMedoidsSavingsPct =
-    cKMedoids.avgCostUsd > 0
+  const saVsVolQuantileSavingsPct =
+    cVolQuantile.avgCostUsd > 0
       ? Number(
           (
-            ((cKMedoids.avgCostUsd - cSa.avgCostUsd) / cKMedoids.avgCostUsd) *
+            ((cVolQuantile.avgCostUsd - cSa.avgCostUsd) / cVolQuantile.avgCostUsd) *
             100
           ).toFixed(1)
         )
@@ -305,9 +307,9 @@ export function runSolverArena(params: {
     ordersEvaluated: evalOrders.length,
     targetK,
     seed,
-    competitors: [cGreedy, cKMedoids, cSa],
+    competitors: [cGreedy, cVolQuantile, cSa],
     convergenceTrace,
     saVsGreedySavingsPct,
-    saVsKMedoidsSavingsPct,
+    saVsVolQuantileSavingsPct,
   };
 }

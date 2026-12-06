@@ -46,7 +46,7 @@
 **Visual:** Step 2 → **Export Spec .CSV** (procurement list with quantities per 1,000 orders). Step 3 → drag the **3D fold preview** slider, click **Download 1:1 Factory .DXF**. Flash a terminal: `npm run benchmark` output, then `npm test` → **73 passed**.
 
 **EN:**
-> "The output is something a shop can act on Monday: which box sizes to order and how many per thousand orders — plain off-the-shelf sizes are an option too — plus factory-ready cut files. And in our rate model, smaller boxes also make the median order cheaper to ship — that's why a shop would actually switch."
+> "The output is something a shop can act on Monday: which box sizes to order and how many per thousand orders — plain off-the-shelf sizes are an option too — plus 1:1 DXF cut files for the box maker. And in our rate model, smaller boxes also make the median order cheaper to ship — that's why a shop would actually switch."
 
 **繁中：**
 > 「產出的是店家週一就能用的東西：該訂哪些箱型、每千單要幾個——也可以只選一般現成尺寸——再加上工廠可直接用的刀模檔。而且在我們的運費模型裡，箱子變小也讓訂單運費中位數下降——這正是店家願意換的理由。」

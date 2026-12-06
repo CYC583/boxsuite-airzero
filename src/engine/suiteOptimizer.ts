@@ -170,8 +170,9 @@ export function candidatePoolFor(options: PackingOptions): { pool: BoxSpec[]; fa
  * Outer-layer Box-Suite Optimizer:
  * 1. Always anchors the largest fallback box so 100% of packable orders succeed.
  * 2. Uses fast deterministic Greedy Forward Selection + Simulated Annealing swap
- *    refinement on a stratified subsample to find the Pareto-optimal K-box suite
- *    for every K in [3..maxK] minimizing composite cost (shipping + board + void + PPWR).
+ *    refinement on a stratified subsample to find, for every K in [3..maxK], the K-box suite with the
+ *    lowest weighted composite cost (shipping + board + void + PPWR; one weighted
+ *    objective, not a Pareto search).
  * 3. Replays the FULL order dataset on the selected suite for exact, auditable metrics.
  */
 export function optimizeBoxSuite(params: {
