@@ -114,7 +114,11 @@ export function perSellerBenchmark(
   stock: BoxSpec[],
   k = 6
 ) {
-  const results = shops.map((s) => benchmarkSeller(s, options, stock, k));
+  return summarizeSellers(shops.map((s) => benchmarkSeller(s, options, stock, k)));
+}
+
+/** Spread across shops of each published figure */
+export function summarizeSellers(results: SellerResult[]) {
   return {
     results,
     mass: spread(results.map((r) => r.massReduction)),
