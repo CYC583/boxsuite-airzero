@@ -2,7 +2,7 @@ import { beforeEach, describe, it, expect } from "vitest";
 import fs from "fs";
 import path from "path";
 import { APP_DEFAULT_OPTIONS, EU_MODE_OPTIONS, computeHeadline } from "@/engine/benchmarkHeadline";
-import { getEuStockSuite, getSmbBaselineSuite } from "@/engine/boxCatalog";
+import { getEuStockSuite, getSmbBaselineSuite, getUsStockSuite } from "@/engine/boxCatalog";
 import { BoxSpec, Order } from "@/engine/types";
 import { PerThousandWaste } from "@/engine/impactCalculator";
 import { TRANSLATIONS } from "@/i18n/translations";
@@ -38,22 +38,8 @@ const plasticPct = (p: PerThousandWaste) => Math.round((1 - p.optimizedLdpeKg / 
 const capPct = (x: number) => (x * 100).toFixed(1);
 
 const orders = load("olist-10k-mixed.json");
-const stock6: BoxSpec[] = [
-  { id: "BASE-8x6x4", name: "8×6×4", innerDims: { l: 8, w: 6, h: 4 }, boardGrade: "32-ECT-C", maxWeightLb: 30 },
-  { id: "BASE-10x8x6", name: "10×8×6", innerDims: { l: 10, w: 8, h: 6 }, boardGrade: "32-ECT-C", maxWeightLb: 40 },
-  ...getSmbBaselineSuite("32-ECT-C"),
-];
-const s10: Array<[number, number, number, number]> = [
-  [6, 4, 3, 20], [8, 6, 4, 30], [9, 6, 4, 30], [10, 8, 6, 40], [12, 9, 6, 40],
-  [12, 10, 8, 45], [14, 10, 8, 50], [16, 12, 10, 55], [22, 18, 14, 65], [30, 24, 18, 85],
-];
-const stock10: BoxSpec[] = s10.map(([l, w, hh, maxWeightLb]) => ({
-  id: `BASE-${l}x${w}x${hh}`,
-  name: `${l}×${w}×${hh}`,
-  innerDims: { l, w, h: hh },
-  boardGrade: l >= 30 ? "44-ECT-C" : "32-ECT-C",
-  maxWeightLb,
-}));
+const stock6 = getUsStockSuite(6);
+const stock10 = getUsStockSuite(10);
 const usLfl = (k: number, suite?: BoxSpec[]) =>
   computeHeadline(orders, APP_DEFAULT_OPTIONS, k, 50000, "same-features", suite);
 const euLfl = (k: number, n: 4 | 6 | 10) =>

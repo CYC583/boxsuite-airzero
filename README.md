@@ -41,6 +41,10 @@ Shops that stock a few standard boxes ship mostly air and fill it with plastic a
 | Per 50,000 orders / yr | ≈4.8 t packaging · ≈11.8 t CO₂e (US EPA WARM v16) | ≈2.6 t packaging · ≈3.6 t CO₂e (FEFCO board, Plastics Europe LDPE; [sources](docs/RESULTS_DETAIL.md#co2e-and-scale)) |
 | Against 10 stock sizes instead of 4 | −6.6% | −0.1% |
 
+**Per shop, not just pooled.** The 10,000 orders mix about 3,000 sellers. Treating each of the 25 largest Olist sellers as its own shop, with sizes chosen from its earlier orders and measured on its later ones, the median shop uses **25.7% (US) / 23.3% (EU) less packaging** than with 4 stock sizes, and **10.4% / 13.6% less** than with 10 stock sizes. Not every shop gains: against 10 stock sizes, 7 of 25 shops are heavier in US mode. [Details](docs/RESULTS_DETAIL.md#per-shop-the-25-largest-olist-sellers).
+
+![Per shop: packaging mass saved on each of 25 Olist sellers' later orders, against 4 and 10 stock sizes, US and EU mode](docs/charts/per-seller.png)
+
 **Does the search beat a simple rule?** Against "stock the K sizes your orders use most" (same candidates, same packing), the search is lighter at every K in both modes, by 4.0% (US) and 20.2% (EU) at K = 6. In US mode the rule comes close from K = 6 up, so most of the US gain comes from stocking more, well-chosen sizes. Pre-scored versions of the 4 stock boxes alone cut most of the plastic. [Details](docs/RESULTS_DETAIL.md#search-vs-simple-rules).
 
 ![Packaging per 1,000 orders vs. number of box sizes: BoxSuite search, the most-used-sizes rule, and the 4 stock sizes with and without multi-depth](docs/charts/search-vs-rules.png)
@@ -135,6 +139,7 @@ npm run test:e2e       # Playwright end-to-end tests
 npm run benchmark      # reprints every published number from the raw order data
 npm run train:dims     # retrains the size estimator deterministically
 npm run prepare:olist  # rebuilds the order datasets from the public Olist CSVs (npx tsx scripts/prepare-olist.ts)
+npm run prepare:sellers  # rebuilds data/olist-top-sellers.json, the 25 largest sellers for the per-shop benchmark
 ```
 
 CI runs lint → typecheck → tests → build → end-to-end tests on every push to `main`.

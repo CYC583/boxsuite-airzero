@@ -81,6 +81,33 @@ export function getEuStockSuite(sizes: 4 | 6 | 10, grade: BoardGrade = "32-ECT-C
   return [...small, ...base];
 }
 
+/**
+ * US stock sets for baseline sensitivity: the assumed 4-box set, + 8×6×4 and 10×8×6 (6 sizes),
+ * or 10 common catalog sizes from small to XL. The 6- and 10-size sets are 32 ECT, the 30×24×18
+ * fallback 44 ECT, whatever `grade` is.
+ */
+export function getUsStockSuite(sizes: 4 | 6 | 10, grade: BoardGrade = "32-ECT-C"): BoxSpec[] {
+  if (sizes === 4) return getSmbBaselineSuite(grade);
+  if (sizes === 6) {
+    return [
+      { id: "BASE-8x6x4", name: "8×6×4", innerDims: { l: 8, w: 6, h: 4 }, boardGrade: "32-ECT-C", maxWeightLb: 30 },
+      { id: "BASE-10x8x6", name: "10×8×6", innerDims: { l: 10, w: 8, h: 6 }, boardGrade: "32-ECT-C", maxWeightLb: 40 },
+      ...getSmbBaselineSuite("32-ECT-C"),
+    ];
+  }
+  const dims: Array<[number, number, number, number]> = [
+    [6, 4, 3, 20], [8, 6, 4, 30], [9, 6, 4, 30], [10, 8, 6, 40], [12, 9, 6, 40],
+    [12, 10, 8, 45], [14, 10, 8, 50], [16, 12, 10, 55], [22, 18, 14, 65], [30, 24, 18, 85],
+  ];
+  return dims.map(([l, w, h, maxWeightLb]) => ({
+    id: `BASE-${l}x${w}x${h}`,
+    name: `${l}×${w}×${h}`,
+    innerDims: { l, w, h },
+    boardGrade: l >= 30 ? "44-ECT-C" : "32-ECT-C",
+    maxWeightLb,
+  }));
+}
+
 /** The assumed status-quo box set for a catalog: inch sizes (US) or metric sizes (EU) */
 export function getBaselineSuiteFor(
   catalog: BoxCatalogId | undefined,

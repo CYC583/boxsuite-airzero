@@ -8,6 +8,7 @@
 
 **TL;DR** — Small online shops ship mostly air and fill it with plastic. BoxSuite reads a shop's own orders (any CSV, or a Shopify export even without product sizes) and picks the box sizes that waste the least, in the browser.
 - **Total packaging mass: −13.5% (US mode), −7.2% (EU mode)**, against the same 10,000 orders in 4 stock box sizes packed the same way. Same baseline: plastic film −50% / −44%; orders within the EU's 2030 50% empty-space cap 7% → 25% / 30%.
+- **Per shop, not just pooled:** each of the 25 largest Olist sellers as its own shop, sizes chosen from its earlier orders and measured on its later ones: median **−25.7% (US) / −23.3% (EU)** packaging mass vs. 4 stock sizes, **−10.4% / −13.6%** vs. 10 stock sizes.
 - **The search beats a simple rule** ("stock the sizes your orders use most") at every box count, by 4.0% (US) and 20.2% (EU) at 6 sizes — chart below.
 - *A simulation on public order data (Olist); no live shop pilot yet.* Against a shop that already stocks 10 sizes, the saving is −6.6% (US) and about zero (EU).
 
@@ -36,9 +37,13 @@ One metric, one baseline, both modes: **total packaging mass per 1,000 orders**,
 - **Setup:** 4 stock boxes 12×10×8 to 30×24×18 in (metric equivalents in EU mode), our assumption of a typical small shop; 0.5 cm padding; plastic film from the void at 1.5 g/L (air pillows); CO₂e from materials only.
 - **Where the gain comes from, honestly:** in US mode the "most-used sizes" rule gets within 4% of the search at 6 sizes and 4 sizes vs. 4 save only 3.2%, so most of the US gain is stocking two more, well-chosen sizes; pre-scored (multi-depth) stock boxes alone cut most of the plastic. The search matters most with few sizes (−35% vs. the rule at 3, US) and in EU mode (−5% to −20% at every count).
 - **Off-the-shelf only:** with no custom or pre-scored boxes, BoxSuite's 6 stock sizes still give −11.3% packaging mass against the same baseline (within the cap 7.2% → 11.5%).
-- **Is the 4-box baseline realistic? Probably wasteful:** its 75% empty space is above every category average (18–64%) in DS Smith's measured study of 190 deliveries, so −13.5% is the upper end; −8.2% to −6.6% (vs. 6 or 10 stock sizes) is the safer US claim.
+- **Is the 4-box baseline realistic? Probably wasteful:** its 75% empty space is above every category average (18–64%) in DS Smith's measured study of 190 deliveries, so −13.5% is the upper end; −8.2% to −6.6% (vs. 6 or 10 stock sizes) is the safer US claim, and per shop the median against 10 stock sizes is −10.4% (US) / −13.6% (EU).
 
-Attribution, out-of-sample, padding, void-fill and the simple-rule comparison: [RESULTS_DETAIL.md](https://github.com/CYC583/boxsuite-airzero/blob/main/docs/RESULTS_DETAIL.md).
+**Per shop.** The 10,000 orders mix about 3,000 sellers, so we also treated each of the 25 largest Olist sellers (499–1,823 orders each) as its own shop: sizes chosen from its earlier orders by date, measured on its later orders. Most sell one main category, so 6 sizes fit them better than they fit the pooled mix; the pooled figure above is the conservative one. Not every shop gains: against 10 stock sizes, 7 of 25 are heavier in US mode (up to +11.4%).
+
+![Per shop: packaging mass saved on each of 25 Olist sellers' later orders, against 4 and 10 stock sizes, US and EU mode](https://raw.githubusercontent.com/CYC583/boxsuite-airzero/main/docs/charts/per-seller.png)
+
+Attribution, out-of-sample, per-shop, padding, void-fill and the simple-rule comparison: [RESULTS_DETAIL.md](https://github.com/CYC583/boxsuite-airzero/blob/main/docs/RESULTS_DETAIL.md).
 
 **What it does not solve:**
 - **74.6% of orders are still over the 2030 cap.** 90% are single items, where a fixed box set has a ceiling; shipping sturdy items in their own packaging is the main remaining lever ([numbers](https://github.com/CYC583/boxsuite-airzero/blob/main/docs/RESULTS_DETAIL.md#robustness)).

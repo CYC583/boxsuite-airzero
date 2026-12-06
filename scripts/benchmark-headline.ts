@@ -13,8 +13,9 @@ import fs from "fs";
 import path from "path";
 import { APP_DEFAULT_OPTIONS, EU_MODE_OPTIONS, computeHeadline } from "../src/engine/benchmarkHeadline";
 import { EPA_FACTORS, materialsCo2eMT } from "../src/engine/impactCalculator";
-import { getEuStockSuite, getSmbBaselineSuite } from "../src/engine/boxCatalog";
+import { getEuStockSuite, getSmbBaselineSuite, getUsStockSuite } from "../src/engine/boxCatalog";
 import { SearchVsRules, searchVsSimpleRules } from "../src/engine/simpleRules";
+import { Spread, perSellerBenchmark, shopsFromJson } from "../src/engine/perSellerBenchmark";
 import { Order } from "../src/engine/types";
 
 type Compact = { id: string; items: Array<[string, string, number, number, number, number]> };
@@ -149,6 +150,39 @@ fs.writeFileSync(
   JSON.stringify(searchVsRules, null, 2) + "\n"
 );
 
+// Per shop: the 10,000 orders mix about 3,000 sellers. Treat each of the 25 largest Olist sellers
+// as its own shop (it designs its own K = 6 set) against 4 and 10 stock sizes, like-for-like.
+// "Later half": designed on the shop's earlier orders by date, measured on its later orders.
+console.log("\n## Per shop: 25 largest Olist sellers, each its own shop (K = 6, like-for-like)");
+const shops = shopsFromJson(
+  JSON.parse(fs.readFileSync(path.resolve(process.cwd(), "data/olist-top-sellers.json"), "utf8"))
+);
+const spreadLine = (s: Spread) =>
+  `median ${change(s.median)}, middle half ${change(s.p25)} to ${change(s.p75)}, range ${change(s.min)} to ${change(s.max)}, lighter in ${s.positive}/${s.n}`;
+const perSeller: Record<string, ReturnType<typeof perSellerBenchmark>> = {};
+for (const [key, options, stock] of [
+  ["US vs 4 stock", APP_DEFAULT_OPTIONS, getUsStockSuite(4)],
+  ["US vs 10 stock", APP_DEFAULT_OPTIONS, getUsStockSuite(10)],
+  ["EU vs 4 metric stock", EU_MODE_OPTIONS, getEuStockSuite(4)],
+  ["EU vs 10 metric stock", EU_MODE_OPTIONS, getEuStockSuite(10)],
+] as const) {
+  const r = perSellerBenchmark(shops, options, stock);
+  perSeller[key] = r;
+  console.log(`${key}: packaging mass ${spreadLine(r.mass)}`);
+  console.log(`  later half of each shop's orders: ${spreadLine(r.laterHalfMass)}`);
+  console.log(`  plastic film median ${change(r.plastic.median)} · within the 50% cap after, median ${pct(r.capAfter.median)}`);
+}
+fs.writeFileSync(
+  path.resolve(process.cwd(), "docs/charts/per-seller.json"),
+  JSON.stringify(
+    Object.fromEntries(
+      Object.entries(perSeller).map(([k, r]) => [k, { results: r.results, mass: r.mass, laterHalfMass: r.laterHalfMass }])
+    ),
+    null,
+    2
+  ) + "\n"
+);
+
 report("10,000 real mixed Olist orders (app default dataset)", mixed);
 report("10,000 real mixed Olist orders, K-matched to the 4-box stock set", mixed, 4);
 report("3,000 real multi-item Olist orders", multi);
@@ -194,26 +228,12 @@ line("Out of sample (design on even, evaluate on odd)", computeHeadline(odd, APP
 
 // Baseline sensitivity: a 6-size stock set with two small boxes added.
 console.log("\n## Baseline sensitivity (6 stock sizes incl. 8×6×4 and 10×8×6)");
-const stock6 = [
-  { id: "BASE-8x6x4", name: "8×6×4", innerDims: { l: 8, w: 6, h: 4 }, boardGrade: "32-ECT-C" as const, maxWeightLb: 30 },
-  { id: "BASE-10x8x6", name: "10×8×6", innerDims: { l: 10, w: 8, h: 6 }, boardGrade: "32-ECT-C" as const, maxWeightLb: 40 },
-  ...getSmbBaselineSuite("32-ECT-C"),
-];
+const stock6 = getUsStockSuite(6);
 line("K = 6 vs 6 stock", computeHeadline(mixed, APP_DEFAULT_OPTIONS, 6, 50000, "status-quo", stock6));
 
 // A stronger stock baseline: 10 common catalog sizes, small to XL
 console.log("\n## Stronger baseline (10 common stock sizes)");
-const s10dims: Array<[number, number, number, number]> = [
-  [6, 4, 3, 20], [8, 6, 4, 30], [9, 6, 4, 30], [10, 8, 6, 40], [12, 9, 6, 40],
-  [12, 10, 8, 45], [14, 10, 8, 50], [16, 12, 10, 55], [22, 18, 14, 65], [30, 24, 18, 85],
-];
-const stock10 = s10dims.map(([l, w, hh, maxWeightLb]) => ({
-  id: `BASE-${l}x${w}x${hh}`,
-  name: `${l}×${w}×${hh}`,
-  innerDims: { l, w, h: hh },
-  boardGrade: (l >= 30 ? "44-ECT-C" : "32-ECT-C") as "32-ECT-C" | "44-ECT-C",
-  maxWeightLb,
-}));
+const stock10 = getUsStockSuite(10);
 line("K = 6 vs 10 stock", computeHeadline(mixed, APP_DEFAULT_OPTIONS, 6, 50000, "status-quo", stock10));
 line("K = 10 vs 10 stock", computeHeadline(mixed, APP_DEFAULT_OPTIONS, 10, 50000, "status-quo", stock10));
 line("K = 6 vs 10 stock, same features (like-for-like)", computeHeadline(mixed, APP_DEFAULT_OPTIONS, 6, 50000, "same-features", stock10));

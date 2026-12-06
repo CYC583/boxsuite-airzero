@@ -64,6 +64,30 @@ Search vs. the most-used rule at every K (total packaging, lower is better):
 - **EU:** the search beats the rule at every K, by 5–20%. With metric sizes the rule's 5 most-voted boxes are all small (180×130×100 to 450×350×250 mm), so every larger order falls to the 800×600×450 mm fallback box, and the rule ends up heavier than the 4 stock boxes.
 - **Multi-depth alone** removes most of the plastic: in EU mode, pre-scored versions of the 4 stock boxes use 36.0 kg of plastic per 1,000 orders vs. BoxSuite's 36.5 kg. What the size choice adds is board (642 → 620 kg) and the 50% cap (16.7% → 30.3% of orders).
 
+## Per shop: the 25 largest Olist sellers
+
+The 10,000-order headline mixes orders from about 3,000 sellers, so it is not one shop. Here each of the 25 Olist sellers with the most orders is its own shop: BoxSuite picks 6 sizes from that shop's orders, against the same stock box sets packed the same way (like-for-like). To test it the way a shop would use it, the sizes are chosen from the **earlier half of the shop's orders by date and measured on the later half**. Packaging mass (board + plastic film), per shop:
+
+| 25 shops, K = 6 | US vs. 4 stock | US vs. 10 stock | EU vs. 4 metric stock | EU vs. 10 metric stock |
+|---|---|---|---|---|
+| **Later half — median** | **−25.7%** | **−10.4%** | **−23.3%** | **−13.6%** |
+| Later half — middle half of shops | −11.7% to −41.6% | ±0% to −22.0% | −16.0% to −41.1% | −5.6% to −21.7% |
+| Later half — shops lighter | 23 / 25 | 18 / 25 | 24 / 25 | 20 / 25 |
+| All orders (in sample) — median | −28.1% | −12.6% | −25.2% | −13.5% |
+| All orders — middle half · shops lighter | −13.5% to −42.0% · 25 | −4.2% to −22.3% · 21 | −17.6% to −42.3% · 24 | −8.0% to −23.7% · 24 |
+| Plastic film, all orders — median | −64% | −45% | −66% | −49% |
+
+![Per shop: packaging mass saved on each of 25 Olist sellers' later orders, against 4 and 10 stock sizes, US and EU mode](charts/per-seller.png)
+
+**Reading it honestly:**
+- **A single shop gains more than the pooled sample.** Most of these sellers sell one main category (watches, bedding, garden tools, phone accessories), so 6 sizes fit them closely; 6 sizes for 3,000 sellers' mixed products is the harder case. The pooled −13.5% / −7.2% is the conservative figure, and the one we lead with.
+- **The 4-box baseline flatters small-item shops.** Its smallest box is 12×10×8 in; against 10 stock sizes (down to 6×4×3 in) the median falls to −10.4% (US) and −13.6% (EU).
+- **Not every shop gains.** Against 10 stock sizes, 7 of 25 shops are heavier on their later orders in US mode (up to +11.4%, a sports-and-drinks seller whose product mix shifted) and 5 of 25 in EU mode. A shop that already stocks 10 common sizes should run its own orders before switching.
+- **The EU objective can add board.** One bedding seller is 22.8% heavier in EU mode on all orders: the search trades board for the 50% cap (its orders within the cap go from 5.1% to 56.1%, plastic −40%). In US mode the same shop is 13.2% lighter.
+- **Time split, not only a random split:** sizes chosen from a shop's past orders hold on its later orders (median −25.7% vs. −28.1% in sample, US vs. 4 stock), which answers whether the design overfits a shop's history.
+
+Data: the top 25 of 2,994 sellers, ranked by orders whose items all come from one seller (1.3% of Olist orders are split across sellers and left out), 499 to 1,823 orders each, 23,354 in all, 2016-10 to 2018-09 by shipping-limit date. Same product cleaning and 10-item cap as the 10,000-order sample. Rebuild with `npm run prepare:sellers` ([`prepare-olist-sellers.ts`](../scripts/prepare-olist-sellers.ts)); `npm run benchmark` reprints the table and writes [`charts/per-seller.json`](charts/per-seller.json); [`perSellerSnapshot.test.ts`](../tests/slow/perSellerSnapshot.test.ts) locks it.
+
 ## Robustness
 
 - **Standard stock sizes only** (5 of the 6 default sizes are custom "DIM-safe" insets that need a supplier quote): −13.8%, within cap 5.3% → 22.4% — this still uses pre-scored multi-depth versions, which not every supplier stocks. Plain stock sizes, no multi-depth: **−13.0%**, 11.5% (against the like-for-like headline baseline: −11.3%, cap 7.2% → 11.5%).
@@ -129,7 +153,7 @@ The metric 4-box set is 300×250×200, 400×300×250, 550×450×350 and 800×600
 
 ## Industry benchmark: is the assumed 4-box set realistic?
 
-- **Measured empty space.** DS Smith (with Forbes Insights, 2018) ordered 498 products in 7 categories from 44 online retailers in 5 countries and measured the empty space in 190 deliveries: category averages from **18% (clothing and footwear) to 64% (glassware)**. Our assumed 4-box sets average **76%** empty on the 10,000 Olist orders (76.4% for the US inch set, 76.0% for the EU metric set), above that whole range. The excerpt we could read does not say how DS Smith measured empty space (PPWR Art. 24 counts all void fill as empty, as we do), so the figures are not strictly comparable. With mailers and diagonal placement available (the headline baseline) the US set averages 75.1%. Our reading: the 4-box baseline is on the wasteful side, which makes the −13.5% headline the upper end of the like-for-like range (and the status-quo −15.1% higher still); −8.2% (vs. 6 stock sizes) to −6.6% (vs. 10) are the safer figures.
+- **Measured empty space.** DS Smith (with Forbes Insights, 2018) ordered 498 products in 7 categories from 44 online retailers in 5 countries and measured the empty space in 190 deliveries: category averages from **18% (clothing and footwear) to 64% (glassware)**. Our assumed 4-box sets average **76%** empty on the 10,000 Olist orders (76.4% for the US inch set, 76.0% for the EU metric set), above that whole range. The excerpt we could read does not say how DS Smith measured empty space (PPWR Art. 24 counts all void fill as empty, as we do), so the figures are not strictly comparable. With mailers and diagonal placement available (the headline baseline) the US set averages 75.1%. Our reading: the 4-box baseline is on the wasteful side, which makes the −13.5% headline the upper end of the like-for-like range (and the status-quo −15.1% higher still); −8.2% (vs. 6 stock sizes) to −6.6% (vs. 10) are the safer figures. Per shop, against 10 stock sizes, the median is −10.4% (US) and −13.6% (EU) on later orders ([per shop](#per-shop-the-25-largest-olist-sellers)).
 - **How many sizes are stocked.** DHL's carton-set study (Singh & Ardjmand, *Journal of Business Logistics*, 2020) describes a technology warehouse with **9** carton sizes, and 5–7% shipping-cost savings from re-choosing sizes across three warehouses; more sizes raise utilisation but add inventory and sourcing cost. We found no public count of sizes stocked by small shops, so "4 sizes" remains our assumption.
 - **Not used:** a DHL trend report is quoted in the press as finding ~24% empty space in e-commerce parcels, but we could not open the report itself, and consumer/executive survey figures (e.g. DS Smith's) are opinions, not measurements.
 - **Not found:** public price ranges and minimum order quantities for stock vs. custom corrugated boxes that we could cite; supplier quotes remain the pilot step.
