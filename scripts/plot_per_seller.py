@@ -73,7 +73,7 @@ ax.tick_params(axis="y", length=0)
 fig.suptitle("Per shop: 25 largest Olist sellers, each designing its own 6 box sizes",
              x=0.03, ha="left", color=TEXT, fontsize=13, fontweight="bold")
 fig.text(0.03, 0.835, "Sizes chosen from each shop's earlier orders, measured on its later orders; the stock boxes get "
-         "the same packing features.\nDot = one shop, shaded bar = middle half of shops, black line = median.",
+         "the same mailers and diagonal placement.\nDot = one shop, shaded bar = middle half of shops, black line = median.",
          color=MUTED, fontsize=9.5, linespacing=1.5)
 fig.subplots_adjust(left=0.17, right=0.98, top=0.76, bottom=0.13)
 fig.savefig(OUT, facecolor="white")
