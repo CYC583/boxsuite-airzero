@@ -1,7 +1,7 @@
 import { beforeEach, describe, it, expect } from "vitest";
 import fs from "fs";
 import path from "path";
-import { APP_DEFAULT_OPTIONS, EU_MODE_OPTIONS, computeHeadline } from "@/engine/benchmarkHeadline";
+import { APP_DEFAULT_OPTIONS, EU_MODE_OPTIONS, computeHeadline, savingAfterSwitchingCosts } from "@/engine/benchmarkHeadline";
 import { getEuStockSuite, getSmbBaselineSuite, getUsStockSuite } from "@/engine/boxCatalog";
 import { BoxSpec, Order } from "@/engine/types";
 import { PerThousandWaste } from "@/engine/impactCalculator";
@@ -111,6 +111,27 @@ describe("US headline: like-for-like vs. 4 stock sizes (10,000 real mixed Olist 
     expect((p.baselinePpwrRate * 100).toFixed(1)).toBe("7.2");
     expect((p.optimizedPpwrRate * 100).toFixed(1)).toBe("11.5");
   }, 120000);
+
+  it("switching costs: median order still saves $5.32 after multi-depth premium and labour, $2.06 with a $3.26 custom premium", () => {
+    const h = usLfl(6);
+    const cost = (customPremiumUsd: number) =>
+      savingAfterSwitchingCosts(h, { multiDepthPremiumUsd: 0.51, customPremiumUsd, cutDownSeconds: 20, wageUsdPerHour: 17.44 });
+    const none = savingAfterSwitchingCosts(h, { multiDepthPremiumUsd: 0, customPremiumUsd: 0, cutDownSeconds: 0, wageUsdPerHour: 0 });
+    expect(none.medianUsd).toBe(h.savingPerOrderUsd.median);
+    expect(none.shareMoreExpensive).toBe(h.savingPerOrderUsd.shareMoreExpensive);
+    expect(cost(0)).toMatchObject({ medianUsd: 5.32, shareMoreExpensive: 0.068 });
+    expect(cost(3.26)).toMatchObject({ medianUsd: 2.06, shareMoreExpensive: 0.321 });
+  }, 120000);
+
+  it("holds out of sample: designed on even orders, −13.7% on odd orders (−14.0% in sample on even)", () => {
+    const even = orders.filter((_, i) => i % 2 === 0);
+    const odd = orders.filter((_, i) => i % 2 === 1);
+    const inS = computeHeadline(even, APP_DEFAULT_OPTIONS, 6, 50000, "same-features").perThousand;
+    const out = computeHeadline(odd, APP_DEFAULT_OPTIONS, 6, 50000, "same-features", undefined, even).perThousand;
+    expect((inS.totalReductionPct * 100).toFixed(1)).toBe("14.0");
+    expect((out.totalReductionPct * 100).toFixed(1)).toBe("13.7");
+    expect(capPct(out.optimizedPpwrRate)).toBe("27.7");
+  }, 120000);
 });
 
 describe("US status quo: 4 stock sizes, boxes only (no mailers, no diagonal)", () => {
@@ -197,6 +218,17 @@ describe("EU headline: like-for-like vs. 4 metric stock sizes", () => {
     expect(p.baselinePpwrRate).toBeCloseTo(0.0724, 3);
     expect(p.optimizedPpwrRate).toBeCloseTo(0.1867, 3);
   }, 120000);
+
+  it("holds out of sample: designed on even orders, −7.5% on odd orders (−6.9% in sample on even)", () => {
+    const even = orders.filter((_, i) => i % 2 === 0);
+    const odd = orders.filter((_, i) => i % 2 === 1);
+    const stock = getEuStockSuite(4);
+    const inS = computeHeadline(even, EU_MODE_OPTIONS, 6, 50000, "same-features", stock).perThousand;
+    const out = computeHeadline(odd, EU_MODE_OPTIONS, 6, 50000, "same-features", stock, even).perThousand;
+    expect((inS.totalReductionPct * 100).toFixed(1)).toBe("6.9");
+    expect((out.totalReductionPct * 100).toFixed(1)).toBe("7.5");
+    expect(capPct(out.optimizedPpwrRate)).toBe("30.9");
+  }, 120000);
 });
 
 describe("EU status quo and carrier independence", () => {
@@ -241,7 +273,17 @@ describe("Search vs. simple rules (per 1,000 orders, orders every set can pack)"
     expect(((1 - k8.search.totalKg / k8.rule.totalKg) * 100).toFixed(1)).toBe("0.2");
     // The search is never heavier than the rule at any K
     for (const p of byK) expect(p.search.totalKg).toBeLessThanOrEqual(p.rule.totalKg);
-  }, 240000);
+    // Volume-quantile rule: heavier than the 4 stock sizes, so the most-used rule is the one to beat
+    const volume = atDefaultK.rows[4];
+    expect(volume.totalKg).toBeCloseTo(827.7, 1);
+    for (const p of byK) expect(p.search.totalKg).toBeLessThan(p.volumeRule.totalKg);
+    // Ablation: the greedy step alone gives the same K = 6 set; simulated annealing only helps at K = 3
+    const greedy = atDefaultK.rows[5];
+    expect(greedy.totalKg).toBeCloseTo(search.totalKg, 6);
+    const k3 = byK.find((p) => p.k === 3)!;
+    expect(((1 - k3.search.totalKg / k3.greedyOnly.totalKg) * 100).toFixed(1)).toBe("8.6");
+    for (const p of byK.filter((q) => q.k >= 4)) expect(p.greedyOnly.totalKg).toBeCloseTo(p.search.totalKg, 6);
+  }, 360000);
 
   it("EU, K = 6: stock 707.5, stock multi-depth 678.1 (LDPE 36.0), most-used rule 822.2, search 656.3 kg", () => {
     const { atDefaultK, byK } = searchVsSimpleRules(orders, EU_MODE_OPTIONS, getEuStockSuite(4), true);
@@ -257,7 +299,14 @@ describe("Search vs. simple rules (per 1,000 orders, orders every set can pack)"
     expect(rule.totalKg).toBeCloseTo(822.2, 1);
     expect(search.totalKg).toBeCloseTo(656.3, 1);
     for (const p of byK) expect(p.search.totalKg).toBeLessThan(p.rule.totalKg);
-  }, 240000);
+    expect(atDefaultK.rows[4].totalKg).toBeCloseTo(830.9, 1);
+    for (const p of byK) expect(p.search.totalKg).toBeLessThan(p.volumeRule.totalKg);
+    // Ablation: same K = 6 set without SA; at K = 4 and 8 greedy alone is lighter (SA also weighs the cap)
+    expect(atDefaultK.rows[5].totalKg).toBeCloseTo(search.totalKg, 6);
+    const k8 = byK.find((p) => p.k === 8)!;
+    expect(k8.greedyOnly.totalKg).toBeCloseTo(606.8, 1);
+    expect(k8.search.totalKg).toBeCloseTo(616.8, 1);
+  }, 360000);
 });
 
 /** The benchmark lines hard-coded in translations.ts must equal what computeHeadline produces. */

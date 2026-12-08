@@ -6,12 +6,13 @@
  * Headline (first two sections): like-for-like against 4 stock sizes — the stock boxes get the
  * same mailers and diagonal placement, only the sizes differ — in US mode (UPS, 0.5 cm padding,
  * K = 6) and EU mode (metric sizes, materials objective). Then the status-quo baseline (stock
- * boxes only), other stock sets, out-of-sample and sensitivity checks; the geometry verifier
+ * boxes only), other stock sets, simple rules and a greedy-only ablation, out-of-sample and
+ * sensitivity checks; the geometry verifier
  * runs on every carton.
  */
 import fs from "fs";
 import path from "path";
-import { APP_DEFAULT_OPTIONS, EU_MODE_OPTIONS, computeHeadline } from "../src/engine/benchmarkHeadline";
+import { APP_DEFAULT_OPTIONS, EU_MODE_OPTIONS, computeHeadline, savingAfterSwitchingCosts } from "../src/engine/benchmarkHeadline";
 import { EPA_FACTORS, materialsCo2eMT } from "../src/engine/impactCalculator";
 import { getEuStockSuite, getSmbBaselineSuite, getUsStockSuite } from "../src/engine/boxCatalog";
 import { SearchVsRules, searchVsSimpleRules } from "../src/engine/simpleRules";
@@ -115,7 +116,37 @@ console.log(`10,000 mixed orders: ${pct(singleShare)} single-item, ${pct(1 - sin
 // Headline numbers: like-for-like against 4 stock sizes (the stock boxes get the same mailers and
 // diagonal placement; only the sizes and multi-depth differ). Every headline figure below — mass,
 // plastic, empty space, the 50% cap, the yearly kg and CO2e — comes from this one comparison.
-report("HEADLINE US — like-for-like vs. 4 stock sizes", mixed, 6, APP_DEFAULT_OPTIONS, "same-features");
+const usHeadline = report("HEADLINE US — like-for-like vs. 4 stock sizes", mixed, 6, APP_DEFAULT_OPTIONS, "same-features");
+// Switching costs the rate model leaves out (US mode). Public prices, opened 8 Dec 2026:
+// Uline multi-depth vs. plain box of the same size at 500 units, +$0.17 (12×10×8) to +$0.51
+// (16×12×12); BLS OEWS May 2025 median wage, hand packers (53-7064), $17.44/h; the only public
+// custom-size price found, Packwire printed white 12×10×8 at 500 units $4.28 vs. Uline stock $1.02.
+console.log("\n## US switching costs (box premiums and cut-down labour, not in the rate model)");
+const switchLine = (
+  name: string,
+  h: ReturnType<typeof computeHeadline>,
+  mdPremium: number,
+  customPremium: number,
+  cutDownSeconds = 20
+) => {
+  const r = savingAfterSwitchingCosts(h, {
+    multiDepthPremiumUsd: mdPremium,
+    customPremiumUsd: customPremium,
+    cutDownSeconds,
+    wageUsdPerHour: 17.44,
+  });
+  console.log(
+    `${name}: packaging ${change(h.perThousand.totalReductionPct)} · saving per order median $${r.medianUsd.toFixed(2)}, ` +
+      `${pct(r.shareMoreExpensive)} of orders cost more (extra cost $${r.extraPerOrderUsd.toFixed(2)} per order)`
+  );
+};
+const offShelf = computeHeadline(mixed, { ...APP_DEFAULT_OPTIONS, enableDimSafe: false, enableMultiDepth: false }, 6, 50000, "same-features");
+const offShelfMd = computeHeadline(mixed, { ...APP_DEFAULT_OPTIONS, enableDimSafe: false }, 6, 50000, "same-features");
+switchLine("Phase 1, off-the-shelf sizes only", offShelf, 0, 0);
+switchLine("Phase 2, + pre-scored stock boxes (+$0.51 each, 20 s cut-down)", offShelfMd, 0.51, 0);
+switchLine("Default set, rate model only", usHeadline, 0, 0, 0);
+switchLine("Default set, + multi-depth premium $0.51 and cut-down labour", usHeadline, 0.51, 0);
+switchLine("Default set, + custom-size premium $3.26 (printed white, Packwire)", usHeadline, 0.51, 3.26);
 report("HEADLINE EU — like-for-like vs. 4 metric stock sizes", mixed, 6, EU_MODE_OPTIONS, "same-features", getEuStockSuite(4));
 // Does the search add anything over simple rules? Same candidates and packing features for every
 // set; compared on the orders every set can pack. The numbers also feed docs/charts/.
@@ -131,16 +162,20 @@ for (const [mode, options, stock, metric] of [
   searchVsRules[mode] = r;
   console.log(`\n## ${mode}: search vs. simple rules, per 1,000 orders (${r.atDefaultK.comparedOrders} orders every set can pack)`);
   for (const row of r.atDefaultK.rows) console.log(ruleRow(row));
-  const [stock4, , rule6, search6] = r.atDefaultK.rows;
+  const [stock4, , rule6, search6, volume6, greedy6] = r.atDefaultK.rows;
   console.log(
     `Search vs. most-used rule at K = 6: packaging ${change(1 - search6.totalKg / rule6.totalKg)}; ` +
-      `vs. 4 stock sizes: ${change(1 - search6.totalKg / stock4.totalKg)}`
+      `vs. volume-quantile rule: ${change(1 - search6.totalKg / volume6.totalKg)}; ` +
+      `vs. 4 stock sizes: ${change(1 - search6.totalKg / stock4.totalKg)}; ` +
+      `vs. its own greedy step alone (no SA): ${change(1 - search6.totalKg / greedy6.totalKg)}`
   );
   for (const p of r.byK) {
     console.log(
-      `K = ${String(p.k).padStart(2)}: rule ${kg1(p.rule.totalKg).padStart(6)} kg, cap ${pct(p.rule.withinCapRate)} · ` +
+      `K = ${String(p.k).padStart(2)}: most-used ${kg1(p.rule.totalKg).padStart(6)} kg, cap ${pct(p.rule.withinCapRate)} · ` +
+        `volume-quantile ${kg1(p.volumeRule.totalKg).padStart(6)} kg · ` +
+        `greedy only ${kg1(p.greedyOnly.totalKg).padStart(6)} kg, cap ${pct(p.greedyOnly.withinCapRate)} · ` +
         `search ${kg1(p.search.totalKg).padStart(6)} kg, cap ${pct(p.search.withinCapRate)} · ` +
-        `search vs. rule ${change(1 - p.search.totalKg / p.rule.totalKg)}`
+        `search vs. most-used ${change(1 - p.search.totalKg / p.rule.totalKg)}, vs. greedy only ${change(1 - p.search.totalKg / p.greedyOnly.totalKg)}`
     );
   }
 }
@@ -225,6 +260,11 @@ const even = mixed.filter((_, i) => i % 2 === 0);
 const odd = mixed.filter((_, i) => i % 2 === 1);
 line("In sample (design + evaluate on even)", computeHeadline(even));
 line("Out of sample (design on even, evaluate on odd)", computeHeadline(odd, APP_DEFAULT_OPTIONS, 6, 50000, "status-quo", undefined, even));
+// The same split against the headline (like-for-like) baseline, in both modes
+line("Headline US, in sample (even)", computeHeadline(even, APP_DEFAULT_OPTIONS, 6, 50000, "same-features"));
+line("Headline US, out of sample (design on even, evaluate on odd)", computeHeadline(odd, APP_DEFAULT_OPTIONS, 6, 50000, "same-features", undefined, even));
+line("Headline EU, in sample (even)", computeHeadline(even, EU_MODE_OPTIONS, 6, 50000, "same-features", getEuStockSuite(4)));
+line("Headline EU, out of sample (design on even, evaluate on odd)", computeHeadline(odd, EU_MODE_OPTIONS, 6, 50000, "same-features", getEuStockSuite(4), even));
 
 // Baseline sensitivity: a 6-size stock set with two small boxes added.
 console.log("\n## Baseline sensitivity (6 stock sizes incl. 8×6×4 and 10×8×6)");

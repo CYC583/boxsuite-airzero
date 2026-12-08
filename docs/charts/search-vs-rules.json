@@ -34,6 +34,22 @@
           "totalKg": 617.578610436894,
           "withinCapRate": 0.2540453074433657,
           "cutDownsPerThousand": 569.2758899676376
+        },
+        {
+          "name": "6 volume-quantile sizes (rule)",
+          "boardKg": 772.2722390777379,
+          "ldpeKg": 55.44465008090618,
+          "totalKg": 827.7168891586441,
+          "withinCapRate": 0.13683252427184467,
+          "cutDownsPerThousand": 387.8438511326861
+        },
+        {
+          "name": "BoxSuite 6, greedy only (no SA)",
+          "boardKg": 584.9285598705509,
+          "ldpeKg": 32.65005056634314,
+          "totalKg": 617.578610436894,
+          "withinCapRate": 0.2540453074433657,
+          "cutDownsPerThousand": 569.2758899676376
         }
       ]
     },
@@ -56,6 +72,22 @@
           "totalKg": 799.0527609223521,
           "withinCapRate": 0.1397653721682848,
           "cutDownsPerThousand": 793.9927184466019
+        },
+        "volumeRule": {
+          "name": "3 volume-quantile sizes (rule)",
+          "boardKg": 1047.3769417475735,
+          "ldpeKg": 79.17883292880153,
+          "totalKg": 1126.555774676375,
+          "withinCapRate": 0.07048948220064725,
+          "cutDownsPerThousand": 628.3373786407767
+        },
+        "greedyOnly": {
+          "name": "BoxSuite 3, greedy only (no SA)",
+          "boardKg": 824.6037823624295,
+          "ldpeKg": 49.47771035598646,
+          "totalKg": 874.0814927184159,
+          "withinCapRate": 0.13177588996763753,
+          "cutDownsPerThousand": 860.0323624595469
         }
       },
       {
@@ -71,6 +103,22 @@
         },
         "search": {
           "name": "BoxSuite 4 (search)",
+          "boardKg": 653.6658980582058,
+          "ldpeKg": 37.46005258899627,
+          "totalKg": 691.1259506472021,
+          "withinCapRate": 0.1610032362459547,
+          "cutDownsPerThousand": 744.4377022653722
+        },
+        "volumeRule": {
+          "name": "4 volume-quantile sizes (rule)",
+          "boardKg": 916.8037216828932,
+          "ldpeKg": 67.6469660194168,
+          "totalKg": 984.45068770231,
+          "withinCapRate": 0.09819983818770227,
+          "cutDownsPerThousand": 606.2904530744337
+        },
+        "greedyOnly": {
+          "name": "BoxSuite 4, greedy only (no SA)",
           "boardKg": 653.6658980582058,
           "ldpeKg": 37.46005258899627,
           "totalKg": 691.1259506472021,
@@ -96,6 +144,22 @@
           "totalKg": 617.578610436894,
           "withinCapRate": 0.2540453074433657,
           "cutDownsPerThousand": 569.2758899676376
+        },
+        "volumeRule": {
+          "name": "6 volume-quantile sizes (rule)",
+          "boardKg": 772.2722390777379,
+          "ldpeKg": 55.44465008090618,
+          "totalKg": 827.7168891586441,
+          "withinCapRate": 0.13683252427184467,
+          "cutDownsPerThousand": 387.8438511326861
+        },
+        "greedyOnly": {
+          "name": "BoxSuite 6, greedy only (no SA)",
+          "boardKg": 584.9285598705509,
+          "ldpeKg": 32.65005056634314,
+          "totalKg": 617.578610436894,
+          "withinCapRate": 0.2540453074433657,
+          "cutDownsPerThousand": 569.2758899676376
         }
       },
       {
@@ -111,6 +175,22 @@
         },
         "search": {
           "name": "BoxSuite 8 (search)",
+          "boardKg": 565.3132382686085,
+          "ldpeKg": 30.528286812297825,
+          "totalKg": 595.8415250809063,
+          "withinCapRate": 0.31947815533980584,
+          "cutDownsPerThousand": 587.4797734627831
+        },
+        "volumeRule": {
+          "name": "8 volume-quantile sizes (rule)",
+          "boardKg": 793.7442758900262,
+          "ldpeKg": 55.4434263754048,
+          "totalKg": 849.187702265431,
+          "withinCapRate": 0.20246763754045308,
+          "cutDownsPerThousand": 468.04207119741096
+        },
+        "greedyOnly": {
+          "name": "BoxSuite 8, greedy only (no SA)",
           "boardKg": 565.3132382686085,
           "ldpeKg": 30.528286812297825,
           "totalKg": 595.8415250809063,
@@ -136,6 +216,22 @@
           "totalKg": 583.2035295307455,
           "withinCapRate": 0.3313106796116505,
           "cutDownsPerThousand": 585.5582524271845
+        },
+        "volumeRule": {
+          "name": "10 volume-quantile sizes (rule)",
+          "boardKg": 647.9730683657161,
+          "ldpeKg": 41.9581310679612,
+          "totalKg": 689.9311994336773,
+          "withinCapRate": 0.2613268608414239,
+          "cutDownsPerThousand": 356.39158576051784
+        },
+        "greedyOnly": {
+          "name": "BoxSuite 10, greedy only (no SA)",
+          "boardKg": 553.4756978155351,
+          "ldpeKg": 29.727831715210435,
+          "totalKg": 583.2035295307455,
+          "withinCapRate": 0.3313106796116505,
+          "cutDownsPerThousand": 585.5582524271845
         }
       },
       {
@@ -151,6 +247,22 @@
         },
         "search": {
           "name": "BoxSuite 12 (search)",
+          "boardKg": 545.6819377022667,
+          "ldpeKg": 29.13846076051796,
+          "totalKg": 574.8203984627847,
+          "withinCapRate": 0.3606391585760518,
+          "cutDownsPerThousand": 554.1059870550163
+        },
+        "volumeRule": {
+          "name": "12 volume-quantile sizes (rule)",
+          "boardKg": 619.8505461165187,
+          "ldpeKg": 40.2723402103559,
+          "totalKg": 660.1228863268745,
+          "withinCapRate": 0.22107605177993528,
+          "cutDownsPerThousand": 337.9854368932039
+        },
+        "greedyOnly": {
+          "name": "BoxSuite 12, greedy only (no SA)",
           "boardKg": 545.6819377022667,
           "ldpeKg": 29.13846076051796,
           "totalKg": 574.8203984627847,
@@ -195,6 +307,22 @@
           "totalKg": 656.3349387837235,
           "withinCapRate": 0.30253971466154,
           "cutDownsPerThousand": 660.7305474046342
+        },
+        {
+          "name": "6 volume-quantile sizes (rule)",
+          "boardKg": 779.5157947991544,
+          "ldpeKg": 51.404452089446714,
+          "totalKg": 830.9202468886011,
+          "withinCapRate": 0.15916219771324497,
+          "cutDownsPerThousand": 462.9161185874734
+        },
+        {
+          "name": "BoxSuite 6, greedy only (no SA)",
+          "boardKg": 619.8335323281937,
+          "ldpeKg": 36.50140645552988,
+          "totalKg": 656.3349387837235,
+          "withinCapRate": 0.30253971466154,
+          "cutDownsPerThousand": 660.7305474046342
         }
       ]
     },
@@ -212,6 +340,22 @@
         },
         "search": {
           "name": "BoxSuite 3 (search)",
+          "boardKg": 709.1818779722404,
+          "ldpeKg": 42.55729029646869,
+          "totalKg": 751.7391682687091,
+          "withinCapRate": 0.13497925731053323,
+          "cutDownsPerThousand": 854.4976221795002
+        },
+        "volumeRule": {
+          "name": "3 volume-quantile sizes (rule)",
+          "boardKg": 1185.1733279369087,
+          "ldpeKg": 81.93322877668739,
+          "totalKg": 1267.106556713596,
+          "withinCapRate": 0.0626328038045128,
+          "cutDownsPerThousand": 553.6780329859355
+        },
+        "greedyOnly": {
+          "name": "BoxSuite 3, greedy only (no SA)",
           "boardKg": 709.1818779722404,
           "ldpeKg": 42.55729029646869,
           "totalKg": 751.7391682687091,
@@ -237,6 +381,22 @@
           "totalKg": 709.4019832034598,
           "withinCapRate": 0.18668420520084994,
           "cutDownsPerThousand": 752.807851866842
+        },
+        "volumeRule": {
+          "name": "4 volume-quantile sizes (rule)",
+          "boardKg": 1043.5958109885416,
+          "ldpeKg": 68.99512293837928,
+          "totalKg": 1112.590933926921,
+          "withinCapRate": 0.15723970454315492,
+          "cutDownsPerThousand": 761.509663057776
+        },
+        "greedyOnly": {
+          "name": "BoxSuite 4, greedy only (no SA)",
+          "boardKg": 663.6818476170653,
+          "ldpeKg": 40.52723869270473,
+          "totalKg": 704.20908630977,
+          "withinCapRate": 0.18870788222199736,
+          "cutDownsPerThousand": 709.2987959121724
         }
       },
       {
@@ -252,6 +412,22 @@
         },
         "search": {
           "name": "BoxSuite 6 (search)",
+          "boardKg": 619.8335323281937,
+          "ldpeKg": 36.50140645552988,
+          "totalKg": 656.3349387837235,
+          "withinCapRate": 0.30253971466154,
+          "cutDownsPerThousand": 660.7305474046342
+        },
+        "volumeRule": {
+          "name": "6 volume-quantile sizes (rule)",
+          "boardKg": 779.5157947991544,
+          "ldpeKg": 51.404452089446714,
+          "totalKg": 830.9202468886011,
+          "withinCapRate": 0.15916219771324497,
+          "cutDownsPerThousand": 462.9161185874734
+        },
+        "greedyOnly": {
+          "name": "BoxSuite 6, greedy only (no SA)",
           "boardKg": 619.8335323281937,
           "ldpeKg": 36.50140645552988,
           "totalKg": 656.3349387837235,
@@ -277,6 +453,22 @@
           "totalKg": 616.7665688556,
           "withinCapRate": 0.36213700293433165,
           "cutDownsPerThousand": 694.8295052109684
+        },
+        "volumeRule": {
+          "name": "8 volume-quantile sizes (rule)",
+          "boardKg": 791.7002833147508,
+          "ldpeKg": 48.715450774056826,
+          "totalKg": 840.4157340888077,
+          "withinCapRate": 0.25144186987756756,
+          "cutDownsPerThousand": 584.8426591116058
+        },
+        "greedyOnly": {
+          "name": "BoxSuite 8, greedy only (no SA)",
+          "boardKg": 576.3400080946689,
+          "ldpeKg": 30.442062126884718,
+          "totalKg": 606.7820702215536,
+          "withinCapRate": 0.35120914702013556,
+          "cutDownsPerThousand": 679.3483759991905
         }
       },
       {
@@ -297,6 +489,22 @@
           "totalKg": 596.1103511079309,
           "withinCapRate": 0.43337043407872106,
           "cutDownsPerThousand": 619.245168471112
+        },
+        "volumeRule": {
+          "name": "10 volume-quantile sizes (rule)",
+          "boardKg": 638.289385814039,
+          "ldpeKg": 37.82304968127056,
+          "totalKg": 676.1124354953095,
+          "withinCapRate": 0.28736213700293434,
+          "cutDownsPerThousand": 468.0764949913994
+        },
+        "greedyOnly": {
+          "name": "BoxSuite 10, greedy only (no SA)",
+          "boardKg": 567.2628452898686,
+          "ldpeKg": 29.08168572295869,
+          "totalKg": 596.3445310128272,
+          "withinCapRate": 0.4117170899524436,
+          "cutDownsPerThousand": 677.021147424871
         }
       },
       {
@@ -312,6 +520,22 @@
         },
         "search": {
           "name": "BoxSuite 12 (search)",
+          "boardKg": 553.9604472325956,
+          "ldpeKg": 28.616624506728865,
+          "totalKg": 582.5770717393244,
+          "withinCapRate": 0.43893554588687644,
+          "cutDownsPerThousand": 585.8544976221795
+        },
+        "volumeRule": {
+          "name": "12 volume-quantile sizes (rule)",
+          "boardKg": 610.554791055327,
+          "ldpeKg": 36.109339269452676,
+          "totalKg": 646.6641303247796,
+          "withinCapRate": 0.32925225134068603,
+          "cutDownsPerThousand": 477.8913285439644
+        },
+        "greedyOnly": {
+          "name": "BoxSuite 12, greedy only (no SA)",
           "boardKg": 553.9604472325956,
           "ldpeKg": 28.616624506728865,
           "totalKg": 582.5770717393244,

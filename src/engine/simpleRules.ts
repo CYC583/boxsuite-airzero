@@ -30,6 +30,37 @@ export function mostUsedSizesSuite(orders: Order[], k: number, options: PackingO
   return [...ranked.slice(0, Math.max(1, k - 1)), fallbackBox].sort((a, b) => innerVolume(a) - innerVolume(b));
 }
 
+/**
+ * "Size boxes to your order volumes": sum each order's item volume, take the K − 1 quantiles
+ * at 1/K, 2/K, …, and for each pick the not-yet-chosen candidate whose inner volume is closest to
+ * 1.45× that volume (headroom for 3D shape), plus the same fallback box the search keeps. The
+ * same heuristic as the volume-quantile competitor in solverArena.ts, run on every order and on
+ * the search's candidates.
+ */
+export function volumeQuantileSuite(orders: Order[], k: number, options: PackingOptions): BoxSpec[] {
+  const { pool, fallbackBox } = candidatePoolFor(options);
+  const vols = orders
+    .map((o) => o.items.reduce((v, it) => v + it.lIn * it.wIn * it.hIn, 0))
+    .sort((a, b) => a - b);
+  if (!vols.length) return [fallbackBox];
+  const chosen: BoxSpec[] = [];
+  for (let q = 1; q < k; q++) {
+    const target = vols[Math.min(vols.length - 1, Math.floor((q / k) * vols.length))] * 1.45;
+    let best: BoxSpec | undefined;
+    let bestDiff = Infinity;
+    for (const b of pool) {
+      if (chosen.includes(b)) continue;
+      const diff = Math.abs(innerVolume(b) - target);
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        best = b;
+      }
+    }
+    if (best) chosen.push(best);
+  }
+  return [...chosen, fallbackBox].sort((a, b) => innerVolume(a) - innerVolume(b));
+}
+
 /** Pre-scored fold-down heights (in) for the assumed 4 US stock sizes, as in the candidate catalog */
 const US_STOCK_SCORES_IN: Record<string, number[]> = {
   "12x10x8": [4, 6],
@@ -107,10 +138,22 @@ export function compareOnCommonOrders(
 export const SEARCH_VS_RULES_K = [3, 4, 6, 8, 10, 12] as const;
 
 export interface SearchVsRules {
-  /** K = 6 (the app default): 4 stock sizes, the same 4 as multi-depth boxes, the most-used rule, BoxSuite */
+  /**
+   * K = 6 (the app default): 4 stock sizes, the same 4 as multi-depth boxes, the most-used rule,
+   * BoxSuite, then the volume-quantile rule and the search's greedy warm start alone (last, so
+   * the first four keep their positions)
+   */
   atDefaultK: { comparedOrders: number; rows: SuiteComparisonRow[] };
-  /** Every K: the most-used rule vs. BoxSuite's search, same candidates and packing features */
-  byK: Array<{ k: number; comparedOrders: number; rule: SuiteComparisonRow; search: SuiteComparisonRow }>;
+  /** Every K: both rules vs. BoxSuite's search, same candidates and packing features */
+  byK: Array<{
+    k: number;
+    comparedOrders: number;
+    rule: SuiteComparisonRow;
+    volumeRule: SuiteComparisonRow;
+    /** The search without its simulated-annealing step: greedy forward selection only */
+    greedyOnly: SuiteComparisonRow;
+    search: SuiteComparisonRow;
+  }>;
 }
 
 /**
@@ -131,11 +174,23 @@ export function searchVsSimpleRules(
     baselineMode: "same-features",
     computeFullPareto: true,
   });
-  const searchSuite = (k: number) => {
-    const point = out.paretoFrontier.find((p) => p.k === k);
+  // Ablation: the same search with the simulated-annealing step switched off
+  const greedyOut = optimizeBoxSuite({
+    orders,
+    targetK: 6,
+    options,
+    customBaselineSuite: stockSuite,
+    baselineMode: "same-features",
+    computeFullPareto: true,
+    saIterations: 0,
+  });
+  const suiteAt = (o: typeof out, k: number) => {
+    const point = o.paretoFrontier.find((p) => p.k === k);
     if (!point) throw new Error(`searchVsSimpleRules: no K = ${k} in the Pareto sweep`);
     return point.suite;
   };
+  const searchSuite = (k: number) => suiteAt(out, k);
+  const greedySuite = (k: number) => suiteAt(greedyOut, k);
   const atDefaultK = compareOnCommonOrders(
     orders,
     [
@@ -143,6 +198,8 @@ export function searchVsSimpleRules(
       { name: "4 stock sizes, multi-depth", suite: withStockMultiDepth(stockSuite, metric) },
       { name: "6 most-used sizes (rule)", suite: mostUsedSizesSuite(orders, 6, options) },
       { name: "BoxSuite 6 (search)", suite: searchSuite(6) },
+      { name: "6 volume-quantile sizes (rule)", suite: volumeQuantileSuite(orders, 6, options) },
+      { name: "BoxSuite 6, greedy only (no SA)", suite: greedySuite(6) },
     ],
     options
   );
@@ -152,10 +209,19 @@ export function searchVsSimpleRules(
       [
         { name: `${k} most-used sizes (rule)`, suite: mostUsedSizesSuite(orders, k, options) },
         { name: `BoxSuite ${k} (search)`, suite: searchSuite(k) },
+        { name: `${k} volume-quantile sizes (rule)`, suite: volumeQuantileSuite(orders, k, options) },
+        { name: `BoxSuite ${k}, greedy only (no SA)`, suite: greedySuite(k) },
       ],
       options
     );
-    return { k, comparedOrders: c.comparedOrders, rule: c.rows[0], search: c.rows[1] };
+    return {
+      k,
+      comparedOrders: c.comparedOrders,
+      rule: c.rows[0],
+      search: c.rows[1],
+      volumeRule: c.rows[2],
+      greedyOnly: c.rows[3],
+    };
   });
   return { atDefaultK, byK };
 }

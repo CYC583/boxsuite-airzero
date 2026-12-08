@@ -1,64 +1,281 @@
-# BoxSuite — Demo Video Script (EN voiceover + 繁中字幕)
+# BoxSuite — Launch Film Script
 
-**Length:** 2:40 (Arbiter Hacks limit is 2–3 minutes) · **Recording:** 1920×1080, 60 fps, clean browser window, live demo URL in the address bar.
-**One storyline only:** the plastic and cardboard we waste → how BoxSuite cuts it on real orders → what is still unsolved → how a shop actually uses it. Shipping cost is mentioned once, as the reason a shop would adopt it. Every number below comes from `npm run benchmark` / `npm run train:dims`.
+**Length:** 2:45 (Arbiter Hacks limit 2–3 min) · **Delivery:** 1920×1080 or 3840×2160, 24 fps for live action, 60 fps screen captures conformed to 24 · **Voice:** English VO, 繁體中文 subtitles burned in (or as an .srt track).
 
----
-
-## 1 · 0:00–0:20 — The waste
-
-**Visual:** Step 1 3D studio. Orbit the two cartons: stock box full of blue air pillows (left) vs. right-sized box (right). Toggle **Air Pillows** off and on.
-
-**EN:**
-> "We replayed ten thousand real online orders through a four-box stock set, our assumption of a typical small shop. The average box was seventy-five percent air. Filled with plastic air pillows, that's sixty-five kilos of plastic film per thousand orders — on top of six hundred fifty kilos of cardboard."
-
-**繁中：**
-> 「我們把一萬筆真實網購訂單丟進四款庫存箱（我們假設的小店常見配置），平均每箱 75% 是空氣。若用塑膠氣泡袋填滿，每一千單就是 65 公斤塑膠膜，外加 650 公斤紙板。」
+Every number on screen comes from `npm run benchmark` / `npm run train:dims` and matches README, Devpost and the app. If a number changes, change it here too.
 
 ---
 
-## 2 · 0:20–1:15 — Measured on real orders
+## 0 · Creative direction (read this first)
 
-**Visual:** Click **02 Optimize Suite** (default: **10,000 Real Store Orders**). Hold on the green **"Per 1,000 orders shipped"** strip, then point at its footnote. Slide **How many box sizes** from 6 to 12 and back. Briefly show the **padding stress test** table.
+**The idea in one line:** *one small thing, one big box.* The film opens and closes on the same table, the same item. In between, the software turns a pile of air into six boxes and a cut file. No stock footage, no globe, no "in a world where…".
 
-**EN:**
-> "BoxSuite picks six right-sized, height-adjustable box sizes for these orders. Against the same four stock boxes with the same mailers, total packaging drops by thirteen and a half percent, and orders within the EU's 2030 fifty-percent empty-space cap go from seven percent to twenty-five. Plastic film drops by half, mostly because these boxes are pre-scored to cut down to each item's height. A shop that already stocks ten sizes saves less — about seven percent. Switch to EU mode — metric sizes, no carrier rates — and packaging drops seven percent, with thirty percent of orders within the cap. Most orders are still over the cap — and the tool says so."
+**Why it won't look like an AI template**
 
-**繁中：**
-> 「BoxSuite 為這些訂單挑出六種合身、可調高度的箱子。和同樣打包方式的四款現貨箱相比，塑膠膜少一半、包材總重少 13.5%，空箱率在歐盟 2030 年 50% 上限以內的訂單從 7% 提升到 25%。已經備有十種尺寸的店家省得較少，約 7%。切到歐盟模式（公制尺寸、不看運費），同樣的比較方式下包材總重少 7.2%、塑膠緩衝少 44%。多數訂單仍然超標——工具會直接標出來。」
+| Template habit | What we do instead |
+|---|---|
+| Stock drone shots, smiling people at laptops | One real table, one real item, one real box, filmed on a phone. Practical objects beat renders. |
+| Screen recording played full-screen, end to end | Screens appear only as **close-ups of one thing moving** (a slider, a curve, a cut line), cropped and pushed in. The UI is never the shot; the change is. |
+| Kinetic-typography templates, every word flying in | One sentence on screen at a time, set still, then cut. Type never bounces. |
+| Wall-to-wall "inspiring" music | Silence and foley for the first 30 s. Music enters at the reveal, drops out for the honest part, comes back for the close. |
+| Every number at once | Four hero numbers in the whole film. Everything else lives in the README. |
+| Only wins | A full beat (Section 7) on what it does **not** solve. Keynotes never do this; judges notice. |
 
----
+**Look**
+- **Palette (from the app):** ink `#0f172a` background, kraft `#cfa172` for anything physical (cardboard, the dieline), cobalt `#2563eb` for BoxSuite's result, coral `#e11d48` only for waste and the cap line, white text. Nothing else.
+- **Type:** Space Grotesk (the app's display font, bundled in `src/fonts`) for words, JetBrains Mono for numbers and units. Hero numbers at 180–240 px on 1080p, tracking −2%. Subtitles in Noto Sans TC, 40 px, lower third, white at 90% on a 40% ink bar.
+- **Motion:** cuts, not transitions. Allowed moves: slow push-in (100% → 108% over the shot), hard cut on a sound, and one match cut per act. No spins, no glitches, no light leaks.
+- **Screen captures:** record at 2× the delivery size (browser zoom 125–150%, 4K capture) so you can crop to a single control and push in without blur. Hide the cursor, or use a large, slow custom cursor. Use a clean browser profile, no bookmarks bar, no extensions.
 
-## 3 · 1:15–1:50 — ML: "Never measured your products?"
-
-**Visual:** Step 2 → click **Sample Shopify Store (200 orders, sizes by ML)** (loads the bundled orders + products exports, 200 synthetic orders): the sidebar shows the order count, "SKU sizes estimated by ML", the cancelled/refunded orders excluded, the type mapping and "Measure these first", and the dashboard re-computes. Cut to **How We Calculate** → the Machine Learning card (hold 3 s).
-
-**EN:**
-> "A Shopify export has weights and product types, but no sizes. A nearest-neighbour model trained on eighty-five hundred real products estimates them from weight, product type, and simple listing counts — how long the title and description are and how many photos — so a shop can import its order history as-is. Box sets designed from these estimates keep about ninety percent of the waste saving on orders the model never saw. It plans the box set, and tells you which products to measure first."
-
-**繁中：**
-> 「Shopify 匯出檔有重量和商品類型，但沒有尺寸。用 8,500 筆真實商品訓練的最近鄰模型，從重量、商品類型和簡單的商品頁數量（標題與描述有多長、有幾張照片）來預估，店家的訂單紀錄可以直接匯入；用預估值設計的箱組，在模型沒看過的訂單上仍保有約九成的減廢效果。預估值用來規劃箱組，並列出哪些商品該先實測。」
-
----
-
-## 4 · 1:50–2:25 — From plan to boxes
-
-**Visual:** Step 2 → **Export Spec .CSV** (procurement list with quantities per 1,000 orders). Step 3 → drag the **3D fold preview** slider, click **Download 1:1 Factory .DXF**. Flash a terminal: `npm run benchmark` output, then `npm test` → **73 passed**.
-
-**EN:**
-> "The output is something a shop can act on Monday: which box sizes to order and how many per thousand orders — plain off-the-shelf sizes are an option too — plus 1:1 DXF cut files for the box maker. And in our rate model, smaller boxes also make the median order cheaper to ship — that's why a shop would actually switch."
-
-**繁中：**
-> 「產出的是店家週一就能用的東西：該訂哪些箱型、每千單要幾個——也可以只選一般現成尺寸——再加上工廠可直接用的刀模檔。而且在我們的運費模型裡，箱子變小也讓訂單運費中位數下降——這正是店家願意換的理由。」
+**Sound**
+- Foley you record yourself: the box flap, the air-pillow crinkle, tape gun, paper fold. Record close (phone 20 cm away, quiet room).
+- Music: a single minimal pulse or piano piece, around 90–100 BPM, licensed (e.g. from your editor's royalty-free library). Avoid tracks tagged "corporate", "inspiring" or "epic".
+- VO: your own voice, recorded close to the mic in a closet or under a blanket, slow (about 140 words a minute). A real voice with a slight accent beats a synthetic one. If you use text-to-speech, say so in the Devpost.
 
 ---
 
-## 5 · 2:25–2:40 — Close
+## 1 · Shot list at a glance
 
-**Visual:** Return to the Step 2 per-1,000-orders strip; end card with the live URL (boxsuite-airzero.vercel.app) and GitHub repo (github.com/CYC583/boxsuite-airzero).
+| # | Time | Act | What the viewer sees | Hero element |
+|---|---|---|---|---|
+| 1 | 0:00–0:14 | Cold open | A tiny item drops into a big box; air pillows pour in | **75% air** |
+| 2 | 0:14–0:30 | The scale | The pillows pile up; the EU cap line appears | **65 kg** of plastic per 1,000 orders · **7%** pass |
+| 3 | 0:30–0:40 | Reveal | A flat dieline folds itself into a box; the name | **BoxSuite** |
+| 4 | 0:40–1:02 | It reads your orders | Orders pour in; one order packs itself in 3D | 10,000 real orders |
+| 5 | 1:02–1:28 | It finds the boxes | The curve; the slider; six boxes line up | **−13.5%** |
+| 6 | 1:28–1:50 | It proves it | Orders split in half; 25 shops drop in as dots | −13.7% on unseen orders |
+| 7 | 1:50–2:10 | It hands you the boxes | The cut file draws itself; a paper model folds on the table | $5.32 a parcel |
+| 8 | 2:10–2:30 | What it doesn't solve | Screen goes quiet; one honest number | 74.6% still over |
+| 9 | 2:30–2:45 | Close | Same table, same item, a box that fits | URL |
 
-**EN:**
-> "BoxSuite: measured on real orders, honest about what's left, and free in any browser. Less plastic, less cardboard — starting with the next order."
+---
 
-**繁中：**
-> 「BoxSuite：用真實訂單量測、誠實面對還沒解決的部分，打開瀏覽器就能免費用。少塑膠、少紙板，從下一張訂單開始。」
+## 2 · The script
+
+### Shot 1 · 0:00–0:14 · Cold open — "75% air"
+
+**Picture (live action).** Top-down, phone locked on a tripod or a stack of books, plain table, window light from one side.
+1. (0:00) Black. Sound only: a cardboard flap opening.
+2. (0:02) Hard cut to the empty table. A hand sets down a big box (a 12×10×8 in or 30×25×20 cm shipper).
+3. (0:04) A small item drops in (a phone case, a lipstick, a paperback; something people buy online). It looks lost.
+4. (0:06) Air pillows pour in from above, filling the box. Real pillows, real crinkle. Speed-ramp the pour slightly: 100% → 150% → 100%.
+5. (0:11) The flaps close. Hold one beat.
+6. (0:12) White text, centered, mono: **75% air.**
+
+**VO:** *(none until 0:09)*
+> "The average box we ship is mostly air."
+
+**繁中字幕：** 「我們寄出的箱子，大多裝的是空氣。」
+
+**Sound:** flap, thud, pillows (loud, close), flaps. No music.
+
+**Production note:** the 75% is the average empty space of the assumed 4-box stock set on 10,000 Olist orders. Shoot 3–4 takes of the pour; the take where one pillow bounces out is usually the best one.
+
+---
+
+### Shot 2 · 0:14–0:30 · The scale — "65 kg"
+
+**Picture (motion graphics over live action).**
+1. (0:14) Match cut: the closed box, now as a flat kraft-colored square on ink. It multiplies into a grid of 1,000 small boxes (a 40×25 grid, built in two beats, not one at a time).
+2. (0:19) The grid fades to 20%. In front of it, coral air pillows fall and pile into a heap. Counter in mono, bottom right: `65 kg`.
+3. (0:24) A coral horizontal line slides in across the heap: the EU 50% cap. Label, small: `EU empty-space cap · 2030`.
+4. (0:26) Of the 1,000 boxes, 72 light up white (7.2%). The rest stay dim.
+
+**On screen:**
+- 0:19 `65 kg of plastic film · every 1,000 orders`
+- 0:26 `7% of orders pass`
+
+**VO:**
+> "Replay ten thousand real orders through four stock box sizes, and every thousand parcels ship sixty-five kilos of plastic film. From 2030, Europe caps empty space at fifty percent. Seven percent of these orders pass."
+
+**繁中字幕：** 「把一萬筆真實訂單放進四款現貨箱重播一遍：每一千個包裹，要用掉 65 公斤塑膠膜。2030 年起，歐盟把空箱率上限定在 50%。這些訂單裡，只有 7% 合格。」
+
+**Sound:** a low, slow pulse starts under the grid and stops dead at 0:29.
+
+**Production note:** build the grid and heap in any motion tool (After Effects, Motion, Keynote's Magic Move, or code). The 72 lit boxes should be scattered, not clustered.
+
+---
+
+### Shot 3 · 0:30–0:40 · Reveal
+
+**Picture.**
+1. (0:30) Black and silent for half a second.
+2. (0:30.5) A flat kraft dieline (the app's FEFCO 0201 cut pattern) lies on ink. Score lines glow cobalt one by one, then the panels fold up into a closed box. Capture this from the app's **3D fold preview** (Step 3), recolored, or rebuild it from the exported `.DXF`.
+3. (0:36) The box settles. The wordmark fades in under it: **BoxSuite**.
+4. (0:37.5) Subline, smaller: `Right-size every box. From your own orders.`
+
+**VO:** *(none; let the fold breathe)*
+
+**繁中字幕：** 「BoxSuite——用你自己的訂單，讓每個箱子剛剛好。」
+
+**Sound:** a paper-fold foley on each fold, then the music's first full chord lands as the wordmark appears.
+
+---
+
+### Shot 4 · 0:40–1:02 · It reads your orders
+
+**Picture (screen close-ups).**
+1. (0:40) A CSV file icon and a Shopify export drop onto the app's import area. Crop tight on the drop zone; push in.
+2. (0:44) The order count rolls up in mono: `10,000 orders`. Behind it, out of focus, the order table scrolls.
+3. (0:48) Cut to the 3D studio (Step 1). One real order packs itself: the items place one by one in a right-sized box. Slow orbit, 15° over 4 s. Air pillows toggle off, then on, in the stock box beside it: the difference is visible without words.
+4. (0:56) Close-up of the ML panel: a product with no dimensions gets an estimate. One line of text appears on screen.
+
+**On screen:**
+- 0:56 `No sizes in your export? It estimates them.`
+
+**VO:**
+> "BoxSuite reads the orders a shop already has — a spreadsheet, or a Shopify export. It packs every order in 3D, item by item. No sizes in your export? A small model trained on eighty-five hundred real products estimates them, and a box set planned from those estimates keeps about ninety percent of the saving."
+
+**繁中字幕：** 「BoxSuite 直接讀店家手上的訂單：一份試算表，或 Shopify 匯出檔。每一筆訂單都在 3D 裡逐件裝箱。匯出檔沒有尺寸？用 8,500 件真實商品訓練的小模型會幫你估；用估計值規劃的箱組，仍保有約九成的減量效果。」
+
+**Production note:** 92.0% (k-NN with listing features) and 91.0% (weight only) are the measured figures; "about ninety percent" covers both honestly. Record the 3D orbit with the browser at 150% zoom on a 4K display.
+
+---
+
+### Shot 5 · 1:02–1:28 · It finds the boxes — "−13.5%"
+
+**Picture.**
+1. (1:02) Close-up: the **number of box sizes** slider in Step 2. A finger-like cursor drags it from 3 to 12 and back to 6. Only the slider and the number next to it are in frame.
+2. (1:08) Cut to the packaging-vs-sizes curve (`docs/charts/search-vs-rules.png` rebuilt as an animated line, or captured from the app). The cobalt line (BoxSuite) draws left to right; the orange line (the "stock what you use most" rule) draws after it, above it.
+3. (1:15) Six boxes, as kraft outlines, slide in from the right and line up by size on ink. Each one gets its size label in mono.
+4. (1:19) The boxes step back. The hero number fills the frame in cobalt: **−13.5%**. Under it, small: `total packaging · vs. 4 stock sizes with the same mailers`.
+5. (1:24) A second, smaller line appears below: `EU mode −7.2% · orders within the cap 7% → 30%`.
+
+**VO:**
+> "Then it searches for the six sizes that waste the least — scoring every candidate by actually packing the orders. Against the same four stock boxes, with the same paper mailers, total packaging falls thirteen and a half percent. In EU mode, seven percent, and four times as many orders meet the cap."
+
+**繁中字幕：** 「接著它找出最不浪費的六種尺寸——每個候選尺寸，都用真的把訂單裝進去來評分。和同樣四款現貨箱、同樣紙袋相比，包材總重減少 13.5%。歐盟模式下減少 7.2%，符合上限的訂單變成四倍。」
+
+**Production note:** 7.2% → 30.3% within the cap is ×4.2; "four times as many" is accurate. Do not say "plastic −50%" here: most of that comes from pre-scored heights, and saying it without that context overclaims.
+
+---
+
+### Shot 6 · 1:28–1:50 · It proves it
+
+**Picture.**
+1. (1:28) The 10,000 orders as a field of small kraft dots. A vertical cobalt line slices it in half: left half labelled `designed on`, right half `tested on`.
+2. (1:33) The right half lights up. Number: **−13.7%** `on orders it never saw`.
+3. (1:38) The field dissolves into 25 dots that drop, one by one with a soft tick each, onto a horizontal axis (the per-shop chart, `docs/charts/per-seller.png`, top row, rebuilt as animation). 23 land on the "lighter" side, 2 on the "heavier" side. Do not hide the 2.
+4. (1:45) Text: `25 real shops · 23 lighter`.
+
+**VO:**
+> "We didn't stop at one number. Design on half the orders, test on the other half: thirteen point seven percent. Split by shop — twenty-five real sellers, each designing on its past and tested on its future — twenty-three come out lighter. Two don't. We show those too."
+
+**繁中字幕：** 「我們不只給一個數字。用一半訂單設計、另一半測試：13.7%。再按店家拆開——25 個真實賣家，各自用過去的訂單設計、用之後的訂單檢驗——23 家變輕。有 2 家沒有，我們也照樣列出來。」
+
+**Sound:** each dot is a soft wooden tick; the two heavier dots get a lower tick.
+
+**Production note:** the per-shop numbers are the US-mode, vs.-4-stock-sizes row, later half of each shop's orders (median −25.7%, 23 of 25 lighter).
+
+---
+
+### Shot 7 · 1:50–2:10 · It hands you the boxes — "$5.32"
+
+**Picture.**
+1. (1:50) Close-up of the `.DXF` cut file: cut lines draw in white, crease lines in kraft, multi-depth score lines in cobalt. Capture from the Step 3 preview or open the exported file in any CAD viewer.
+2. (1:55) **Live action, the signature shot:** the same dieline, printed at small scale on paper, lies on the same table as Shot 1. A hand cuts it out and folds it into a small box in one continuous take (speed it up 4×).
+3. (2:02) Text over the folded paper box: `No die. No machine. Order from any box maker.`
+4. (2:05) A cost card, mono, three lines building one by one:
+   `box premium for pre-scored sizes   + included`
+   `20 s to cut a box down            + included`
+   `median parcel still saves          $5.32`
+
+**VO:**
+> "What you get is a list of boxes to order, and one-to-one cut files a box maker can use as they are. No cutting die, no machine. Add the real price of pre-scored boxes and the time to cut them down, and the median US parcel still saves five dollars thirty-two."
+
+**繁中字幕：** 「你拿到的是一張要訂的箱型清單，和箱廠可以直接用的 1:1 刀模檔。不用刀模、不用機器。把預壓線箱的實際價差、和裁箱的人工都算進去，美國每個包裹的運費中位數仍省 5.32 美元。」
+
+**Production note:** $5.32 uses Uline's highest multi-depth premium we found (+$0.51) and 20 s of labour at the BLS median packer wage ($17.44/h); custom-size premiums are not included (see RESULTS_DETAIL, Switching costs). Print the dieline at 25% scale on A4 or Letter card stock so it folds cleanly.
+
+---
+
+### Shot 8 · 2:10–2:30 · What it doesn't solve
+
+**Picture.**
+1. (2:10) Music cuts out. The frame goes to ink. Silence for one full second.
+2. (2:11.5) One number, white, mono, no color: **74.6%**. Under it: `of orders are still over the 2030 cap.`
+3. (2:17) Under that, smaller, one line at a time:
+   `Most are single items. A fixed box set has a ceiling.`
+   `This is a simulation on public data. No shop has run it yet.`
+4. (2:25) Last line, cobalt: `Next: a 30-day pilot with a real shop.`
+
+**VO:**
+> "And here's what it doesn't solve. Three out of four orders are still over the cap — most are a single item, and no set of boxes fixes that alone. Everything you've seen is a simulation on public data. The next step is a thirty-day pilot in a real shop."
+
+**繁中字幕：** 「還有，它沒解決的事：四筆訂單裡，仍有三筆超過上限——大多是單件商品，光靠換箱子解決不了。你剛剛看到的，都是用公開資料做的模擬。下一步，是在一家真的店裡試跑 30 天。」
+
+**Sound:** room tone only. Let it feel uncomfortably quiet.
+
+---
+
+### Shot 9 · 2:30–2:45 · Close
+
+**Picture.**
+1. (2:30) Back to the table from Shot 1, same framing, same light. The same small item. This time a small, right-sized box. The item goes in; two or three pillows, not thirty. Flaps close. Tape-gun sound.
+2. (2:37) Hold on the closed box for one beat.
+3. (2:38) Cut to ink. Wordmark, then the URL in mono: `boxsuite-airzero.vercel.app`. Under it, small: `Free · runs in your browser · your orders never leave it`.
+4. (2:43) GitHub line fades in: `github.com/CYC583/boxsuite-airzero`.
+
+**VO:**
+> "Less air. Less plastic. Less cardboard. Starting with the next order."
+
+**繁中字幕：** 「少一點空氣，少一點塑膠，少一點紙板。從下一張訂單開始。」
+
+**Sound:** the music's last chord lands on the tape gun, then fades with the URL.
+
+---
+
+## 3 · Capture checklist (the website keeps changing)
+
+The script never depends on where a button sits, only on what changes on screen. Capture the screen shots **last**, after the final version is live, in this order (the most layout-sensitive first, so a late UI change costs the least):
+
+| Shot | What to capture | Where in the app | If the UI moved |
+|---|---|---|---|
+| 4.1 | CSV / Shopify file dropped on the import area | Step 2, import | Any file drop that loads orders works |
+| 4.2 | Order count rolling up | Step 2 after import | Re-create the counter in motion graphics |
+| 4.3 | One order packing in 3D, slow orbit, pillows on/off | Step 1, 3D studio | Must be the real app (this is the proof it works) |
+| 4.4 | A product with no size getting an estimate | Step 2, Shopify sample → "Measure these first" | Any ML estimate row works |
+| 5.1 | Box-size slider 3 → 12 → 6 | Step 2 | Any control that changes K |
+| 5.2 | The packaging-vs-sizes curve | Step 2 trade-off chart, or rebuild from `docs/charts/search-vs-rules.json` | Rebuild from the JSON |
+| 3, 7.1 | Dieline folding; DXF lines drawing | Step 3, 3D fold preview and `.DXF` export | Rebuild from the exported `.DXF` |
+| 6 | Hold-out split and per-shop dots | Rebuild from `docs/charts/per-seller.json` | Data-driven, not UI-dependent |
+
+**Before recording:** freeze the deploy you record from (note the commit hash in the video description), set the browser to the same zoom for every capture, switch the app to English, and close every other tab.
+
+**Live-action props:** one small product, one oversized box (about 30×25×20 cm), one right-sized box, a bag of real air pillows, a tape gun, the printed dieline on card stock, scissors, a plain table, a window.
+
+---
+
+## 4 · Full voice-over (for recording in one take)
+
+> The average box we ship is mostly air.
+>
+> Replay ten thousand real orders through four stock box sizes, and every thousand parcels ship sixty-five kilos of plastic film. From 2030, Europe caps empty space at fifty percent. Seven percent of these orders pass.
+>
+> BoxSuite reads the orders a shop already has — a spreadsheet, or a Shopify export. It packs every order in 3D, item by item. No sizes in your export? A small model trained on eighty-five hundred real products estimates them, and a box set planned from those estimates keeps about ninety percent of the saving.
+>
+> Then it searches for the six sizes that waste the least — scoring every candidate by actually packing the orders. Against the same four stock boxes, with the same paper mailers, total packaging falls thirteen and a half percent. In EU mode, seven percent, and four times as many orders meet the cap.
+>
+> We didn't stop at one number. Design on half the orders, test on the other half: thirteen point seven percent. Split by shop — twenty-five real sellers, each designing on its past and tested on its future — twenty-three come out lighter. Two don't. We show those too.
+>
+> What you get is a list of boxes to order, and one-to-one cut files a box maker can use as they are. No cutting die, no machine. Add the real price of pre-scored boxes and the time to cut them down, and the median US parcel still saves five dollars thirty-two.
+>
+> And here's what it doesn't solve. Three out of four orders are still over the cap — most are a single item, and no set of boxes fixes that alone. Everything you've seen is a simulation on public data. The next step is a thirty-day pilot in a real shop.
+>
+> Less air. Less plastic. Less cardboard. Starting with the next order.
+
+About 320 words: roughly 2:15 at 140 words a minute, which leaves room for the silences in Shots 1, 3 and 8.
+
+## 5 · Number check
+
+| On screen / in VO | Value | Source |
+|---|---|---|
+| 75% air | 75.1% average empty space, 4 stock sizes, same mailers | `npm run benchmark`, US headline |
+| 65 kg plastic film per 1,000 | 65.5 kg | same |
+| 7% pass the cap | 7.2% | same |
+| 8,500 products, about 90% of the saving | 8,525 SKUs; 92.0% (listing features), 91.0% (weight only) | `npm run train:dims` |
+| −13.5% · −7.2% · cap 7% → 30% (×4.2) | US and EU headline | `npm run benchmark` |
+| −13.7% on unseen orders | US like-for-like, designed on even orders, scored on odd | `npm run benchmark`, out of sample |
+| 25 shops, 23 lighter | US vs. 4 stock sizes, later half of each shop's orders | `npm run benchmark`, per shop |
+| $5.32 median saving | with +$0.51 multi-depth premium and 20 s cut-down at $17.44/h | `npm run benchmark`, US switching costs |
+| 74.6% still over the cap | US headline | `npm run benchmark` |

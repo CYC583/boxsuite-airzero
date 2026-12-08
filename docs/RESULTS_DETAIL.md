@@ -17,6 +17,8 @@ Both modes use **one headline metric, total packaging mass (board + plastic film
 | Orders within the 50% cap | 7.2% → 25.4% (74.6% still over) | 7.2% → 30.3% (69.8% still over) |
 | Per 50,000 orders / yr | ≈4.8 t packaging · ≈11.8 t CO₂e | ≈2.6 t packaging · ≈3.6 t CO₂e (European factors) |
 
+**Out of sample** (box set designed on the even-numbered half of the orders, scored on the odd half, against the same baseline): −13.7% (US) and −7.5% (EU), vs. −14.0% / −6.9% designed and scored on the even half; within the cap on the held-out half 7.1% → 27.7% (US) and 7.1% → 30.9% (EU).
+
 Other baselines, all on the same orders: US vs. 6 stock sizes −8.2%, vs. 10 −6.6%, 4 sizes vs. 4 −3.2%; **status quo** (4 stock sizes, boxes only — no mailers, no diagonal placement) −15.1%, cap 5.3% → 25.4%. The attribution, stock-size-only, out-of-sample, padding and void-fill checks below are against that status quo, because they switch packing features on one at a time.
 
 ## Attribution
@@ -39,6 +41,7 @@ Choosing sizes does most of the board saving; **multi-depth boxes cut the remain
 Does the box-set search add anything a shop could not get with a simple rule? Two rules a shop could follow without BoxSuite, on the same 10,000 orders with the same candidate sizes and packing features (`src/engine/simpleRules.ts`; printed by `npm run benchmark`, locked by `tests/slow/headlineSnapshot.test.ts`; each comparison counts only orders every set in it can pack):
 
 - **Most-used sizes:** every order votes for the smallest candidate box it fits in on its own; stock the K − 1 most-voted sizes plus the same fallback box the search keeps. The rule sees all 10,000 orders; the search designs on a 350-order sample.
+- **Volume quantiles:** sum each order's item volume, take the K − 1 quantiles at 1/K, 2/K, …, and stock the candidate box closest to 1.45× each (headroom for shape), plus the fallback box. The heuristic the in-app solver arena also runs.
 - **Multi-depth stock boxes:** keep the 4 stock sizes but buy them pre-scored (US: 12×10×8 at 4/6 in, 16×12×10 at 6/8 in, …; metric: 50 mm steps).
 
 ![Packaging per 1,000 orders vs. number of box sizes: BoxSuite search, the most-used-sizes rule, and the 4 stock sizes with and without multi-depth](charts/search-vs-rules.png)
@@ -50,6 +53,7 @@ At K = 6 (the app default), kg per 1,000 orders:
 | 4 stock sizes (headline baseline) | 713.6 | 65.5 | 7.2% | 707.5 | 65.1 | 7.2% |
 | 4 stock sizes, multi-depth | 690.3 | 40.4 | 13.7% | 678.1 | 36.0 | 16.7% |
 | 6 most-used sizes (rule) | 643.6 | 34.0 | 26.2% | 822.2 | 49.5 | 25.1% |
+| 6 volume-quantile sizes (rule) | 827.7 | 55.4 | 13.7% | 830.9 | 51.4 | 15.9% |
 | **BoxSuite 6 (search)** | **617.6** | 32.7 | 25.4% | **656.3** | 36.5 | 30.3% |
 
 Search vs. the most-used rule at every K (total packaging, lower is better):
@@ -58,6 +62,19 @@ Search vs. the most-used rule at every K (total packaging, lower is better):
 |---|---|---|---|---|---|---|
 | US | −35.4% | −15.7% | −4.0% | −0.2% | −2.1% | −2.2% |
 | EU | −13.3% | −14.9% | −20.2% | −10.9% | −11.8% | −5.3% |
+
+Against the volume-quantile rule the search is 12.9–29.8% lighter (US) and 9.9–40.7% (EU) at every K.
+
+**Ablation: what the simulated-annealing step adds.** The search is greedy forward selection (add the candidate size that lowers the sampled orders' 3D-packed cost the most, K − 1 times) followed by 80 seeded simulated-annealing swaps. With the swaps switched off (`saIterations: 0`), kg per 1,000 orders:
+
+| K | 3 | 4 | 6 | 8 | 10 | 12 |
+|---|---|---|---|---|---|---|
+| US greedy only | 874.1 | 691.1 | 617.6 | 595.8 | 583.2 | 574.8 |
+| US with annealing | 799.1 | 691.1 | 617.6 | 595.8 | 583.2 | 574.8 |
+| EU greedy only | 751.7 | 704.2 | 656.3 | 606.8 | 596.3 | 582.6 |
+| EU with annealing | 751.7 | 709.4 | 656.3 | 616.8 | 596.1 | 582.6 |
+
+At the app default (6 sizes) the greedy step alone picks the same set in both modes; annealing only pays off at K = 3 in US mode (−8.6%). In EU mode at K = 4 and 8 it ends slightly heavier, because the search objective also penalises orders over the 50% cap (K = 8: 36.2% within the cap vs. 35.1% greedy only). The value is in scoring every candidate by actually packing the orders in 3D, not in the annealing.
 
 **Reading it honestly:**
 - **US:** the search matters most when a shop stocks few sizes (K = 3–4). At K = 6 the most-used rule gets within 4% of the search and has slightly more orders within the cap (26.2% vs. 25.4%); at K = 8 the two are level. Against the 4-box baseline, most of the US gain comes from stocking more, well-chosen sizes, which the rule also does.
@@ -98,7 +115,29 @@ Data: the top 25 of 2,994 sellers, ranked by orders whose items all come from on
 - **Thicker cushioning for fragile goods** (box set re-optimized at each padding, `npm run benchmark`): 1 cm per side −11.2% (cap 3.8% → 18.3%); 2 cm −5.7% (1.4% → 6.3%). The in-app padding table instead re-packs the *same* box set at each padding, so its rows differ (e.g. 1 cm: 16.3% within cap). Less padding than needed would trade packaging for breakage, which costs far more than the box; fragile SKUs should keep their padding, and the pilot would track damage claims.
 - **Multi-item orders only** (3,000): −9.3%, within cap 7.3% → 34.7%.
 - **Still over the 2030 cap:** 74.6% of orders in US mode. 90% of orders are a single item, where a fixed box set has a ceiling; the main remaining lever is shipping sturdy items in their own packaging. 12 sizes → 36.1% within the cap; 12 sizes + shipping sturdy single items in their own packaging (an Art. 24 exemption) → 64.2% (upper bound: assumes every non-fragile single item qualifies). Thicker cushioning keeps the material savings but sharply lowers cap compliance — fragile goods need a different fix.
-- **Switching cost:** regular slotted boxes need no cutting die or machine, so there is no up-front tooling. The costs are shelf space for 2 more sizes than the assumed 4-box set, using up the old boxes, the multi-depth cut-down time above, and any price premium for custom sizes — unknown until the supplier quotes, which is why they come last. For US shipping, the typical order's shipping saving in our rate model is far larger than a plausible per-box premium; the pilot would confirm it.
+- **Switching cost:** regular slotted boxes need no cutting die or machine, so there is no up-front tooling. The remaining costs are priced in [Switching costs (US)](#switching-costs-us), plus shelf space for 2 more sizes and using up the old boxes.
+
+<a id="switching-costs-us"></a>
+
+## Switching costs (US)
+
+The rate model prices every box by its board area, so it has no premium for pre-scored (multi-depth) or custom sizes and no labour. We add them from public figures (opened 8 December 2026) and recompute each order's saving on the same matched orders as the headline (`savingAfterSwitchingCosts` in [`benchmarkHeadline.ts`](../src/engine/benchmarkHeadline.ts); printed by `npm run benchmark`, locked by the headline snapshot test):
+
+- **Pre-scored premium:** Uline multi-depth vs. a plain box of the same size at 500 units: 12×10×8 in $1.19 vs. $1.02 (+$0.17), 10×8×8 $1.14 vs. $0.76 (+$0.38), 16×12×12 $2.11 vs. $1.60 (+$0.51). We charge the highest, +$0.51, on every multi-depth carton (976 per 1,000 orders in the default set).
+- **Labour:** 20 s per cut-down (our assumption; the pilot would time it) at the BLS median wage for hand packers, $17.44/h (OEWS May 2025, SOC 53-7064): $0.10 per cut, on 569 of every 1,000 orders.
+- **Custom sizes:** Uline does not sell custom sizes. The only public price we found is Packwire's printed white 12×10×8 in box, $4.28 each at 500 units, +$3.26 over Uline's plain stock box; a plain kraft custom box would likely cost less (our inference), but we found no public price. 880 of every 1,000 orders ship in one of the default set's custom (DIM-safe) sizes.
+
+| US box set, like-for-like vs. 4 stock sizes | Packaging | Saving per order, median | Orders that cost more |
+|---|---|---|---|
+| Phase 1: 6 off-the-shelf sizes (no custom, not pre-scored) | −11.3% | $4.84 | 31.7% |
+| Phase 2: + pre-scored stock boxes (+$0.51 each, cut-down labour) | −12.2% | $4.33 | 20.3% |
+| Default set, rate model only | −13.5% | $5.83 | 3.5% |
+| Default set, + pre-scored premium and labour | −13.5% | $5.32 | 6.8% |
+| Default set, + custom premium of +$3.26 a box | −13.5% | $2.06 | 32.1% |
+
+- **Break-even:** with the pre-scored premium and labour included, the median order stops saving money at a custom-size premium of about $5.31 a box.
+- **Reading it:** the shipping side dominates (smaller boxes bill less dimensional weight, and fewer orders hit the Additional Handling Surcharge: 9.6% → 4.1%); box premiums mostly change how many orders cost a little more. A shop that does not want custom sizes still gets −11.3% packaging with off-the-shelf boxes.
+- **Caveats:** Uline was running a carton sale when we looked, so some prices may be promotional; the rate model is our Zone-5 approximation, not a carrier quote. EU mode has no money figures, and its sizes are metric stock sizes (no custom sizes); a public EU price for a 300×200×150 mm single-wall box is about €0.50–0.55 before VAT (KK Verpackungen, 225–900 units).
 
 ## Size estimator (ML) details
 
@@ -156,9 +195,9 @@ The metric 4-box set is 300×250×200, 400×300×250, 550×450×350 and 800×600
 - **Measured empty space.** DS Smith (with Forbes Insights, 2018) ordered 498 products in 7 categories from 44 online retailers in 5 countries and measured the empty space in 190 deliveries: category averages from **18% (clothing and footwear) to 64% (glassware)**. Our assumed 4-box sets average **76%** empty on the 10,000 Olist orders (76.4% for the US inch set, 76.0% for the EU metric set), above that whole range. The excerpt we could read does not say how DS Smith measured empty space (PPWR Art. 24 counts all void fill as empty, as we do), so the figures are not strictly comparable. With mailers and diagonal placement available (the headline baseline) the US set averages 75.1%. Our reading: the 4-box baseline is on the wasteful side, which makes the −13.5% headline the upper end of the like-for-like range (and the status-quo −15.1% higher still); −8.2% (vs. 6 stock sizes) to −6.6% (vs. 10) are the safer figures. Per shop, against 10 stock sizes, the median is −10.4% (US) and −13.6% (EU) on later orders ([per shop](#per-shop-the-25-largest-olist-sellers)).
 - **How many sizes are stocked.** DHL's carton-set study (Singh & Ardjmand, *Journal of Business Logistics*, 2020) describes a technology warehouse with **9** carton sizes, and 5–7% shipping-cost savings from re-choosing sizes across three warehouses; more sizes raise utilisation but add inventory and sourcing cost. We found no public count of sizes stocked by small shops, so "4 sizes" remains our assumption.
 - **Not used:** a DHL trend report is quoted in the press as finding ~24% empty space in e-commerce parcels, but we could not open the report itself, and consumer/executive survey figures (e.g. DS Smith's) are opinions, not measurements.
-- **Not found:** public price ranges and minimum order quantities for stock vs. custom corrugated boxes that we could cite; supplier quotes remain the pilot step.
+- **Box prices:** public stock and multi-depth prices are in [Switching costs (US)](#switching-costs-us); for custom sizes we found only one printed-box price, so supplier quotes remain the pilot step.
 
-Sources: [DS Smith / Forbes Insights 2018](https://www.dssmith.com/contentassets/e2ffc8d49a734fe48f0ff43b5814e175/dssp-livre-blanc-empty-space-fr.pdf) · [Supply Chain Dive on Singh & Ardjmand](https://www.supplychaindive.com/news/dhl-carton-utilization-set-optimization-research-warehouse-box-shipping-cost-ecommerce-order/593164/) (doi:10.1111/jbl.12255) · [FEFCO 2021 footprint](https://www.fefco.org/sites/default/files/files/The%20carbon%20footprint%20of%20corrugated%20packaging%202021.pdf) · [Plastics Europe eco-profiles](https://plasticseurope.org/?p=263) · [Eurostat ten00063](https://ec.europa.eu/eurostat/databrowser/view/ten00063/default/table) · [Eurostat env_waspac](https://ec.europa.eu/eurostat/databrowser/view/env_waspac/default/table)
+Sources: [Uline 12×10×8 multi-depth](https://www.uline.com/Product/Detail/S-15034) · [Uline 16×12×12 multi-depth](https://www.uline.com/Product/Detail/S-539) · [BLS OEWS](https://www.bls.gov/oes/) · [Packwire custom boxes](https://www.packwire.com/custom-shipping-boxes) · [KK Verpackungen 300×200×150](https://www.kkverpackungen.de/detail/index/sArticle/3014) · [DS Smith / Forbes Insights 2018](https://www.dssmith.com/contentassets/e2ffc8d49a734fe48f0ff43b5814e175/dssp-livre-blanc-empty-space-fr.pdf) · [Supply Chain Dive on Singh & Ardjmand](https://www.supplychaindive.com/news/dhl-carton-utilization-set-optimization-research-warehouse-box-shipping-cost-ecommerce-order/593164/) (doi:10.1111/jbl.12255) · [FEFCO 2021 footprint](https://www.fefco.org/sites/default/files/files/The%20carbon%20footprint%20of%20corrugated%20packaging%202021.pdf) · [Plastics Europe eco-profiles](https://plasticseurope.org/?p=263) · [Eurostat ten00063](https://ec.europa.eu/eurostat/databrowser/view/ten00063/default/table) · [Eurostat env_waspac](https://ec.europa.eu/eurostat/databrowser/view/env_waspac/default/table)
 
 ## Data caveat
 

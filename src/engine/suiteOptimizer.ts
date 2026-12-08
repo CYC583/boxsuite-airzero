@@ -184,6 +184,8 @@ export function optimizeBoxSuite(params: {
   computeFullPareto?: boolean;
   seed?: number;
   baselineMode?: BaselineMode;
+  /** Simulated-annealing swap iterations after the greedy warm start (default 80; 0 = greedy only, for ablation) */
+  saIterations?: number;
 }): SuiteOptimizationOutput {
   const { orders, options } = params;
   const tStart = typeof performance !== "undefined" ? performance.now() : Date.now();
@@ -269,14 +271,15 @@ export function optimizeBoxSuite(params: {
       }
     }
 
-    // Simulated Annealing swap refinement (80 iterations)
+    // Simulated Annealing swap refinement (80 iterations unless saIterations says otherwise)
+    const saIterations = params.saIterations ?? 80;
     let current = [...selected];
     let currentCost = evalIndexSet(current);
     let best = [...current];
     let bestCost = currentCost;
     let temp = 15.0;
 
-    for (let iter = 0; iter < 80; iter++) {
+    for (let iter = 0; iter < saIterations; iter++) {
       const swapPos = Math.floor(rng() * current.length);
       const newBox = Math.floor(rng() * pool.length);
       if (current.includes(newBox)) {
