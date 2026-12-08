@@ -18,17 +18,18 @@
     "sample:shopify": "npx tsx scripts/make-shopify-sample.ts",
     "prepare:features": "npx tsx scripts/prepare-olist-features.ts",
     "test:fast": "vitest run tests/unit",
-    "test:slow": "vitest run tests/slow"
+    "test:slow": "vitest run tests/slow",
+    "prepare:sellers": "npx tsx scripts/prepare-olist-sellers.ts"
   },
   "dependencies": {
+    "@react-three/drei": "^10.0.4",
+    "@react-three/fiber": "^9.0.4",
     "lucide-react": "^0.475.0",
     "next": "^15.2.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "recharts": "^2.15.1",
-    "three": "^0.174.0",
-    "@react-three/fiber": "^9.0.4",
-    "@react-three/drei": "^10.0.4"
+    "three": "^0.174.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.51.0",

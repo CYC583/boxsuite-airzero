@@ -4,6 +4,8 @@ import React, { useMemo } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls, Edges, ContactShadows } from "@react-three/drei";
 import { DimensionsIn } from "@/engine/types";
+import { TRANSLATIONS } from "@/i18n/translations";
+import { Safe3D } from "@/components/Safe3D";
 
 interface PalletCanvas3DProps {
   baselineBoxIn: DimensionsIn;
@@ -224,7 +226,10 @@ export function PalletCanvas3D({
         )}
       </div>
 
-      <div className="h-[290px] w-full bg-stage">
+      <Safe3D
+        labels={TRANSLATIONS[isZh ? "zh-TW" : "en"].fallback3d}
+        className="h-[290px] w-full bg-stage"
+      >
         <Canvas
           shadows
           camera={{ position: [0, 8.2, 13.5], fov: 36 }}
@@ -256,7 +261,7 @@ export function PalletCanvas3D({
             target={[0, 2.2, 0]}
           />
         </Canvas>
-      </div>
+      </Safe3D>
     </div>
   );
 }

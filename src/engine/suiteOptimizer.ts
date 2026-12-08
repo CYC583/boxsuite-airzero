@@ -122,7 +122,7 @@ export interface SuiteOptimizationOutput {
   sampleResultsBaseline: OrderPackingResult[];
   sampleResultsOptimized: OrderPackingResult[];
   /** Per-order saving (baseline − BoxSuite cost) on matched orders; the mean is skewed by large parcels */
-  savingPerOrderUsd: { p25: number; median: number; p75: number };
+  savingPerOrderUsd: { p25: number; median: number; p75: number; shareMoreExpensive: number };
   /** Median shipping + packaging cost per order on matched orders */
   medianCostPerOrderUsd: { baseline: number; optimized: number };
 }
@@ -141,40 +141,17 @@ export function evaluateSuiteOnOrders(
 }
 
 /**
- * Outer-layer Box-Suite Optimizer:
- * 1. Always anchors the largest fallback box so 100% of packable orders succeed.
- * 2. Uses fast deterministic Greedy Forward Selection + Simulated Annealing swap
- *    refinement on a stratified subsample to find the Pareto-optimal K-box suite
- *    for every K in [3..maxK] minimizing composite cost (shipping + board + void + PPWR).
- * 3. Replays the FULL order dataset on the selected suite for exact, auditable metrics.
+ * The candidate sizes a box set is chosen from, plus the fallback box every set keeps.
+ * Shared by the optimizer and the simple-rule baseline (simpleRules.ts) so both pick
+ * from exactly the same sizes.
  */
-export function optimizeBoxSuite(params: {
-  orders: Order[];
-  targetK: number;
-  options: PackingOptions;
-  customBaselineSuite?: BoxSpec[];
-  annualizedOrders?: number;
-  computeFullPareto?: boolean;
-  seed?: number;
-  baselineMode?: BaselineMode;
-}): SuiteOptimizationOutput {
-  const { orders, options } = params;
-  const tStart = typeof performance !== "undefined" ? performance.now() : Date.now();
-  const targetK = Math.max(3, Math.min(12, params.targetK));
-  const seed = params.seed ?? 20261221;
-  const rng = createSeededRng(seed);
-
-  const baselineSuite =
-    params.customBaselineSuite && params.customBaselineSuite.length > 0
-      ? params.customBaselineSuite
-      : getBaselineSuiteFor(options.catalog, options.boardGrade);
+export function candidatePoolFor(options: PackingOptions): { pool: BoxSpec[]; fallbackBox: BoxSpec } {
   const catalog = getCandidateCatalog({
     grade: options.boardGrade,
     dimSafe: options.enableDimSafe,
     multiDepth: options.enableMultiDepth,
     catalog: options.catalog,
   });
-
   // Always reserve the largest box as safety fallback. It keeps full nominal inner dims
   // (no DIM-Safe inset): oversize orders are billed as oversize anyway, and shrinking the
   // fallback would leave orders unpackable that the merchant's own XL box can ship.
@@ -186,7 +163,41 @@ export function optimizeBoxSuite(params: {
         catalog: options.catalog,
       }).slice(-1)[0]
     : catalog[catalog.length - 1];
-  const pool = catalog.slice(0, catalog.length - 1);
+  return { pool: catalog.slice(0, catalog.length - 1), fallbackBox };
+}
+
+/**
+ * Outer-layer Box-Suite Optimizer:
+ * 1. Always anchors the largest fallback box so 100% of packable orders succeed.
+ * 2. Uses fast deterministic Greedy Forward Selection + Simulated Annealing swap
+ *    refinement on a stratified subsample to find, for every K in [3..maxK], the K-box suite with the
+ *    lowest weighted composite cost (shipping + board + void + PPWR; one weighted
+ *    objective, not a Pareto search).
+ * 3. Replays the FULL order dataset on the selected suite for exact, auditable metrics.
+ */
+export function optimizeBoxSuite(params: {
+  orders: Order[];
+  targetK: number;
+  options: PackingOptions;
+  customBaselineSuite?: BoxSpec[];
+  annualizedOrders?: number;
+  computeFullPareto?: boolean;
+  seed?: number;
+  baselineMode?: BaselineMode;
+  /** Simulated-annealing swap iterations after the greedy warm start (default 80; 0 = greedy only, for ablation) */
+  saIterations?: number;
+}): SuiteOptimizationOutput {
+  const { orders, options } = params;
+  const tStart = typeof performance !== "undefined" ? performance.now() : Date.now();
+  const targetK = Math.max(3, Math.min(12, params.targetK));
+  const seed = params.seed ?? 20261221;
+  const rng = createSeededRng(seed);
+
+  const baselineSuite =
+    params.customBaselineSuite && params.customBaselineSuite.length > 0
+      ? params.customBaselineSuite
+      : getBaselineSuiteFor(options.catalog, options.boardGrade);
+  const { pool, fallbackBox } = candidatePoolFor(options);
 
   // Stratified subsample (up to 350 orders) for fast inner SA evaluation
   const searchSample =
@@ -260,14 +271,15 @@ export function optimizeBoxSuite(params: {
       }
     }
 
-    // Simulated Annealing swap refinement (80 iterations)
+    // Simulated Annealing swap refinement (80 iterations unless saIterations says otherwise)
+    const saIterations = params.saIterations ?? 80;
     let current = [...selected];
     let currentCost = evalIndexSet(current);
     let best = [...current];
     let bestCost = currentCost;
     let temp = 15.0;
 
-    for (let iter = 0; iter < 80; iter++) {
+    for (let iter = 0; iter < saIterations; iter++) {
       const swapPos = Math.floor(rng() * current.length);
       const newBox = Math.floor(rng() * pool.length);
       if (current.includes(newBox)) {
@@ -447,7 +459,14 @@ export function optimizeBoxSuite(params: {
       ? Math.round(perOrderSavings[Math.floor((perOrderSavings.length - 1) * p)] * 100) / 100
       : 0;
   return {
-    savingPerOrderUsd: { p25: qs(0.25), median: qs(0.5), p75: qs(0.75) },
+    savingPerOrderUsd: {
+      p25: qs(0.25),
+      median: qs(0.5),
+      p75: qs(0.75),
+      // Same definition as benchmarkHeadline.ts, so the app and `npm run benchmark` agree
+      shareMoreExpensive:
+        Math.round((perOrderSavings.filter((x) => x < 0).length / Math.max(1, perOrderSavings.length)) * 1000) / 1000,
+    },
     medianCostPerOrderUsd: { baseline: median(baseCosts), optimized: median(optCosts) },
     coverage: matched.coverage,
     baselineSuite,

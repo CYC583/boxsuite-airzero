@@ -86,6 +86,43 @@ export interface HeadlineResult {
     ordersInvalid: number;
   };
   suite: string[];
+  /**
+   * Per matched order, what a switching-cost check needs: the modelled saving and how many of
+   * BoxSuite's cartons are multi-depth (pre-scored) or custom (DIM-safe) sizes. The cost model
+   * prices every box by board area, with no premium for either.
+   */
+  switching: { savingUsd: number[]; multiDepthCartons: number[]; customCartons: number[]; cutDown: boolean[] };
+}
+
+export interface SwitchingCosts {
+  /** Extra price per multi-depth carton vs. a plain box of the same size */
+  multiDepthPremiumUsd: number;
+  /** Extra price per custom-size carton vs. a stock box */
+  customPremiumUsd: number;
+  /** Packing-bench time per multi-depth cut-down, and the hourly wage it costs */
+  cutDownSeconds: number;
+  wageUsdPerHour: number;
+}
+
+/**
+ * The per-order saving after costs the rate model leaves out: box premiums for multi-depth and
+ * custom sizes, and labour for cutting a multi-depth box down. Same matched orders as the headline.
+ */
+export function savingAfterSwitchingCosts(h: HeadlineResult, c: SwitchingCosts) {
+  const { savingUsd, multiDepthCartons, customCartons, cutDown } = h.switching;
+  const cutUsd = (c.cutDownSeconds / 3600) * c.wageUsdPerHour;
+  const extra = savingUsd.map(
+    (_, i) =>
+      multiDepthCartons[i] * c.multiDepthPremiumUsd + customCartons[i] * c.customPremiumUsd + (cutDown[i] ? cutUsd : 0)
+  );
+  const net = savingUsd.map((s, i) => s - extra[i]).sort((a, b) => a - b);
+  const n = Math.max(1, net.length);
+  return {
+    medianUsd: net.length ? Math.round(net[Math.floor((net.length - 1) / 2)] * 100) / 100 : 0,
+    shareMoreExpensive: Math.round((net.filter((x) => x < 0).length / n) * 1000) / 1000,
+    /** Average extra cost per order, USD */
+    extraPerOrderUsd: Math.round((extra.reduce((a, b) => a + b, 0) / n) * 1000) / 1000,
+  };
 }
 
 function perOrderCost(m: { totalCostUsd: number; packedCount: number }): number {
@@ -130,10 +167,15 @@ export function computeHeadline(
   let baseAhs = 0;
   let optAhs = 0;
   let cuts = 0;
+  const switching: HeadlineResult["switching"] = { savingUsd: [], multiDepthCartons: [], customCartons: [], cutDown: [] };
   base.results.forEach((b, i) => {
     const o = full.results[i];
     if (b.success && o.success) {
       savings.push(b.totalCostUsd - o.totalCostUsd);
+      switching.savingUsd.push(b.totalCostUsd - o.totalCostUsd);
+      switching.multiDepthCartons.push(o.cartons.filter((c) => c.boxSpec.isMultiDepth).length);
+      switching.customCartons.push(o.cartons.filter((c) => c.boxSpec.isDimSafe).length);
+      switching.cutDown.push(o.usedMultiDepthCut);
       baseCosts.push(b.totalCostUsd);
       optCosts.push(o.totalCostUsd);
       if (b.ahsTriggered) baseAhs++;
@@ -204,5 +246,6 @@ export function computeHeadline(
     ),
     geometry: { cartonsChecked, cartonsInvalid, ordersChecked, ordersInvalid },
     suite: out.optimizedSuite.map((b) => b.id),
+    switching,
   };
 }

@@ -1,0 +1,1090 @@
+{
+  "US vs 4 stock": {
+    "results": [
+      {
+        "seller": "6560211a",
+        "orders": 1823,
+        "packedByBoth": 1823,
+        "massReduction": 0.572202655107017,
+        "plasticReduction": 0.8357685563997662,
+        "capBefore": 0.0005,
+        "capAfter": 0.0016,
+        "laterHalfMassReduction": 0.5686060606060606
+      },
+      {
+        "seller": "cc419e06",
+        "orders": 1701,
+        "packedByBoth": 1701,
+        "massReduction": 0.2810702847894211,
+        "plasticReduction": 0.5763143018654608,
+        "capBefore": 0.0494,
+        "capAfter": 0.5514,
+        "laterHalfMassReduction": 0.23337851687770705
+      },
+      {
+        "seller": "4a3ca931",
+        "orders": 1700,
+        "packedByBoth": 1699,
+        "massReduction": 0.13235595709891101,
+        "plasticReduction": 0.6737467671820833,
+        "capBefore": 0.0471,
+        "capAfter": 0.5986,
+        "laterHalfMassReduction": 0.16507596738422836
+      },
+      {
+        "seller": "1f50f920",
+        "orders": 1369,
+        "packedByBoth": 1363,
+        "massReduction": 0.26924068662360945,
+        "plasticReduction": 0.6438444645394651,
+        "capBefore": 0,
+        "capAfter": 0.8327,
+        "laterHalfMassReduction": 0.25691291291291296
+      },
+      {
+        "seller": "da8622b1",
+        "orders": 1275,
+        "packedByBoth": 1275,
+        "massReduction": 0.35692491108955715,
+        "plasticReduction": 0.8014456949400677,
+        "capBefore": 0.0086,
+        "capAfter": 0.2565,
+        "laterHalfMassReduction": 0.3644528267995869
+      },
+      {
+        "seller": "955fee92",
+        "orders": 1232,
+        "packedByBoth": 1229,
+        "massReduction": 0.19831589375270875,
+        "plasticReduction": 0.6013673415724428,
+        "capBefore": 0.0602,
+        "capAfter": 0.2653,
+        "laterHalfMassReduction": 0.123975521800896
+      },
+      {
+        "seller": "7a67c85e",
+        "orders": 1135,
+        "packedByBoth": 1135,
+        "massReduction": 0.4734812046766316,
+        "plasticReduction": 0.8077425373134328,
+        "capBefore": 0.1683,
+        "capAfter": 0.9789,
+        "laterHalfMassReduction": 0.45052863521271036
+      },
+      {
+        "seller": "ea8482cd",
+        "orders": 1130,
+        "packedByBoth": 1130,
+        "massReduction": 0.6973880597014925,
+        "plasticReduction": 0.8916766228594185,
+        "capBefore": 0,
+        "capAfter": 0.0071,
+        "laterHalfMassReduction": 0.6954474998564786
+      },
+      {
+        "seller": "4869f7a5",
+        "orders": 1119,
+        "packedByBoth": 1119,
+        "massReduction": 0.3638768568853744,
+        "plasticReduction": 0.5960295475530932,
+        "capBefore": 0.0027,
+        "capAfter": 0.0822,
+        "laterHalfMassReduction": 0.3752612026932899
+      },
+      {
+        "seller": "3d871de0",
+        "orders": 1060,
+        "packedByBoth": 1060,
+        "massReduction": 0.12203290667685551,
+        "plasticReduction": 0.50456886526001,
+        "capBefore": 0.0113,
+        "capAfter": 0.3151,
+        "laterHalfMassReduction": 0.09260266364278025
+      },
+      {
+        "seller": "8b321bb6",
+        "orders": 930,
+        "packedByBoth": 930,
+        "massReduction": 0.328564573210965,
+        "plasticReduction": 0.7098056537102473,
+        "capBefore": 0.0011,
+        "capAfter": 0.7978,
+        "laterHalfMassReduction": 0.327595513704792
+      },
+      {
+        "seller": "7c67e144",
+        "orders": 904,
+        "packedByBoth": 746,
+        "massReduction": 0.03442211484282931,
+        "plasticReduction": 0.4200852904078325,
+        "capBefore": 0.1555,
+        "capAfter": 0.4558,
+        "laterHalfMassReduction": 0.03367356034943858
+      },
+      {
+        "seller": "1025f0e2",
+        "orders": 884,
+        "packedByBoth": 871,
+        "massReduction": 0.05329004294639228,
+        "plasticReduction": 0.20861372812920587,
+        "capBefore": 0.0057,
+        "capAfter": 0.2675,
+        "laterHalfMassReduction": -0.00013339780894106035
+      },
+      {
+        "seller": "620c87c1",
+        "orders": 735,
+        "packedByBoth": 735,
+        "massReduction": 0.13500570125427602,
+        "plasticReduction": 0.3227611940298506,
+        "capBefore": 0.019,
+        "capAfter": 0.151,
+        "laterHalfMassReduction": 0.08965619442797867
+      },
+      {
+        "seller": "a1043baf",
+        "orders": 710,
+        "packedByBoth": 710,
+        "massReduction": 0.22281692402387143,
+        "plasticReduction": 0.5490921318090114,
+        "capBefore": 0.0028,
+        "capAfter": 0.0225,
+        "laterHalfMassReduction": 0.22016001741686175
+      },
+      {
+        "seller": "cca3071e",
+        "orders": 678,
+        "packedByBoth": 677,
+        "massReduction": 0.30745485689815155,
+        "plasticReduction": 0.7258341933264534,
+        "capBefore": 0.0576,
+        "capAfter": 0.2999,
+        "laterHalfMassReduction": 0.3047035501892231
+      },
+      {
+        "seller": "e9779976",
+        "orders": 643,
+        "packedByBoth": 643,
+        "massReduction": 0.05365680892509295,
+        "plasticReduction": 0.3476044852191641,
+        "capBefore": 0.0404,
+        "capAfter": 0.2193,
+        "laterHalfMassReduction": -0.05953726731479381
+      },
+      {
+        "seller": "f8db351d",
+        "orders": 628,
+        "packedByBoth": 627,
+        "massReduction": 0.19007840342124016,
+        "plasticReduction": 0.5466537966537965,
+        "capBefore": 0.0207,
+        "capAfter": 0.311,
+        "laterHalfMassReduction": 0.11679699099277441
+      },
+      {
+        "seller": "fa1c13f2",
+        "orders": 566,
+        "packedByBoth": 566,
+        "massReduction": 0.4530374099073333,
+        "plasticReduction": 0.6766784452296819,
+        "capBefore": 0.0053,
+        "capAfter": 0.5848,
+        "laterHalfMassReduction": 0.4478421417032079
+      },
+      {
+        "seller": "7d13fca1",
+        "orders": 555,
+        "packedByBoth": 555,
+        "massReduction": 0.4196711685261303,
+        "plasticReduction": 0.6620752984389348,
+        "capBefore": 0,
+        "capAfter": 0.1153,
+        "laterHalfMassReduction": 0.41605241605241594
+      },
+      {
+        "seller": "d91fb3b7",
+        "orders": 535,
+        "packedByBoth": 533,
+        "massReduction": 0.145628437508467,
+        "plasticReduction": 0.47856154910096804,
+        "capBefore": 0.015,
+        "capAfter": 0.1163,
+        "laterHalfMassReduction": 0.17342278852117066
+      },
+      {
+        "seller": "12863947",
+        "orders": 525,
+        "packedByBoth": 525,
+        "massReduction": 0.4149831132944427,
+        "plasticReduction": 0.6995073891625616,
+        "capBefore": 0.0019,
+        "capAfter": 0.5924,
+        "laterHalfMassReduction": 0.4120166421928536
+      },
+      {
+        "seller": "46dc3b2c",
+        "orders": 511,
+        "packedByBoth": 509,
+        "massReduction": 0.08882919818100432,
+        "plasticReduction": 0.42236730059608274,
+        "capBefore": 0.1866,
+        "capAfter": 0.5403,
+        "laterHalfMassReduction": 0.09309247664990261
+      },
+      {
+        "seller": "85d9eb9d",
+        "orders": 507,
+        "packedByBoth": 507,
+        "massReduction": 0.48151258823764675,
+        "plasticReduction": 0.7936939820742638,
+        "capBefore": 0.0276,
+        "capAfter": 0.0296,
+        "laterHalfMassReduction": 0.48650133417045993
+      },
+      {
+        "seller": "d2374cbc",
+        "orders": 499,
+        "packedByBoth": 497,
+        "massReduction": 0.4226486208668836,
+        "plasticReduction": 0.8355191256830601,
+        "capBefore": 0,
+        "capAfter": 0.1187,
+        "laterHalfMassReduction": 0.41783794956593623
+      }
+    ],
+    "mass": {
+      "n": 25,
+      "min": 0.03442211484282931,
+      "p25": 0.13500570125427602,
+      "median": 0.2810702847894211,
+      "p75": 0.4196711685261303,
+      "max": 0.6973880597014925,
+      "positive": 25
+    },
+    "laterHalfMass": {
+      "n": 25,
+      "min": -0.05953726731479381,
+      "p25": 0.11679699099277441,
+      "median": 0.25691291291291296,
+      "p75": 0.41605241605241594,
+      "max": 0.6954474998564786,
+      "positive": 23
+    }
+  },
+  "US vs 10 stock": {
+    "results": [
+      {
+        "seller": "6560211a",
+        "orders": 1823,
+        "packedByBoth": 1823,
+        "massReduction": 0.15928079947575358,
+        "plasticReduction": 0.505281690140845,
+        "capBefore": 0.0027,
+        "capAfter": 0.0016,
+        "laterHalfMassReduction": 0.1616018845700823
+      },
+      {
+        "seller": "cc419e06",
+        "orders": 1701,
+        "packedByBoth": 1701,
+        "massReduction": 0.071349139273164,
+        "plasticReduction": 0.2782859894077997,
+        "capBefore": 0.3921,
+        "capAfter": 0.5514,
+        "laterHalfMassReduction": -0.01594812478093255
+      },
+      {
+        "seller": "4a3ca931",
+        "orders": 1700,
+        "packedByBoth": 1699,
+        "massReduction": 0.13138823842764735,
+        "plasticReduction": 0.6733333333333333,
+        "capBefore": 0.0471,
+        "capAfter": 0.5986,
+        "laterHalfMassReduction": 0.16369182480299727
+      },
+      {
+        "seller": "1f50f920",
+        "orders": 1369,
+        "packedByBoth": 1363,
+        "massReduction": 0.26924068662360945,
+        "plasticReduction": 0.6438444645394651,
+        "capBefore": 0,
+        "capAfter": 0.8327,
+        "laterHalfMassReduction": 0.25691291291291296
+      },
+      {
+        "seller": "da8622b1",
+        "orders": 1275,
+        "packedByBoth": 1275,
+        "massReduction": 0.3389177399252181,
+        "plasticReduction": 0.7962632616655714,
+        "capBefore": 0.0086,
+        "capAfter": 0.2565,
+        "laterHalfMassReduction": 0.3341018161287287
+      },
+      {
+        "seller": "955fee92",
+        "orders": 1232,
+        "packedByBoth": 1229,
+        "massReduction": 0.18365802912804996,
+        "plasticReduction": 0.594073545162442,
+        "capBefore": 0.0911,
+        "capAfter": 0.2653,
+        "laterHalfMassReduction": 0.10433503407694311
+      },
+      {
+        "seller": "7a67c85e",
+        "orders": 1135,
+        "packedByBoth": 1135,
+        "massReduction": 0.47315958017881266,
+        "plasticReduction": 0.8075989544436146,
+        "capBefore": 0.1683,
+        "capAfter": 0.9789,
+        "laterHalfMassReduction": 0.4500290191526407
+      },
+      {
+        "seller": "ea8482cd",
+        "orders": 1130,
+        "packedByBoth": 1130,
+        "massReduction": 0.14465357780301813,
+        "plasticReduction": 0.3267326732673267,
+        "capBefore": 0.0425,
+        "capAfter": 0.0071,
+        "laterHalfMassReduction": 0.13571195829260352
+      },
+      {
+        "seller": "4869f7a5",
+        "orders": 1119,
+        "packedByBoth": 1119,
+        "massReduction": -0.031196983977379578,
+        "plasticReduction": -0.07361963190184051,
+        "capBefore": 0.1242,
+        "capAfter": 0.0822,
+        "laterHalfMassReduction": -0.02965655792595423
+      },
+      {
+        "seller": "3d871de0",
+        "orders": 1060,
+        "packedByBoth": 1060,
+        "massReduction": 0.12117246324847619,
+        "plasticReduction": 0.5038819875776397,
+        "capBefore": 0.0198,
+        "capAfter": 0.3151,
+        "laterHalfMassReduction": 0.09237161606925859
+      },
+      {
+        "seller": "8b321bb6",
+        "orders": 930,
+        "packedByBoth": 930,
+        "massReduction": 0.12853750632566452,
+        "plasticReduction": 0.5293696275071633,
+        "capBefore": 0.1204,
+        "capAfter": 0.7978,
+        "laterHalfMassReduction": 0.12146383512263925
+      },
+      {
+        "seller": "7c67e144",
+        "orders": 904,
+        "packedByBoth": 746,
+        "massReduction": 0.03442211484282931,
+        "plasticReduction": 0.4200852904078325,
+        "capBefore": 0.1555,
+        "capAfter": 0.4558,
+        "laterHalfMassReduction": 0.03367356034943858
+      },
+      {
+        "seller": "1025f0e2",
+        "orders": 884,
+        "packedByBoth": 871,
+        "massReduction": 0.05329004294639228,
+        "plasticReduction": 0.20861372812920587,
+        "capBefore": 0.0057,
+        "capAfter": 0.2675,
+        "laterHalfMassReduction": -0.00013339780894106035
+      },
+      {
+        "seller": "620c87c1",
+        "orders": 735,
+        "packedByBoth": 735,
+        "massReduction": -0.0019371312846701016,
+        "plasticReduction": 0.11678832116788318,
+        "capBefore": 0.234,
+        "capAfter": 0.151,
+        "laterHalfMassReduction": -0.0334791386271871
+      },
+      {
+        "seller": "a1043baf",
+        "orders": 710,
+        "packedByBoth": 710,
+        "massReduction": 0.22281692402387143,
+        "plasticReduction": 0.5490921318090114,
+        "capBefore": 0.0028,
+        "capAfter": 0.0225,
+        "laterHalfMassReduction": 0.22016001741686175
+      },
+      {
+        "seller": "cca3071e",
+        "orders": 678,
+        "packedByBoth": 677,
+        "massReduction": 0.265392258919277,
+        "plasticReduction": 0.7047054464616525,
+        "capBefore": 0.062,
+        "capAfter": 0.2999,
+        "laterHalfMassReduction": 0.2608812260536397
+      },
+      {
+        "seller": "e9779976",
+        "orders": 643,
+        "packedByBoth": 643,
+        "massReduction": -0.015120431578147464,
+        "plasticReduction": 0.2571096923969819,
+        "capBefore": 0.1011,
+        "capAfter": 0.2193,
+        "laterHalfMassReduction": -0.11393708897868615
+      },
+      {
+        "seller": "f8db351d",
+        "orders": 628,
+        "packedByBoth": 627,
+        "massReduction": 0.04635939440733161,
+        "plasticReduction": 0.45025360905189227,
+        "capBefore": 0.1435,
+        "capAfter": 0.311,
+        "laterHalfMassReduction": -0.005238551230777766
+      },
+      {
+        "seller": "fa1c13f2",
+        "orders": 566,
+        "packedByBoth": 566,
+        "massReduction": 0.1257200329157906,
+        "plasticReduction": 0.20779220779220786,
+        "capBefore": 0.0777,
+        "capAfter": 0.5848,
+        "laterHalfMassReduction": 0.11503606436101343
+      },
+      {
+        "seller": "7d13fca1",
+        "orders": 555,
+        "packedByBoth": 555,
+        "massReduction": 0.042344961240310064,
+        "plasticReduction": 0.09359605911330038,
+        "capBefore": 0.2036,
+        "capAfter": 0.1153,
+        "laterHalfMassReduction": 0.03368828654404643
+      },
+      {
+        "seller": "d91fb3b7",
+        "orders": 535,
+        "packedByBoth": 533,
+        "massReduction": 0.014439304913114293,
+        "plasticReduction": 0.38996763754045305,
+        "capBefore": 0.4615,
+        "capAfter": 0.1163,
+        "laterHalfMassReduction": 0.025588196198325308
+      },
+      {
+        "seller": "12863947",
+        "orders": 525,
+        "packedByBoth": 525,
+        "massReduction": -0.0024200336700335168,
+        "plasticReduction": 0.09226190476190477,
+        "capBefore": 0.2819,
+        "capAfter": 0.5924,
+        "laterHalfMassReduction": -0.005650899958141498
+      },
+      {
+        "seller": "46dc3b2c",
+        "orders": 511,
+        "packedByBoth": 509,
+        "massReduction": 0.08442834481615646,
+        "plasticReduction": 0.4184052586453272,
+        "capBefore": 0.2024,
+        "capAfter": 0.5403,
+        "laterHalfMassReduction": 0.0894945643773507
+      },
+      {
+        "seller": "85d9eb9d",
+        "orders": 507,
+        "packedByBoth": 507,
+        "massReduction": 0.4777739732925136,
+        "plasticReduction": 0.7925651754103638,
+        "capBefore": 0.0611,
+        "capAfter": 0.0296,
+        "laterHalfMassReduction": 0.4828076831870999
+      },
+      {
+        "seller": "d2374cbc",
+        "orders": 499,
+        "packedByBoth": 497,
+        "massReduction": 0.4226486208668836,
+        "plasticReduction": 0.8355191256830601,
+        "capBefore": 0,
+        "capAfter": 0.1187,
+        "laterHalfMassReduction": 0.41783794956593623
+      }
+    ],
+    "mass": {
+      "n": 25,
+      "min": -0.031196983977379578,
+      "p25": 0.042344961240310064,
+      "median": 0.1257200329157906,
+      "p75": 0.22281692402387143,
+      "max": 0.4777739732925136,
+      "positive": 21
+    },
+    "laterHalfMass": {
+      "n": 25,
+      "min": -0.11393708897868615,
+      "p25": -0.00013339780894106035,
+      "median": 0.10433503407694311,
+      "p75": 0.22016001741686175,
+      "max": 0.4828076831870999,
+      "positive": 18
+    }
+  },
+  "EU vs 4 metric stock": {
+    "results": [
+      {
+        "seller": "6560211a",
+        "orders": 1823,
+        "packedByBoth": 1823,
+        "massReduction": 0.560006884977839,
+        "plasticReduction": 0.7727272727272727,
+        "capBefore": 0.0005,
+        "capAfter": 0.0016,
+        "laterHalfMassReduction": 0.5646460010847343
+      },
+      {
+        "seller": "cc419e06",
+        "orders": 1701,
+        "packedByBoth": 1701,
+        "massReduction": 0.23044667922248685,
+        "plasticReduction": 0.5619760479041915,
+        "capBefore": 0.0494,
+        "capAfter": 0.6332,
+        "laterHalfMassReduction": 0.22728048322697325
+      },
+      {
+        "seller": "4a3ca931",
+        "orders": 1700,
+        "packedByBoth": 1699,
+        "massReduction": -0.2276906590055352,
+        "plasticReduction": 0.3971208880152627,
+        "capBefore": 0.0506,
+        "capAfter": 0.5609,
+        "laterHalfMassReduction": -0.12173006301854294
+      },
+      {
+        "seller": "1f50f920",
+        "orders": 1369,
+        "packedByBoth": 1363,
+        "massReduction": 0.243739607375971,
+        "plasticReduction": 0.6209557154898528,
+        "capBefore": 0.0022,
+        "capAfter": 0.9428,
+        "laterHalfMassReduction": 0.2325553124240215
+      },
+      {
+        "seller": "da8622b1",
+        "orders": 1275,
+        "packedByBoth": 1275,
+        "massReduction": 0.26304402097029234,
+        "plasticReduction": 0.7379078694817658,
+        "capBefore": 0.0102,
+        "capAfter": 0.2565,
+        "laterHalfMassReduction": 0.2615788008167811
+      },
+      {
+        "seller": "955fee92",
+        "orders": 1232,
+        "packedByBoth": 1229,
+        "massReduction": 0.14820405009613125,
+        "plasticReduction": 0.5942667145938174,
+        "capBefore": 0.0757,
+        "capAfter": 0.2587,
+        "laterHalfMassReduction": 0.011651125725905431
+      },
+      {
+        "seller": "7a67c85e",
+        "orders": 1135,
+        "packedByBoth": 1135,
+        "massReduction": 0.3589130226772558,
+        "plasticReduction": 0.6661043857908315,
+        "capBefore": 0.1683,
+        "capAfter": 0.9181,
+        "laterHalfMassReduction": 0.3688178709277442
+      },
+      {
+        "seller": "ea8482cd",
+        "orders": 1130,
+        "packedByBoth": 1130,
+        "massReduction": 0.6946990596541189,
+        "plasticReduction": 0.8801843317972351,
+        "capBefore": 0,
+        "capAfter": 0.0876,
+        "laterHalfMassReduction": 0.6999525335231993
+      },
+      {
+        "seller": "4869f7a5",
+        "orders": 1119,
+        "packedByBoth": 1119,
+        "massReduction": 0.5175993998499624,
+        "plasticReduction": 0.7969741337237677,
+        "capBefore": 0.0027,
+        "capAfter": 0.7337,
+        "laterHalfMassReduction": 0.5047260110074181
+      },
+      {
+        "seller": "3d871de0",
+        "orders": 1060,
+        "packedByBoth": 1060,
+        "massReduction": 0.1762358493383912,
+        "plasticReduction": 0.5814886020324086,
+        "capBefore": 0.0085,
+        "capAfter": 0.3528,
+        "laterHalfMassReduction": 0.1603235014272123
+      },
+      {
+        "seller": "8b321bb6",
+        "orders": 930,
+        "packedByBoth": 930,
+        "massReduction": 0.3297478887998522,
+        "plasticReduction": 0.6765386395187413,
+        "capBefore": 0.0032,
+        "capAfter": 0.3591,
+        "laterHalfMassReduction": 0.33883327153627496
+      },
+      {
+        "seller": "7c67e144",
+        "orders": 904,
+        "packedByBoth": 706,
+        "massReduction": 0.06549413035564011,
+        "plasticReduction": 0.5214806643378072,
+        "capBefore": 0.1076,
+        "capAfter": 0.5864,
+        "laterHalfMassReduction": 0.05894289185905233
+      },
+      {
+        "seller": "1025f0e2",
+        "orders": 884,
+        "packedByBoth": 870,
+        "massReduction": 0.08025384388760148,
+        "plasticReduction": 0.2563504622303656,
+        "capBefore": 0.0034,
+        "capAfter": 0.2862,
+        "laterHalfMassReduction": 0.04698141903061537
+      },
+      {
+        "seller": "620c87c1",
+        "orders": 735,
+        "packedByBoth": 735,
+        "massReduction": 0.25195863365716076,
+        "plasticReduction": 0.5154707044107966,
+        "capBefore": 0.0313,
+        "capAfter": 0.5224,
+        "laterHalfMassReduction": 0.1704493175893268
+      },
+      {
+        "seller": "a1043baf",
+        "orders": 710,
+        "packedByBoth": 710,
+        "massReduction": 0.37523176975231765,
+        "plasticReduction": 0.6789549033643522,
+        "capBefore": 0.0028,
+        "capAfter": 0.993,
+        "laterHalfMassReduction": 0.3791026290604065
+      },
+      {
+        "seller": "cca3071e",
+        "orders": 678,
+        "packedByBoth": 677,
+        "massReduction": 0.20500188784408202,
+        "plasticReduction": 0.6551423083638903,
+        "capBefore": 0.0591,
+        "capAfter": 0.2925,
+        "laterHalfMassReduction": 0.19901719901719894
+      },
+      {
+        "seller": "e9779976",
+        "orders": 643,
+        "packedByBoth": 643,
+        "massReduction": 0.2281629177605904,
+        "plasticReduction": 0.5702106318956871,
+        "capBefore": 0.0373,
+        "capAfter": 0.5023,
+        "laterHalfMassReduction": 0.2229394985737877
+      },
+      {
+        "seller": "f8db351d",
+        "orders": 628,
+        "packedByBoth": 628,
+        "massReduction": 0.14862681744749584,
+        "plasticReduction": 0.5567957977675642,
+        "capBefore": 0.0223,
+        "capAfter": 0.3885,
+        "laterHalfMassReduction": 0.025503355704698083
+      },
+      {
+        "seller": "fa1c13f2",
+        "orders": 566,
+        "packedByBoth": 566,
+        "massReduction": 0.5318746303962154,
+        "plasticReduction": 0.795135640785781,
+        "capBefore": 0.0071,
+        "capAfter": 0.4258,
+        "laterHalfMassReduction": 0.5357270666825718
+      },
+      {
+        "seller": "7d13fca1",
+        "orders": 555,
+        "packedByBoth": 555,
+        "massReduction": 0.5273190869354056,
+        "plasticReduction": 0.7964946445959105,
+        "capBefore": 0,
+        "capAfter": 0.8036,
+        "laterHalfMassReduction": 0.5191098209966134
+      },
+      {
+        "seller": "d91fb3b7",
+        "orders": 535,
+        "packedByBoth": 533,
+        "massReduction": 0.2306131959101997,
+        "plasticReduction": 0.6350446428571429,
+        "capBefore": 0.0131,
+        "capAfter": 0.5197,
+        "laterHalfMassReduction": 0.21619617907043076
+      },
+      {
+        "seller": "12863947",
+        "orders": 525,
+        "packedByBoth": 525,
+        "massReduction": 0.42285496860929694,
+        "plasticReduction": 0.7400835073068893,
+        "capBefore": 0,
+        "capAfter": 0.5524,
+        "laterHalfMassReduction": 0.41100732138348894
+      },
+      {
+        "seller": "46dc3b2c",
+        "orders": 511,
+        "packedByBoth": 511,
+        "massReduction": 0.11137313502533308,
+        "plasticReduction": 0.4462833099579243,
+        "capBefore": 0.1742,
+        "capAfter": 0.589,
+        "laterHalfMassReduction": 0.11356225799877728
+      },
+      {
+        "seller": "85d9eb9d",
+        "orders": 507,
+        "packedByBoth": 507,
+        "massReduction": 0.44533778629888465,
+        "plasticReduction": 0.8375209380234506,
+        "capBefore": 0.0296,
+        "capAfter": 0.0671,
+        "laterHalfMassReduction": 0.4502774739741564
+      },
+      {
+        "seller": "d2374cbc",
+        "orders": 499,
+        "packedByBoth": 497,
+        "massReduction": 0.3904952594075731,
+        "plasticReduction": 0.8804159445407279,
+        "capBefore": 0.002,
+        "capAfter": 0.2032,
+        "laterHalfMassReduction": 0.38646055437100213
+      }
+    ],
+    "mass": {
+      "n": 25,
+      "min": -0.2276906590055352,
+      "p25": 0.1762358493383912,
+      "median": 0.25195863365716076,
+      "p75": 0.42285496860929694,
+      "max": 0.6946990596541189,
+      "positive": 24
+    },
+    "laterHalfMass": {
+      "n": 25,
+      "min": -0.12173006301854294,
+      "p25": 0.1603235014272123,
+      "median": 0.2325553124240215,
+      "p75": 0.41100732138348894,
+      "max": 0.6999525335231993,
+      "positive": 24
+    }
+  },
+  "EU vs 10 metric stock": {
+    "results": [
+      {
+        "seller": "6560211a",
+        "orders": 1823,
+        "packedByBoth": 1823,
+        "massReduction": 0.045730284647690134,
+        "plasticReduction": 0.058524173027989734,
+        "capBefore": 0.0027,
+        "capAfter": 0.0016,
+        "laterHalfMassReduction": 0.05974049378266344
+      },
+      {
+        "seller": "cc419e06",
+        "orders": 1701,
+        "packedByBoth": 1701,
+        "massReduction": 0.025514107006254894,
+        "plasticReduction": 0.25811359026369163,
+        "capBefore": 0.4956,
+        "capAfter": 0.6332,
+        "laterHalfMassReduction": -0.009046345811051903
+      },
+      {
+        "seller": "4a3ca931",
+        "orders": 1700,
+        "packedByBoth": 1699,
+        "massReduction": -0.22909188442684214,
+        "plasticReduction": 0.39624826308476135,
+        "capBefore": 0.0506,
+        "capAfter": 0.5609,
+        "laterHalfMassReduction": -0.12356387085055176
+      },
+      {
+        "seller": "1f50f920",
+        "orders": 1369,
+        "packedByBoth": 1363,
+        "massReduction": 0.243739607375971,
+        "plasticReduction": 0.6209557154898528,
+        "capBefore": 0.0022,
+        "capAfter": 0.9428,
+        "laterHalfMassReduction": 0.2325553124240215
+      },
+      {
+        "seller": "da8622b1",
+        "orders": 1275,
+        "packedByBoth": 1275,
+        "massReduction": 0.2373406820530488,
+        "plasticReduction": 0.7289060948977566,
+        "capBefore": 0.0102,
+        "capAfter": 0.2565,
+        "laterHalfMassReduction": 0.21718488635245503
+      },
+      {
+        "seller": "955fee92",
+        "orders": 1232,
+        "packedByBoth": 1229,
+        "massReduction": 0.13255503302896665,
+        "plasticReduction": 0.58631115997801,
+        "capBefore": 0.1277,
+        "capAfter": 0.2587,
+        "laterHalfMassReduction": -0.009637697432442582
+      },
+      {
+        "seller": "7a67c85e",
+        "orders": 1135,
+        "packedByBoth": 1135,
+        "massReduction": 0.35867983765985134,
+        "plasticReduction": 0.6658059390207568,
+        "capBefore": 0.1683,
+        "capAfter": 0.9181,
+        "laterHalfMassReduction": 0.36854004521718253
+      },
+      {
+        "seller": "ea8482cd",
+        "orders": 1130,
+        "packedByBoth": 1130,
+        "massReduction": 0.13468975954262652,
+        "plasticReduction": 0.23118279569892486,
+        "capBefore": 0.0814,
+        "capAfter": 0.0876,
+        "laterHalfMassReduction": 0.1466419169760378
+      },
+      {
+        "seller": "4869f7a5",
+        "orders": 1119,
+        "packedByBoth": 1119,
+        "massReduction": 0.2150007324576395,
+        "plasticReduction": 0.4416107382550336,
+        "capBefore": 0.1269,
+        "capAfter": 0.7337,
+        "laterHalfMassReduction": 0.18232098765432114
+      },
+      {
+        "seller": "3d871de0",
+        "orders": 1060,
+        "packedByBoth": 1060,
+        "massReduction": 0.17619155723895663,
+        "plasticReduction": 0.5814656119534168,
+        "capBefore": 0.0085,
+        "capAfter": 0.3528,
+        "laterHalfMassReduction": 0.16023580471841536
+      },
+      {
+        "seller": "8b321bb6",
+        "orders": 930,
+        "packedByBoth": 930,
+        "massReduction": 0.08225016880486158,
+        "plasticReduction": 0.41604010025062654,
+        "capBefore": 0.2817,
+        "capAfter": 0.3591,
+        "laterHalfMassReduction": 0.09315138159010017
+      },
+      {
+        "seller": "7c67e144",
+        "orders": 904,
+        "packedByBoth": 706,
+        "massReduction": 0.06549413035564011,
+        "plasticReduction": 0.5214806643378072,
+        "capBefore": 0.1076,
+        "capAfter": 0.5864,
+        "laterHalfMassReduction": 0.05894289185905233
+      },
+      {
+        "seller": "1025f0e2",
+        "orders": 884,
+        "packedByBoth": 870,
+        "massReduction": 0.08025384388760148,
+        "plasticReduction": 0.2563504622303656,
+        "capBefore": 0.0034,
+        "capAfter": 0.2862,
+        "laterHalfMassReduction": 0.04698141903061537
+      },
+      {
+        "seller": "620c87c1",
+        "orders": 735,
+        "packedByBoth": 735,
+        "massReduction": 0.13136826783114985,
+        "plasticReduction": 0.353819139596137,
+        "capBefore": 0.2966,
+        "capAfter": 0.5224,
+        "laterHalfMassReduction": 0.056263084438241684
+      },
+      {
+        "seller": "a1043baf",
+        "orders": 710,
+        "packedByBoth": 710,
+        "massReduction": 0.37523176975231765,
+        "plasticReduction": 0.6789549033643522,
+        "capBefore": 0.0028,
+        "capAfter": 0.993,
+        "laterHalfMassReduction": 0.3791026290604065
+      },
+      {
+        "seller": "cca3071e",
+        "orders": 678,
+        "packedByBoth": 677,
+        "massReduction": 0.14485466184462437,
+        "plasticReduction": 0.6209940510458645,
+        "capBefore": 0.0679,
+        "capAfter": 0.2925,
+        "laterHalfMassReduction": 0.13628925426634464
+      },
+      {
+        "seller": "e9779976",
+        "orders": 643,
+        "packedByBoth": 643,
+        "massReduction": 0.18198909569467958,
+        "plasticReduction": 0.5259955752212389,
+        "capBefore": 0.1089,
+        "capAfter": 0.5023,
+        "laterHalfMassReduction": 0.18871473354231982
+      },
+      {
+        "seller": "f8db351d",
+        "orders": 628,
+        "packedByBoth": 628,
+        "massReduction": 0.0044864226682407304,
+        "plasticReduction": 0.4676656151419559,
+        "capBefore": 0.2994,
+        "capAfter": 0.3885,
+        "laterHalfMassReduction": -0.10777055665442203
+      },
+      {
+        "seller": "fa1c13f2",
+        "orders": 566,
+        "packedByBoth": 566,
+        "massReduction": 0.2510171255558711,
+        "plasticReduction": 0.4883177570093459,
+        "capBefore": 0.0919,
+        "capAfter": 0.4258,
+        "laterHalfMassReduction": 0.25454893698525183
+      },
+      {
+        "seller": "7d13fca1",
+        "orders": 555,
+        "packedByBoth": 555,
+        "massReduction": 0.21788046207935707,
+        "plasticReduction": 0.43513513513513524,
+        "capBefore": 0.2126,
+        "capAfter": 0.8036,
+        "laterHalfMassReduction": 0.20064334539605944
+      },
+      {
+        "seller": "d91fb3b7",
+        "orders": 535,
+        "packedByBoth": 533,
+        "massReduction": 0.10248457135548217,
+        "plasticReduction": 0.5683168316831684,
+        "capBefore": 0.5291,
+        "capAfter": 0.5197,
+        "laterHalfMassReduction": 0.06427015250544654
+      },
+      {
+        "seller": "12863947",
+        "orders": 525,
+        "packedByBoth": 525,
+        "massReduction": 0.001097574360663156,
+        "plasticReduction": 0.11071428571428565,
+        "capBefore": 0.4038,
+        "capAfter": 0.5524,
+        "laterHalfMassReduction": -0.016557734204793118
+      },
+      {
+        "seller": "46dc3b2c",
+        "orders": 511,
+        "packedByBoth": 511,
+        "massReduction": 0.10948102391314507,
+        "plasticReduction": 0.44472573839662444,
+        "capBefore": 0.182,
+        "capAfter": 0.589,
+        "laterHalfMassReduction": 0.11152530255834137
+      },
+      {
+        "seller": "85d9eb9d",
+        "orders": 507,
+        "packedByBoth": 507,
+        "massReduction": 0.4412833558301318,
+        "plasticReduction": 0.8365902964959568,
+        "capBefore": 0.0671,
+        "capAfter": 0.0671,
+        "laterHalfMassReduction": 0.4463302190853087
+      },
+      {
+        "seller": "d2374cbc",
+        "orders": 499,
+        "packedByBoth": 497,
+        "massReduction": 0.3904952594075731,
+        "plasticReduction": 0.8804159445407279,
+        "capBefore": 0.002,
+        "capAfter": 0.2032,
+        "laterHalfMassReduction": 0.38646055437100213
+      }
+    ],
+    "mass": {
+      "n": 25,
+      "min": -0.22909188442684214,
+      "p25": 0.08025384388760148,
+      "median": 0.13468975954262652,
+      "p75": 0.2373406820530488,
+      "max": 0.4412833558301318,
+      "positive": 24
+    },
+    "laterHalfMass": {
+      "n": 25,
+      "min": -0.12356387085055176,
+      "p25": 0.056263084438241684,
+      "median": 0.13628925426634464,
+      "p75": 0.21718488635245503,
+      "max": 0.4463302190853087,
+      "positive": 20
+    }
+  }
+}

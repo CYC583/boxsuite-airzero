@@ -22,6 +22,7 @@ import {
   SlidersHorizontal,
   Upload,
   X,
+  Loader2,
 } from "lucide-react";
 import {
   BoardGrade,
@@ -60,6 +61,7 @@ import { CarrierShowdownStrip } from "@/components/CarrierShowdownStrip";
 import { SolverArenaCard } from "@/components/SolverArenaCard";
 import { VisionScannerModal } from "@/components/VisionScannerModal";
 import { SpotlightTour } from "@/components/SpotlightTour";
+import { Safe3D } from "@/components/Safe3D";
 import {
   DROP_HEIGHT_PRESETS,
   simulateDropVisualization,
@@ -74,9 +76,16 @@ const UnifiedStudio3D = dynamic(
     import("@/components/UnifiedStudio3D").then((mod) => mod.UnifiedStudio3D),
   {
     ssr: false,
+    // On phones the story card covers the top of the stage, so the status sits low, above the dock
     loading: () => (
-      <div className="flex h-full w-full items-center justify-center bg-stage font-mono text-xs text-steel">
-        Loading 3D Packaging Studio...
+      <div
+        role="status"
+        className="flex h-full w-full items-end justify-center bg-stage px-3 pb-32 sm:items-center sm:pb-0"
+      >
+        <span className="inline-flex items-center gap-2 rounded-full border border-hairline bg-sheet/90 px-3 py-1.5 font-mono text-xs text-steel shadow-sm">
+          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+          Loading 3D preview…
+        </span>
       </div>
     ),
   }
@@ -674,24 +683,32 @@ export default function BoxSuiteStudioPage() {
         <div className="relative flex flex-col">
           {/* Full-Viewport 3D Stage */}
           <div className="relative h-[calc(100dvh-108px)] min-h-[520px] w-full overflow-hidden bg-stage xl:h-[calc(100dvh-64px)]">
-            {heroComparison.baselineCarton &&
-              heroComparison.optimizedCarton && (
-                <UnifiedStudio3D
-                  showMoney={market === "us"}
-                  baselineCarton={heroComparison.baselineCarton}
-                  optimizedCarton={heroComparison.optimizedCarton}
-                  showVoidFill={showVoidFill}
-                  xrayMode={xrayMode}
-                  flapsOpen={flapsOpen}
-                  showCogStress={showCogStress}
-                  dropTrigger={dropTrigger}
-                  dropHeightIn={dropHeightIn}
-                  animSeed={animSeed}
-                  visibleStepCount={visibleStep}
-                  highlightedIndex={highlightedIndex}
-                  isZh={isZh}
-                />
-              )}
+            <Safe3D
+              labels={t.fallback3d}
+              className="h-full w-full"
+              // Sits low on the stage: the story card holds the top, the dock (with the
+              // Step 2 call to action) the bottom edge
+              fallbackClassName="items-end justify-center px-3 pb-32 sm:pb-28"
+            >
+              {heroComparison.baselineCarton &&
+                heroComparison.optimizedCarton && (
+                  <UnifiedStudio3D
+                    showMoney={market === "us"}
+                    baselineCarton={heroComparison.baselineCarton}
+                    optimizedCarton={heroComparison.optimizedCarton}
+                    showVoidFill={showVoidFill}
+                    xrayMode={xrayMode}
+                    flapsOpen={flapsOpen}
+                    showCogStress={showCogStress}
+                    dropTrigger={dropTrigger}
+                    dropHeightIn={dropHeightIn}
+                    animSeed={animSeed}
+                    visibleStepCount={visibleStep}
+                    highlightedIndex={highlightedIndex}
+                    isZh={isZh}
+                  />
+                )}
+            </Safe3D>
 
             {/* TOP-LEFT: Editorial Story Floating Card */}
             <div className="pointer-events-none absolute top-3 left-3 right-3 z-10 flex flex-col justify-between gap-2.5 sm:top-5 sm:left-5 sm:right-5 md:flex-row md:items-start">
@@ -1185,20 +1202,6 @@ export default function BoxSuiteStudioPage() {
                     <div className="mt-3.5 space-y-2">
                       <button
                         type="button"
-                        onClick={() => setDatasetMode("olist-3k-multi")}
-                        className={`flex min-h-[42px] w-full items-center justify-between rounded-xl border px-3.5 text-xs font-medium transition-all ${
-                          datasetMode === "olist-3k-multi"
-                            ? "border-cobalt-border bg-cobalt-soft text-cobalt"
-                            : "border-hairline bg-stone text-slate hover:border-hairline-strong hover:text-ink"
-                        }`}
-                      >
-                        <span>{t.step2.datasetMulti3k}</span>
-                        <span className="font-mono text-[10px] opacity-75">
-                          Olist
-                        </span>
-                      </button>
-                      <button
-                        type="button"
                         onClick={() => setDatasetMode("olist-10k")}
                         className={`flex min-h-[42px] w-full items-center justify-between rounded-xl border px-3.5 text-xs font-medium transition-all ${
                           datasetMode === "olist-10k"
@@ -1216,6 +1219,7 @@ export default function BoxSuiteStudioPage() {
                         onClick={handleTryShopifySample}
                         disabled={shopifySampleLoading}
                         data-testid="try-shopify-sample"
+                        data-tour="shopify-sample"
                         className={`flex min-h-[42px] w-full items-center justify-between rounded-xl border px-3.5 text-left text-xs font-medium transition-all disabled:cursor-wait disabled:opacity-70 ${
                           datasetMode === "custom" && shopifyNotes
                             ? "border-cobalt-border bg-cobalt-soft text-cobalt"
@@ -1233,6 +1237,20 @@ export default function BoxSuiteStudioPage() {
                         </span>
                         <span className="shrink-0 pl-2 font-mono text-[10px] opacity-75">
                           {isZh ? "合成" : "Synthetic"}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDatasetMode("olist-3k-multi")}
+                        className={`flex min-h-[42px] w-full items-center justify-between rounded-xl border px-3.5 text-xs font-medium transition-all ${
+                          datasetMode === "olist-3k-multi"
+                            ? "border-cobalt-border bg-cobalt-soft text-cobalt"
+                            : "border-hairline bg-stone text-slate hover:border-hairline-strong hover:text-ink"
+                        }`}
+                      >
+                        <span>{t.step2.datasetMulti3k}</span>
+                        <span className="font-mono text-[10px] opacity-75">
+                          Olist
                         </span>
                       </button>
 

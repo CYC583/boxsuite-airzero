@@ -993,7 +993,13 @@ export function UnifiedStudio3D(props: UnifiedStudio3DProps) {
           shadow-mapSize={[1024, 1024]}
         />
         <directionalLight position={[-12, 10, -8]} intensity={0.4} />
-        <Environment preset="studio" />
+        {/* Same-origin HDR (Poly Haven "Studio Small 03", CC0) instead of drei's "studio"
+            preset, which fetches the 1024×512 file (1.7 MB) from a third-party CDN at runtime.
+            Box-filtered to 256×128 (107 KB): the scene blocks on this file, and a full-page
+            screenshot differs from the 1k original by at most 6/255 per channel.
+            No inner <Suspense> here: one around <Environment> made React throw
+            "removeChild … not a child" when Step 1 unmounted (caught by the e2e smoke test). */}
+        <Environment files="/hdri/studio_small_03_256.hdr" />
 
         <ContactShadows
           position={[0, -0.02, 0]}
