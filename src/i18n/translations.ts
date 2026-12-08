@@ -241,7 +241,7 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       benchmarkLine:
         "Benchmark, 10,000 real Olist orders, vs. 4 stock sizes with the same mailers and diagonal placement: packaging mass −13.5%, plastic air pillows −50% (mostly from pre-scored heights), orders within the 50% cap 7.2% → 25.4% (vs. 10 stock sizes: packaging mass −6.6%).",
       benchmarkLineEu:
-        "Benchmark, 10,000 real Olist orders, vs. 4 metric stock sizes with the same mailers and diagonal placement: packaging mass −7.2%, plastic air pillows −44% (almost all from pre-scored heights), orders within the 50% cap 7.2% → 30.3% (vs. 10 stock sizes: packaging mass −0.1%).",
+        "Benchmark, 10,000 real Olist orders, vs. 4 metric stock sizes with the same mailers and diagonal placement: packaging mass −7.2%, plastic air pillows −44% (all from pre-scored heights), orders within the 50% cap 7.2% → 30.3% (vs. 10 stock sizes: packaging mass −0.1%).",
       advancedHintEu: "Fragile padding, mailers, cardboard grade & baseline boxes",
       kpiCo2SubEu: "EU factors: FEFCO 2021 board (cradle-to-grave), Plastics Europe 2026 LDPE resin (cradle-to-gate)",
       ghgTruckSubEu: "Upper-bound estimate with a US EPA truck factor; not in the headline",
@@ -436,7 +436,7 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       benchmarkLine:
         "基準測試（10,000 筆真實 Olist 訂單，對 4 款現貨箱，同樣使用紙袋與斜放）：包材總重 −13.5%，塑膠氣泡袋 −50%（主要來自預壓線高度），空箱率 50% 以內的訂單 7.2% → 25.4%（對 10 款現貨箱：包材總重 −6.6%）。",
       benchmarkLineEu:
-        "基準測試（10,000 筆真實 Olist 訂單，對 4 款公制現貨箱，同樣使用紙袋與斜放）：包材總重 −7.2%，塑膠氣泡袋 −44%（幾乎全來自預壓線高度），空箱率 50% 以內的訂單 7.2% → 30.3%（對 10 款現貨箱：包材總重 −0.1%）。",
+        "基準測試（10,000 筆真實 Olist 訂單，對 4 款公制現貨箱，同樣使用紙袋與斜放）：包材總重 −7.2%，塑膠氣泡袋 −44%（全部來自預壓線高度），空箱率 50% 以內的訂單 7.2% → 30.3%（對 10 款現貨箱：包材總重 −0.1%）。",
       advancedHintEu: "易碎緩衝、紙袋、紙板等級與對照組紙箱",
       kpiCo2SubEu: "歐盟係數：FEFCO 2021 紙板（搖籃到墳墓）、Plastics Europe 2026 LDPE 樹脂（搖籃到出廠）",
       ghgTruckSubEu: "上限估計，使用美國 EPA 卡車係數，未計入主數字",
