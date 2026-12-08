@@ -6,8 +6,8 @@ export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 const stats: Array<[string, string]> = [
-  ["−13.5%", "packaging mass, US mode (vs. 4 stock sizes, same packing)"],
-  ["−7.2%", "packaging mass, EU mode (vs. 4 metric stock sizes, same packing)"],
+  ["−13.5%", "packaging mass, US mode (vs. 4 stock sizes, same mailers)"],
+  ["−7.2%", "packaging mass, EU mode (vs. 4 metric stock sizes, same mailers)"],
   ["7% to 25–30%", "orders at most 50% empty (EU 2030 cap), US / EU mode"],
 ];
 

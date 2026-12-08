@@ -4,11 +4,11 @@ Everything here is printed by `npm run benchmark` / `npm run train:dims`. The sh
 
 ## Baselines
 
-Both modes use **one headline metric, total packaging mass (board + plastic film), against one like-for-like baseline**: the shop's 4 stock box sizes get the same paper mailers and diagonal placement as BoxSuite, so only the sizes (and BoxSuite's pre-scored multi-depth heights) differ. Every headline figure — mass, plastic, empty space, the 50% cap, yearly kg and CO₂e — comes from that one comparison.
+Both modes use **one headline metric, total packaging mass (board + plastic film), against one like-for-like baseline**: the shop's 4 stock box sizes get the same paper mailers and diagonal placement as BoxSuite, so only the sizes and BoxSuite's pre-scored multi-depth heights differ. Pre-scoring alone gives most of the plastic cut: pre-scored versions of the same 4 stock boxes use 40.4 kg (US) / 36.0 kg (EU) of film per 1,000 orders ([Search vs. simple rules](#search-vs-simple-rules)); what the size choice adds is board and the 50% cap. Every headline figure — mass, plastic, empty space, the 50% cap, yearly kg and CO₂e — comes from that one comparison.
 
 | | US mode | EU mode |
 |---|---|---|
-| Baseline | 4 stock sizes (12×10×8 … 30×24×18 in), same packing features | 4 metric stock sizes (300×250×200 … 800×600×450 mm), same packing features |
+| Baseline | 4 stock sizes (12×10×8 … 30×24×18 in), same mailers and diagonal placement, not pre-scored | 4 metric stock sizes (300×250×200 … 800×600×450 mm), same mailers and diagonal placement, not pre-scored |
 | **Total packaging / 1,000 orders (headline)** | 713.6 → 617.6 kg (**−13.5%**) | 707.5 → 656.3 kg (**−7.2%**) |
 | Board / 1,000 orders | 648.1 → 584.9 kg (−9.7%) | 642.4 → 619.8 kg (−3.5%) |
 | LDPE film / 1,000 orders | 65.5 → 32.7 kg (−50%) | 65.1 → 36.5 kg (−44%) |
@@ -66,7 +66,7 @@ Search vs. the most-used rule at every K (total packaging, lower is better):
 
 ## Per shop: the 25 largest Olist sellers
 
-The 10,000-order headline mixes orders from about 3,000 sellers, so it is not one shop. Here each of the 25 Olist sellers with the most orders is its own shop: BoxSuite picks 6 sizes from that shop's orders, against the same stock box sets packed the same way (like-for-like). To test it the way a shop would use it, the sizes are chosen from the **earlier half of the shop's orders by date and measured on the later half**. Packaging mass (board + plastic film), per shop:
+The 10,000-order headline mixes orders from about 3,000 sellers, so it is not one shop. Here each of the 25 Olist sellers with the most orders is its own shop: BoxSuite picks 6 sizes from that shop's orders, against the same stock box sets with the same mailers and diagonal placement (like-for-like, as in the headline). To test it the way a shop would use it, the sizes are chosen from the **earlier half of the shop's orders by date and measured on the later half**. Packaging mass (board + plastic film), per shop:
 
 | 25 shops, K = 6 | US vs. 4 stock | US vs. 10 stock | EU vs. 4 metric stock | EU vs. 10 metric stock |
 |---|---|---|---|---|

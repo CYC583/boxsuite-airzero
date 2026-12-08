@@ -36,7 +36,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "BoxSuite — right-size your boxes, stop filling them with plastic",
     description:
-      "Simulated on 10,000 real orders, vs. 4 stock box sizes packed the same way: packaging mass −13.5% in US mode and −7.2% in EU mode, plastic air pillows −50% and −44%. Free, in the browser.",
+      "Simulated on 10,000 real orders, vs. 4 stock box sizes with the same paper mailers and diagonal placement: packaging mass −13.5% in US mode and −7.2% in EU mode, orders within the EU's 50% empty-space cap 7% → 25–30%. Free, in the browser.",
     url: "/",
     siteName: "BoxSuite",
     type: "website",
@@ -45,7 +45,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "BoxSuite — right-size your boxes, stop filling them with plastic",
     description:
-      "Simulated on 10,000 real orders, vs. 4 stock box sizes packed the same way: packaging mass −13.5% in US mode and −7.2% in EU mode, plastic air pillows −50% and −44%.",
+      "Simulated on 10,000 real orders, vs. 4 stock box sizes with the same paper mailers and diagonal placement: packaging mass −13.5% in US mode and −7.2% in EU mode, orders within the EU's 50% empty-space cap 7% → 25–30%.",
   },
 };
 

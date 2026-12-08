@@ -27,12 +27,12 @@ Shops that stock a few standard boxes ship mostly air and fill it with plastic a
 
 10,000 real mixed orders sampled from the 95,762 cleaned orders of the public [Olist dataset](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce). **This is a simulation** on real order data; there is no live shop pilot yet.
 
-**One headline metric and one baseline in both modes:** total packaging mass (corrugated board + plastic film) per 1,000 orders, 6 BoxSuite sizes vs. 4 stock box sizes packed with the same paper mailers and diagonal placement.
+**One headline metric and one baseline in both modes:** total packaging mass (corrugated board + plastic film) per 1,000 orders, 6 BoxSuite sizes vs. 4 stock box sizes packed with the same paper mailers and diagonal placement. Only BoxSuite's sizes are pre-scored to cut down to the item's height, and that alone gives most of the plastic cut: pre-scored versions of the same 4 stock boxes use 40.4 / 36.0 kg.
 
 - **US mode: −13.5%** (713.6 → 617.6 kg per 1,000 orders; UPS Ground, 0.5 cm padding)
 - **EU mode: −7.2%** (707.5 → 656.3 kg; metric sizes, no carrier rates)
 
-| Same baseline: 4 stock sizes, same packing features | US mode | EU mode |
+| Same baseline: 4 stock sizes, same mailers and diagonal placement | US mode | EU mode |
 |---|---|---|
 | **Total packaging / 1,000 orders (headline)** | **−13.5%** (713.6 → 617.6 kg) | **−7.2%** (707.5 → 656.3 kg) |
 | Plastic air pillows (LDPE film) / 1,000 orders | 65.5 → 32.7 kg (−50%) | 65.1 → 36.5 kg (−44%) |
@@ -53,8 +53,8 @@ Other checks, US mode, each with its baseline named:
 
 | Check | Compared against | Total packaging |
 |---|---|---|
-| Off-the-shelf sizes only (no custom, no pre-scored boxes) | 4 stock sizes, same packing features | −11.3%, cap 7.2% → 11.5% |
-| 6 stock sizes · 4 sizes vs. 4 | same packing features | −8.2% · −3.2% |
+| Off-the-shelf sizes only (no custom, no pre-scored boxes) | 4 stock sizes, same mailers and diagonal placement | −11.3%, cap 7.2% → 11.5% |
+| 6 stock sizes · 4 sizes vs. 4 | same mailers and diagonal placement | −8.2% · −3.2% |
 | Status quo | 4 stock sizes, boxes only (no mailers, no diagonal) | −15.1%, cap 5.3% → 25.4% |
 | Out of sample | status quo; designed on half the orders, scored on the other half | −15.2% (in sample −15.9%) |
 

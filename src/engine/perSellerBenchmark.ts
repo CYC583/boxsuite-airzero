@@ -2,8 +2,9 @@
  * Per-shop benchmark: the 10,000-order headline mixes orders from about 3,000 Olist sellers,
  * so it is not one shop. Here each of the 25 largest sellers (data/olist-top-sellers.json) is
  * treated as its own shop: BoxSuite designs a box set from that shop's orders and is compared
- * with the same stock box set as the headline, packed the same way. `npm run benchmark` and
- * the per-seller snapshot test report the spread across shops, not just one pooled number.
+ * with the same stock box set as the headline, with the same mailers and diagonal placement.
+ * `npm run benchmark` and the per-seller snapshot test report the spread across shops, not just
+ * one pooled number.
  */
 import { computeHeadline } from "./benchmarkHeadline";
 import { BoxSpec, Order, PackingOptions } from "./types";

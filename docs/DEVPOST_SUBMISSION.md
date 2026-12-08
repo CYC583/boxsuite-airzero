@@ -7,7 +7,7 @@
 **In plain terms:** for every 1,000 parcels, a small US shop using BoxSuite's box sizes ships about **33 kg less plastic film and 63 kg less cardboard**, and **3–4× as many** of its parcels meet the EU's 2030 empty-space rule (simulated on 10,000 real orders).
 
 **TL;DR** — Small online shops ship mostly air and fill it with plastic. BoxSuite reads a shop's own orders (any CSV, or a Shopify export even without product sizes) and picks the box sizes that waste the least, in the browser.
-- **Total packaging mass: −13.5% (US mode), −7.2% (EU mode)**, against the same 10,000 orders in 4 stock box sizes packed the same way. Same baseline: plastic film −50% / −44%; orders within the EU's 2030 50% empty-space cap 7% → 25% / 30%.
+- **Total packaging mass: −13.5% (US mode), −7.2% (EU mode)**, against the same 10,000 orders in 4 stock box sizes with the same paper mailers and diagonal placement (only BoxSuite's boxes are pre-scored for lower heights). Same baseline: orders within the EU's 2030 50% empty-space cap 7% → 25% / 30%; plastic film −50% / −44%, mostly from pre-scoring (pre-scored stock boxes alone: −38% / −45%).
 - **Per shop, not just pooled:** each of the 25 largest Olist sellers as its own shop, sizes chosen from its earlier orders and measured on its later ones: median **−25.7% (US) / −23.3% (EU)** packaging mass vs. 4 stock sizes, **−10.4% / −13.6%** vs. 10 stock sizes.
 - **The search beats a simple rule** ("stock the sizes your orders use most") at every box count, by 4.0% (US) and 20.2% (EU) at 6 sizes — chart below.
 - *A simulation on public order data (Olist); no live shop pilot yet.* Against a shop that already stocks 10 sizes, the saving is −6.6% (US) and about zero (EU).
@@ -22,7 +22,7 @@ Replaying 10,000 real orders from the public Olist dataset through a 4-box stock
 
 ## Measured results
 
-One metric, one baseline, both modes: **total packaging mass per 1,000 orders**, BoxSuite's 6 sizes vs. 4 stock sizes that get the same paper mailers and diagonal placement, on the orders both sets can pack. Every number is reprinted by `npm run benchmark` and locked by [`tests/slow/headlineSnapshot.test.ts`](https://github.com/CYC583/boxsuite-airzero/blob/main/tests/slow/headlineSnapshot.test.ts).
+One metric, one baseline, both modes: **total packaging mass per 1,000 orders**, BoxSuite's 6 sizes vs. 4 stock sizes that get the same paper mailers and diagonal placement, on the orders both sets can pack. Only BoxSuite's sizes are pre-scored to cut down to the item's height, and that is where most of the plastic cut comes from (pre-scored stock boxes alone: 40.4 / 36.0 kg). Every number is reprinted by `npm run benchmark` and locked by [`tests/slow/headlineSnapshot.test.ts`](https://github.com/CYC583/boxsuite-airzero/blob/main/tests/slow/headlineSnapshot.test.ts).
 
 | Per 1,000 orders | US mode | EU mode |
 |---|---|---|

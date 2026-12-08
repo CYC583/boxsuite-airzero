@@ -22,7 +22,7 @@
 **Visual:** Click **02 Optimize Suite** (default: **10,000 Real Store Orders**). Hold on the green **"Per 1,000 orders shipped"** strip, then point at its footnote. Slide **How many box sizes** from 6 to 12 and back. Briefly show the **padding stress test** table.
 
 **EN:**
-> "BoxSuite picks six right-sized, height-adjustable box sizes for these orders. Against the same four stock boxes packed the same way, plastic film drops by half and total packaging by thirteen and a half percent, and orders within the EU's 2030 fifty-percent empty-space cap go from seven percent to twenty-five. A shop that already stocks ten sizes saves less — about seven percent. Switch to EU mode — metric sizes, no carrier rates — and plastic void fill drops forty-four percent. Most orders are still over the cap — and the tool says so."
+> "BoxSuite picks six right-sized, height-adjustable box sizes for these orders. Against the same four stock boxes with the same mailers, total packaging drops by thirteen and a half percent, and orders within the EU's 2030 fifty-percent empty-space cap go from seven percent to twenty-five. Plastic film drops by half, mostly because these boxes are pre-scored to cut down to each item's height. A shop that already stocks ten sizes saves less — about seven percent. Switch to EU mode — metric sizes, no carrier rates — and packaging drops seven percent, with thirty percent of orders within the cap. Most orders are still over the cap — and the tool says so."
 
 **繁中：**
 > 「BoxSuite 為這些訂單挑出六種合身、可調高度的箱子。和同樣打包方式的四款現貨箱相比，塑膠膜少一半、包材總重少 13.5%，空箱率在歐盟 2030 年 50% 上限以內的訂單從 7% 提升到 25%。已經備有十種尺寸的店家省得較少，約 7%。切到歐盟模式（公制尺寸、不看運費），同樣的比較方式下包材總重少 7.2%、塑膠緩衝少 44%。多數訂單仍然超標——工具會直接標出來。」
