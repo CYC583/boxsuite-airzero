@@ -8,6 +8,7 @@
  *  - Otherwise: one BoxSuite / Olist-style CSV with dimensions.
  */
 import type { DimModel } from "@/engine/dimensionPredictor";
+import type { DimensionsIn } from "@/engine/types";
 import { parseCsvRows } from "@/engine/csv";
 import {
   importShopifyExports,
@@ -46,7 +47,9 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 export async function importOrderFiles(
   files: ImportFile[],
   loadModel: () => Promise<DimModel>,
-  isZh: boolean
+  isZh: boolean,
+  /** Shopify only: the merchant's measured L×W×H (inches) by SKU, used instead of estimates */
+  measured: Record<string, DimensionsIn> = {}
 ): Promise<OrderImportResult> {
   if (files.length === 0) return { ok: false, error: isZh ? "沒有選取檔案。" : "No file selected." };
 
@@ -63,16 +66,25 @@ export async function importOrderFiles(
           : "For Shopify, select both the orders export and the products export together.",
       };
     }
-    const res = importShopifyExports(files[ordersIdx].text, files[productsIdx].text, await loadModel());
+    let res;
+    try {
+      res = importShopifyExports(files[ordersIdx].text, files[productsIdx].text, await loadModel(), measured);
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : String(err) };
+    }
     if (res.error) return { ok: false, error: res.error };
     const summary = isZh
-      ? `Shopify · ${res.orders.length.toLocaleString()} 筆訂單 · ${res.skusEstimated} 個 SKU 尺寸為 ML 預估` +
+      ? `Shopify · ${res.orders.length.toLocaleString()} 筆訂單 · ` +
+        (res.skusMeasured ? `${res.skusMeasured} 個 SKU 用實測尺寸、` : "") +
+        `${res.skusEstimated} 個 SKU 尺寸為 ML 預估` +
         (res.skusWithListingFeatures ? `（其中 ${res.skusWithListingFeatures} 個也用了標題／描述／照片特徵）` : "") +
         (res.skippedLineItems ? ` · 略過 ${res.skippedLineItems} 筆無法對應或數量無效的明細` : "") +
         (res.excludedOrders ? ` · 排除 ${res.excludedOrders} 筆已取消／退款訂單` : "") +
         (res.sippTaggedSkus ? ` · ${res.sippTaggedSkus} 個 SKU 標記可原包裝出貨（已自動開啟）` : "") +
         (res.fragileTaggedSkus ? ` · ${res.fragileTaggedSkus} 個 SKU 標記易碎（一律裝箱、至少 2 cm 緩衝）` : "")
-      : `Shopify · ${res.orders.length.toLocaleString()} orders · ${res.skusEstimated} SKU sizes estimated by ML` +
+      : `Shopify · ${res.orders.length.toLocaleString()} orders · ` +
+        (res.skusMeasured ? `${plural(res.skusMeasured, "SKU")} measured, ` : "") +
+        `${res.skusEstimated} SKU sizes estimated by ML` +
         (res.skusWithListingFeatures ? ` (${res.skusWithListingFeatures} with title/description/photo features)` : "") +
         (res.skippedLineItems
           ? ` · ${plural(res.skippedLineItems, "line item")} skipped (no product match or invalid quantity)`
@@ -107,7 +119,7 @@ export async function importOrderFiles(
   }
 
   const parsed = parseOrdersCsv(files[0].text);
-  if (parsed.error) return { ok: false, error: parsed.error };
+  if (parsed.error) return { ok: false, error: describeCsvError(parsed, isZh) };
   const notes: string[] = [];
   const missingSize =
     parsed.droppedRows - parsed.oversizeRows - parsed.invalidQuantityRows - parsed.malformedRows;
@@ -174,4 +186,70 @@ export async function importOrderFiles(
     hasSippFlags: parsed.sippFlaggedRows > 0,
     warnings,
   };
+}
+
+/**
+ * A CSV failure in plain words: what the file has, what BoxSuite needs, and why rows were dropped.
+ * Column names come from the visitor's file, so they are clipped (24 characters, 8 names) before
+ * they are shown; React renders them as text.
+ */
+function describeCsvError(parsed: ReturnType<typeof parseOrdersCsv>, isZh: boolean): string {
+  switch (parsed.errorCode) {
+    case "empty":
+      return isZh
+        ? "這個檔案沒有訂單資料：第一列要是欄位名稱，下面至少要有一筆訂單。"
+        : "This file has no orders: it needs a header row and at least one order row under it.";
+    case "unclosed-quote":
+      return isZh
+        ? "CSV 裡有一個引號沒有關閉（\" 的數量是奇數）。請檢查含有逗號或引號的儲存格。"
+        : "The CSV has a quote that is never closed (an odd number of \" characters). Check the cells that contain commas or quotes.";
+    case "missing-columns": {
+      const all = parsed.foundHeaders ?? [];
+      const shown = all.slice(0, 8).map((h) => (h.length > 24 ? `${h.slice(0, 24)}…` : h));
+      const more = all.length - shown.length;
+      const list = shown.length
+        ? shown.join(", ") + (more > 0 ? (isZh ? `…（另有 ${more} 欄）` : `… (+${more} more)`) : "")
+        : isZh
+          ? "（讀不到欄位名稱）"
+          : "(no column names found)";
+      return isZh
+        ? `找不到需要的欄位。你的檔案有這些欄：${list}。BoxSuite 需要訂單編號（order_id），加上長、寬、高三欄（length_cm、width_cm、height_cm，也可用 _mm 或 _in）；重量（weight_g、weight_kg 或 weight_lb）可以不填。`
+        : `Some required columns are missing. Your file has these columns: ${list}. BoxSuite needs an order id (order_id) plus three size columns (length_cm, width_cm, height_cm; _mm or _in also work). Weight (weight_g, weight_kg or weight_lb) is optional.`;
+    }
+    case "no-valid-rows": {
+      const missingSize =
+        parsed.droppedRows - parsed.oversizeRows - parsed.invalidQuantityRows - parsed.malformedRows;
+      const reasons: string[] = [];
+      if (missingSize > 0)
+        reasons.push(
+          isZh
+            ? `${missingSize} 列缺訂單編號，或尺寸是 0、負數、空白`
+            : `${plural(missingSize, "row")} with no order id, or a size that is 0, negative or blank`
+        );
+      if (parsed.oversizeRows)
+        reasons.push(
+          isZh
+            ? `${parsed.oversizeRows} 列單邊超過 122 cm（48 in）`
+            : `${plural(parsed.oversizeRows, "row")} with a side over 122 cm (48 in)`
+        );
+      if (parsed.invalidQuantityRows)
+        reasons.push(
+          isZh
+            ? `${parsed.invalidQuantityRows} 列數量無效`
+            : `${plural(parsed.invalidQuantityRows, "row")} with an invalid quantity`
+        );
+      if (parsed.malformedRows)
+        reasons.push(
+          isZh
+            ? `${parsed.malformedRows} 列欄位數比表頭多`
+            : `${plural(parsed.malformedRows, "row")} with more fields than the header`
+        );
+      const total = parsed.totalRows ?? parsed.droppedRows;
+      return isZh
+        ? `讀到 ${total} 列，但沒有一列可用${reasons.length ? "：" + reasons.join("；") : ""}。`
+        : `${plural(total, "row")} read, none usable${reasons.length ? ": " + reasons.join("; ") : ""}.`;
+    }
+    default:
+      return parsed.error ?? "";
+  }
 }

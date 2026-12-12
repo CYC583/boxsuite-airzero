@@ -70,13 +70,13 @@ export function CarrierShowdownStrip({
               ? "物流商運費對照：2024 規則 vs. 2026-12-21 起的規則 vs. BoxSuite 換箱後"
               : "Carrier Rate Comparison: 2024 Rules vs. Rules from 2026-12-21 vs. BoxSuite"}
           </h3>
-          <p className="mt-0.5 text-[11px] text-slate">
+          <p className="mt-0.5 text-xs text-slate">
             {isZh
               ? "同一筆訂單在 UPS、FedEx、USPS 的即時材積重與附加費衝擊對比。"
               : "Live dimensional-weight & surcharge impact for this exact 3D order across all three US carriers."}
           </p>
         </div>
-        <span className="rounded-full border border-coral-border bg-coral-soft px-2.5 py-0.5 font-mono text-[10px] font-semibold text-coral">
+        <span className="rounded-full border border-coral-border bg-coral-soft px-2.5 py-0.5 font-mono text-xs font-semibold text-coral">
           2026/12/21 UPS 50 LB AHS + USPS 139 DIM
         </span>
       </div>
@@ -89,12 +89,12 @@ export function CarrierShowdownStrip({
                 {r.carrier} Ground
               </span>
               {r.currentBase.ahsTriggered ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-coral-soft px-2 py-0.5 font-mono text-[10px] font-semibold text-coral">
+                <span className="inline-flex items-center gap-1 rounded-full bg-coral-soft px-2 py-0.5 font-mono text-xs font-semibold text-coral">
                   <AlertTriangle className="h-3 w-3" />
                   AHS
                 </span>
               ) : (
-                <span className="font-mono text-[10px] text-steel">
+                <span className="font-mono text-xs text-steel">
                   {r.currentBase.billableWeightLb} lb →{" "}
                   <strong className="text-sage">
                     {r.currentOpt.billableWeightLb} lb
@@ -105,7 +105,7 @@ export function CarrierShowdownStrip({
 
             <div className="mt-3 grid grid-cols-3 gap-2 font-mono text-xs tabular-nums">
               <div>
-                <div className="text-[10px] text-steel">
+                <div className="text-xs text-steel">
                   {isZh ? "2024 舊制" : "2024 Old"}
                 </div>
                 <div className="mt-0.5 text-slate">
@@ -113,7 +113,7 @@ export function CarrierShowdownStrip({
                 </div>
               </div>
               <div>
-                <div className="text-[10px] text-steel">
+                <div className="text-xs text-steel">
                   {isZh ? "12/21 新制" : "12/21 New"}
                 </div>
                 <div className="mt-0.5 font-semibold text-coral">
@@ -121,14 +121,14 @@ export function CarrierShowdownStrip({
                 </div>
               </div>
               <div>
-                <div className="text-[10px] text-steel">BoxSuite</div>
+                <div className="text-xs text-steel">BoxSuite</div>
                 <div className="mt-0.5 font-bold text-sage">
                   ${r.currentOpt.totalShippingUsd.toFixed(2)}
                 </div>
               </div>
             </div>
 
-            <div className="mt-2.5 flex items-center justify-between border-t border-hairline pt-2 font-mono text-[11px] tabular-nums">
+            <div className="mt-2.5 flex items-center justify-between border-t border-hairline pt-2 font-mono text-xs tabular-nums">
               <span className="text-coral">
                 {isZh ? "漲幅" : "Hike"} +${Math.max(0, r.tariffHikeUsd).toFixed(2)}
               </span>

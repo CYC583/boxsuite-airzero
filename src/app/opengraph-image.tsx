@@ -6,9 +6,10 @@ export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 const stats: Array<[string, string]> = [
-  ["−13.5%", "packaging mass, US mode (vs. 4 stock sizes, same mailers)"],
-  ["−7.2%", "packaging mass, EU mode (vs. 4 metric stock sizes, same mailers)"],
-  ["7% to 25–30%", "orders at most 50% empty (EU 2030 cap), US / EU mode"],
+  // Headline first: per shop, later orders, vs. 6 stock sizes (median of 25 shops, two stock ladders)
+  ["−11% to −17%", "packaging per shop on later orders, vs. 6 stock sizes"],
+  ["−13.5%", "packaging on 10,000 pooled orders, vs. 4 stock sizes (US mode)"],
+  ["7% to 25–27%", "orders at most 50% empty (EU 2030 cap), US / EU mode"],
 ];
 
 export default function OpengraphImage() {

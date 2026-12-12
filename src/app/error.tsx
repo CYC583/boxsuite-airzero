@@ -47,7 +47,7 @@ export default function AppError({
               </span>
             </button>
             {error.digest && (
-              <p className="font-mono text-[10px] text-steel">ref {error.digest}</p>
+              <p className="font-mono text-xs text-steel">ref {error.digest}</p>
             )}
           </div>
         </div>

@@ -108,6 +108,89 @@ export function getUsStockSuite(sizes: 4 | 6 | 10, grade: BoardGrade = "32-ECT-C
   }));
 }
 
+/**
+ * "Stock ladder": a 6- or 10-size stock set picked by a rule that looks at neither the orders
+ * nor any result. The hand-picked 6- and 10-size sets above only add small boxes to the 4-size
+ * set, so they leave the medium and large range as coarse as it was; the ladder covers it.
+ *
+ * Rule: take the catalog the search also chooses from, at nominal dimensions (whole inches or
+ * metric sizes; no DIM-safe inset, no pre-scored heights). Keep the smallest box of the
+ * hand-picked set with the same number of sizes and the fallback box as the two ends. Put N
+ * target volumes evenly spaced in log volume from one end to the other; each target, smallest
+ * first, takes the catalog size not yet taken whose inner volume is nearest in log (a tie goes
+ * to the size listed first in the catalog). Board grade and weight limit are the catalog's.
+ */
+export function getStockLadderSuite(
+  sizes: 6 | 10,
+  catalog?: BoxCatalogId,
+  grade: BoardGrade = "32-ECT-C"
+): BoxSpec[] {
+  const volume = (b: BoxSpec) => b.innerDims.l * b.innerDims.w * b.innerDims.h;
+  const nominal = getCandidateCatalog({ grade, dimSafe: false, multiDepth: false, catalog });
+  const handPicked = catalog === "eu-metric" ? getEuStockSuite(sizes, grade) : getUsStockSuite(sizes, grade);
+  const vMin = Math.min(...handPicked.map(volume));
+  const vMax = Math.max(...nominal.map(volume));
+  const taken = new Set<number>();
+  const ladder: BoxSpec[] = [];
+  for (let i = 0; i < sizes; i++) {
+    const target = vMin * Math.pow(vMax / vMin, i / (sizes - 1));
+    let best = -1;
+    let bestDist = Infinity;
+    nominal.forEach((b, j) => {
+      const dist = Math.abs(Math.log(volume(b) / target));
+      if (!taken.has(j) && dist < bestDist - 1e-12) {
+        bestDist = dist;
+        best = j;
+      }
+    });
+    if (best < 0) throw new Error(`getStockLadderSuite: the catalog has fewer than ${sizes} sizes`);
+    taken.add(best);
+    const b = nominal[best];
+    ladder.push({
+      id: `LADDER-${b.id}`,
+      name: b.name,
+      innerDims: b.innerDims,
+      boardGrade: b.boardGrade,
+      maxWeightLb: b.maxWeightLb,
+    });
+  }
+  return ladder.sort((a, b) => volume(a) - volume(b));
+}
+
+/**
+ * The 6- and 10-size stock ladders a reviewer of the benchmark proposed: plain stock sizes that
+ * cover the medium and large range. They were picked by hand after the results were known, so
+ * they are the strongest stock baseline we have rather than a neutral one. The benchmark prints
+ * them next to the rule-based ladder to show how much the result depends on the sizes the stock
+ * side is given. Board grade and weight limit follow the candidate catalog's rule.
+ */
+export function getReviewerLadderSuite(
+  sizes: 6 | 10,
+  catalog?: BoxCatalogId,
+  grade: BoardGrade = "32-ECT-C"
+): BoxSpec[] {
+  const metric = catalog === "eu-metric";
+  const dims: Array<[number, number, number]> = metric
+    ? sizes === 6
+      ? [[250, 200, 150], [300, 250, 200], [400, 300, 250], [500, 400, 300], [600, 400, 400], [800, 600, 450]]
+      : [[200, 150, 100], [250, 200, 150], [300, 200, 150], [300, 250, 200], [350, 250, 250],
+         [400, 300, 250], [450, 350, 250], [500, 400, 300], [600, 400, 400], [800, 600, 450]]
+    : sizes === 6
+      ? [[10, 8, 6], [12, 10, 8], [16, 12, 10], [20, 16, 12], [24, 18, 14], [30, 24, 18]]
+      : [[8, 6, 4], [10, 8, 6], [12, 9, 6], [12, 10, 8], [14, 10, 8],
+         [16, 12, 10], [18, 14, 10], [20, 16, 12], [24, 18, 14], [30, 24, 18]];
+  return dims.map(([l, w, h]) => {
+    const large = metric ? l >= 600 : l >= 24;
+    return {
+      id: `REVIEWER-${l}x${w}x${h}`,
+      name: metric ? `${l}×${w}×${h} mm` : `${l}×${w}×${h}"`,
+      innerDims: metric ? mmToInDims({ l, w, h }) : { l, w, h },
+      boardGrade: large && grade === "32-ECT-C" ? "44-ECT-C" : grade,
+      maxWeightLb: large ? 85 : 65,
+    };
+  });
+}
+
 /** The assumed status-quo box set for a catalog: inch sizes (US) or metric sizes (EU) */
 export function getBaselineSuiteFor(
   catalog: BoxCatalogId | undefined,
@@ -270,8 +353,10 @@ export function getCandidateCatalog(params: {
 }
 
 /**
- * Built-in hero showcase multi-item order (3 real-scale items, total 220 in^3 / 3.6 L, 2.5 lb)
- * demonstrating the classic 77.1% empty space FAIL -> 37.1% PASS contrast.
+ * Built-in hero showcase multi-item order (3 real-scale items, total 220 in^3 / 3.6 L, 2.5 lb).
+ * In the app's Step 1 (US mode, default 0.5 cm padding) it is 77% empty in the 12×10×8 stock box
+ * and 53% empty in the best-fitting catalog box (DS-11x9x6): better, but still over the 50% cap.
+ * The 37.1% in tests/unit/engine.test.ts is for a hand-made 10×7×5 box, not a catalog size.
  */
 export const HERO_SHOWCASE_ORDER = {
   orderId: "OLIST-HERO-001",

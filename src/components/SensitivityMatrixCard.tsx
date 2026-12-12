@@ -58,10 +58,15 @@ export function SensitivityMatrixCard({
         </div>
       </div>
 
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs">
+      <div
+        className="scroll-x-hint overflow-x-auto"
+        tabIndex={0}
+        role="region"
+        aria-label={isZh ? "緩衝厚度對照表" : "Padding tiers compared"}
+      >
+        <table className="w-full min-w-[620px] text-left text-xs">
           <thead>
-            <tr className="border-b border-hairline bg-stone font-mono text-[11px] text-steel uppercase">
+            <tr className="border-b border-hairline bg-stone text-xs font-medium text-slate">
               <th className="px-6 py-2.5">
                 {isZh ? "緩衝厚度情境" : "Padding Tier"}
               </th>
@@ -94,17 +99,25 @@ export function SensitivityMatrixCard({
                       : "hover:bg-stone/80"
                   }`}
                 >
-                  <td className="px-6 py-3 font-medium text-ink">
-                    <span className="flex items-center gap-2">
+                  <td className="whitespace-nowrap px-6 py-3 font-medium text-ink">
+                    <button
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onSelectPadding(r.paddingCm);
+                      }}
+                      className="flex min-h-[28px] items-center gap-2 text-left font-medium text-ink underline-offset-2 hover:underline"
+                    >
                       <span
                         className={`h-2 w-2 rounded-full ${
                           isSelected ? "bg-cobalt" : "bg-hairline-strong"
                         }`}
                       />
                       <span>{labelMap[r.label]}</span>
-                    </span>
+                    </button>
                   </td>
-                  <td className="px-4 py-3 font-mono tabular-nums">
+                  <td className="whitespace-nowrap px-4 py-3 font-mono tabular-nums">
                     <span className="font-semibold text-sage">
                       {r.ppwrCompliancePct.toFixed(1)}%
                     </span>{" "}
@@ -113,10 +126,10 @@ export function SensitivityMatrixCard({
                       {r.ppwrGainPp.toFixed(1)} pp)
                     </span>
                   </td>
-                  <td className="px-4 py-3 font-mono font-semibold text-ink tabular-nums">
+                  <td className="whitespace-nowrap px-4 py-3 font-mono font-semibold text-ink tabular-nums">
                     {r.wasteSavedKg.toLocaleString()} kg
                   </td>
-                  <td className="px-4 py-3 font-mono text-sage tabular-nums">
+                  <td className="whitespace-nowrap px-4 py-3 font-mono text-sage tabular-nums">
                     {r.co2eSavedMT.toFixed(2)} t
                   </td>
                   {showMoney && (
@@ -130,6 +143,13 @@ export function SensitivityMatrixCard({
           </tbody>
         </table>
       </div>
+      {showMoney && (
+        <p className="border-t border-hairline bg-stone px-6 py-2.5 text-xs leading-relaxed text-slate" data-testid="median-step-note">
+          {isZh
+            ? "為什麼好幾檔省的金額一樣：這欄是「中位數訂單」，而運費是按級距計價。緩衝變厚時，典型訂單仍落在同一個級距，金額就不變；變的是空箱率與包材重量。"
+            : "Why several tiers show the same saving: this column is the median order, and carrier rates move in steps. With thicker padding the typical order stays in the same step, so the amount does not move; the empty space and the packaging mass do."}
+        </p>
+      )}
     </div>
   );
 }

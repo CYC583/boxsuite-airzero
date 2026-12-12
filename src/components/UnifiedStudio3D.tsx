@@ -1,13 +1,13 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import { usePrefersReducedMotion } from "@/lib/motion";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createRoot, type Root } from "react-dom/client";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   OrbitControls,
   Edges,
-  ContactShadows,
   Environment,
-  Html,
   Line,
 } from "@react-three/drei";
 import * as THREE from "three";
@@ -19,6 +19,76 @@ import {
   DropTestResult,
   CenterOfGravityReport,
 } from "@/engine/dropPhysics";
+
+/**
+ * A DOM label pinned to a point in the 3D scene (used instead of drei's Html component). drei closes
+ * the label's own React root synchronously while the page is unmounting the canvas; React then
+ * flushes the page root re-entrantly and throws "removeChild: not a child" when Step 1 is left
+ * for the second time. Here the label's root is closed after the commit that removed it.
+ */
+function StageHtml({
+  position,
+  children,
+}: {
+  position: [number, number, number];
+  children: React.ReactNode;
+}) {
+  const gl = useThree((s) => s.gl);
+  const camera = useThree((s) => s.camera);
+  const size = useThree((s) => s.size);
+  const anchor = useRef<THREE.Group>(null);
+  const elRef = useRef<HTMLDivElement | null>(null);
+  const rootRef = useRef<Root | null>(null);
+  const last = useRef<[number, number]>([NaN, NaN]);
+  const world = useMemo(() => new THREE.Vector3(), []);
+
+  useLayoutEffect(() => {
+    const target = gl.domElement.parentNode;
+    if (!target) return;
+    // A fresh element per mount: the previous root is closed a tick later, and React refuses a
+    // second root on a container that still has one
+    const el = document.createElement("div");
+    const root = createRoot(el);
+    elRef.current = el;
+    rootRef.current = root;
+    last.current = [NaN, NaN];
+    // Hidden until the first frame has placed it; under the floating cards (z-10)
+    el.style.cssText = "position:absolute;top:0;left:0;pointer-events:none;z-index:5;visibility:hidden;";
+    target.appendChild(el);
+    return () => {
+      rootRef.current = null;
+      elRef.current = null;
+      el.remove();
+      setTimeout(() => root.unmount(), 0);
+    };
+  }, [gl]);
+
+  useLayoutEffect(() => {
+    rootRef.current?.render(
+      <div style={{ position: "absolute", transform: "translate3d(-50%,-50%,0)", pointerEvents: "none" }}>
+        {children}
+      </div>
+    );
+  });
+
+  useFrame(() => {
+    const el = elRef.current;
+    if (!anchor.current || !el) return;
+    anchor.current.getWorldPosition(world);
+    world.project(camera);
+    const x = (world.x * 0.5 + 0.5) * size.width;
+    const y = (-world.y * 0.5 + 0.5) * size.height;
+    // `last` starts as NaN, and NaN compares false, so the first frame is tested on its own
+    if (Number.isNaN(last.current[0]) || Math.abs(x - last.current[0]) > 0.05 || Math.abs(y - last.current[1]) > 0.05) {
+      el.style.transform = `translate3d(${x}px,${y}px,0)`;
+      last.current = [x, y];
+    }
+    // z >= 1 after projection: the point is behind the camera
+    el.style.visibility = world.z < 1 ? "visible" : "hidden";
+  });
+
+  return <group ref={anchor} position={position} />;
+}
 
 interface UnifiedStudio3DProps {
   /** Show per-carton shipping cost (false in EU mode; context does not cross the Canvas root) */
@@ -164,18 +234,13 @@ function CadDimensionRulers({
         gapSize={0.22}
       />
       {/* Compact Dimension Readout at Right Corner */}
-      <Html
-        position={[l / 2 + pad + 0.45, h / 2, w / 2]}
-        center
-        zIndexRange={[10, 0]}
-        style={{ pointerEvents: "none" }}
-      >
-        <div className="whitespace-nowrap rounded border border-hairline/80 bg-sheet/92 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate shadow-xs">
+      <StageHtml position={[l / 2 + pad + 0.45, h / 2, w / 2]}>
+        <div className="whitespace-nowrap rounded border border-hairline/80 bg-sheet/92 px-1.5 py-0.5 font-mono text-xs font-semibold text-slate shadow-xs">
           {metric
             ? `${Math.round(l * 25.4)}×${Math.round(w * 25.4)}×${Math.round(h * 25.4)} mm`
             : <>{Math.round(l * 100) / 100}×{Math.round(w * 100) / 100}×{Math.round(h * 100) / 100}&quot;</>}
         </div>
-      </Html>
+      </StageHtml>
     </group>
   );
 }
@@ -208,6 +273,7 @@ function StudioProductBox({
   const groupRef = useRef<THREE.Group>(null);
   const startRef = useRef<number | null>(null);
   const seedRef = useRef<number>(animSeed);
+  const reducedMotion = usePrefersReducedMotion();
 
   if (seedRef.current !== animSeed) {
     seedRef.current = animSeed;
@@ -231,7 +297,8 @@ function StudioProductBox({
     }
     const elapsed = clock.getElapsedTime() - startRef.current;
     const delay = index * 0.16;
-    const rawT = Math.max(0, Math.min(1, (elapsed - delay) / 0.52));
+    // Less motion requested: items start in place instead of dropping in one by one
+    const rawT = reducedMotion ? 1 : Math.max(0, Math.min(1, (elapsed - delay) / 0.52));
     const ease = 1 - Math.pow(1 - rawT, 3);
     const introDrop = (1 - ease) * (boxH * 0.9 + 3.2);
 
@@ -436,11 +503,12 @@ function AirPillowsLayer({
 }) {
   const groupRef = useRef<THREE.Group>(null);
   const progressRef = useRef<number>(0);
+  const reducedMotion = usePrefersReducedMotion();
 
   useFrame((_, delta) => {
     if (!groupRef.current) return;
     if (progressRef.current < 1) {
-      progressRef.current = Math.min(1, progressRef.current + delta * 4.5);
+      progressRef.current = reducedMotion ? 1 : Math.min(1, progressRef.current + delta * 4.5);
       const t = progressRef.current;
       // Subtle spring pop-in
       const ease = 1 - Math.pow(1 - t, 3);
@@ -590,14 +658,9 @@ function CogStressOverlay({
       </mesh>
 
       {/* Unmistakable CoG + BCT Telemetry Pill cleanly above carton top */}
-      <Html
-        position={[0, h + 1.35, 0]}
-        center
-        zIndexRange={[10, 0]}
-        style={{ pointerEvents: "none" }}
-      >
+      <StageHtml position={[0, h + 1.35, 0]}>
         <div
-          className={`whitespace-nowrap rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold shadow-sm ${
+          className={`whitespace-nowrap rounded-full border px-2.5 py-0.5 font-mono text-xs font-bold shadow-sm ${
             cog.tippingRisk
               ? "border-coral-border bg-coral-soft/95 text-coral"
               : "border-sage-border bg-sage-soft/95 text-sage"
@@ -607,7 +670,7 @@ function CogStressOverlay({
             ? `${cog.tippingRisk ? "重心偏移" : "重心穩定"} ${cog.eccentricityPct.toFixed(0)}% · 抗壓 ${cog.bctSafetyRatio}×`
             : `CoG ${cog.tippingRisk ? "OFF-CENTER" : "BALANCED"} ${cog.eccentricityPct.toFixed(0)}% · BCT ${cog.bctSafetyRatio}×`}
         </div>
-      </Html>
+      </StageHtml>
     </group>
   );
 }
@@ -837,13 +900,8 @@ function SingleCartonAssembly({
         )}
 
         {/* Floating Floor Callout Pill */}
-        <Html
-          position={[0, -0.65, w / 2 + 1.35]}
-          center
-          zIndexRange={[10, 0]}
-          style={{ pointerEvents: "none" }}
-        >
-          <div className="whitespace-nowrap rounded-full border border-hairline bg-sheet/95 px-2.5 py-0.5 font-mono text-[10px] font-semibold shadow-sm backdrop-blur-xs">
+        <StageHtml position={[0, -0.65, w / 2 + 1.35]}>
+          <div className="whitespace-nowrap rounded-full border border-hairline bg-sheet/95 px-2.5 py-0.5 font-mono text-xs font-semibold shadow-sm backdrop-blur-xs">
             <span
               className={variant === "baseline" ? "text-coral" : "text-sage"}
             >
@@ -876,7 +934,7 @@ function SingleCartonAssembly({
                   {dropSim.verdict === "CRUSH_RISK"
                     ? isZh
                       ? "易碎風險"
-                      : "CRUSH"
+                      : "crush risk"
                     : dropSim.verdict === "CAUTION"
                       ? isZh
                         ? "警戒"
@@ -906,13 +964,13 @@ function SingleCartonAssembly({
               </>
             )}
           </div>
-        </Html>
+        </StageHtml>
       </group>
     </group>
   );
 }
 
-function ResponsiveStudioCamera({ totalSpanX }: { totalSpanX: number }) {
+function ResponsiveStudioCamera({ totalSpanX, aimX }: { totalSpanX: number; aimX: number }) {
   const { camera, size } = useThree();
 
   useEffect(() => {
@@ -925,12 +983,12 @@ function ResponsiveStudioCamera({ totalSpanX }: { totalSpanX: number }) {
     const targetZ = Math.max(21.5, Math.min(aspect < 1 ? 90 : 36, neededZ));
     const targetY = targetZ * 0.44;
 
-    camera.position.set(0, targetY, targetZ);
+    camera.position.set(aimX, targetY, targetZ);
     // On narrow screens aim a little higher so the stacked cartons sit below the floating
     // "Inspect, Rates & Edit" button instead of underneath it
-    camera.lookAt(0, aspect < 1 ? 5 : 1.8, 0);
+    camera.lookAt(aimX, aspect < 1 ? 5 : 1.8, 0);
     camera.updateProjectionMatrix();
-  }, [camera, size.width, size.height, totalSpanX]);
+  }, [camera, size.width, size.height, totalSpanX, aimX]);
 
   return null;
 }
@@ -941,12 +999,23 @@ export function UnifiedStudio3D(props: UnifiedStudio3DProps) {
   // Phones are too narrow for two cartons side by side: place them back-to-front instead
   // (current box behind, BoxSuite box in front) so both stay large and their labels don't collide.
   const [narrow, setNarrow] = useState(false);
+  // Wide screens: the story card covers the left third, so aim the camera left of center
+  // and the two cartons sit in the open space to its right
+  const [wide, setWide] = useState(false);
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 639px)");
-    const update = () => setNarrow(mq.matches);
+    const mqWide = window.matchMedia("(min-width: 1024px)");
+    const update = () => {
+      setNarrow(mq.matches);
+      setWide(mqWide.matches);
+    };
     update();
     mq.addEventListener("change", update);
-    return () => mq.removeEventListener("change", update);
+    mqWide.addEventListener("change", update);
+    return () => {
+      mq.removeEventListener("change", update);
+      mqWide.removeEventListener("change", update);
+    };
   }, []);
 
   const maxDim = Math.max(
@@ -973,6 +1042,7 @@ export function UnifiedStudio3D(props: UnifiedStudio3DProps) {
   const stackZ = maxHalfW + 2.6;
   // Stacked: the widest thing on screen is one carton plus its floor label (~5 units)
   const totalSpanX = narrow ? Math.max(baseHalfL, optHalfL) * 2 + 3.2 : sideBySideSpanX;
+  const aimX = wide && !narrow ? -sideBySideSpanX * 0.2 : 0;
 
   return (
     <div className="h-full w-full">
@@ -982,7 +1052,7 @@ export function UnifiedStudio3D(props: UnifiedStudio3DProps) {
         dpr={[1, 2]}
         gl={{ antialias: true, alpha: false }}
       >
-        <ResponsiveStudioCamera totalSpanX={totalSpanX} />
+        <ResponsiveStudioCamera totalSpanX={totalSpanX * (wide && !narrow ? 1.35 : 1)} aimX={aimX} />
         <color attach="background" args={["#EEF1F5"]} />
         <fog attach="fog" args={["#EEF1F5", narrow ? 90 : 40, narrow ? 160 : 74]} />
         <ambientLight intensity={0.62} />
@@ -990,7 +1060,12 @@ export function UnifiedStudio3D(props: UnifiedStudio3DProps) {
           position={[12, 18, 12]}
           intensity={1.15}
           castShadow
-          shadow-mapSize={[1024, 1024]}
+          shadow-mapSize={[2048, 2048]}
+          shadow-radius={6}
+          shadow-camera-left={-24}
+          shadow-camera-right={24}
+          shadow-camera-top={24}
+          shadow-camera-bottom={-24}
         />
         <directionalLight position={[-12, 10, -8]} intensity={0.4} />
         {/* Same-origin HDR (Poly Haven "Studio Small 03", CC0) instead of drei's "studio"
@@ -1001,13 +1076,12 @@ export function UnifiedStudio3D(props: UnifiedStudio3DProps) {
             "removeChild … not a child" when Step 1 unmounted (caught by the e2e smoke test). */}
         <Environment files="/hdri/studio_small_03_256.hdr" />
 
-        <ContactShadows
-          position={[0, -0.02, 0]}
-          opacity={0.38}
-          scale={34}
-          blur={2.2}
-          far={10}
-        />
+        {/* Invisible floor that only shows the cartons' own shadows. ContactShadows rendered its
+            whole 34-unit plane as a flat grey slab across the stage. */}
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]} receiveShadow>
+          <planeGeometry args={[120, 120]} />
+          <shadowMaterial transparent opacity={0.12} />
+        </mesh>
 
         <SingleCartonAssembly
           carton={props.baselineCarton}
@@ -1055,7 +1129,7 @@ export function UnifiedStudio3D(props: UnifiedStudio3DProps) {
           maxDistance={100} // narrow phones need the camera further back to fit both cartons
           maxPolarAngle={Math.PI / 2 - 0.05}
           // Same aim as ResponsiveStudioCamera: higher on phones so the cartons clear the HUD
-          target={[0, narrow ? 5 : 1.8, 0]}
+          target={[aimX, narrow ? 5 : 1.8, 0]}
         />
       </Canvas>
     </div>

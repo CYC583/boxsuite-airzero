@@ -1,6 +1,7 @@
 "use client";
 
 import { useShowMoney } from "@/lib/market";
+import { usePrefersReducedMotion } from "@/lib/motion";
 
 import React, { useEffect, useState } from "react";
 import {
@@ -13,7 +14,7 @@ import {
   CartesianGrid,
   Legend,
 } from "recharts";
-import { Cpu, Play, Trophy, Zap } from "lucide-react";
+import { Cpu, Play, Zap } from "lucide-react";
 import { Order, PackingOptions } from "@/engine/types";
 import { runSolverArena, SolverArenaResult } from "@/engine/solverArena";
 
@@ -31,13 +32,36 @@ export function SolverArenaCard({
   isZh,
 }: SolverArenaCardProps) {
   const showMoney = useShowMoney();
-  const [raceRunId, setRaceRunId] = useState(1);
-  const [visibleIter, setVisibleIter] = useState(64);
-  const [isRacing, setIsRacing] = useState(false);
+  const reducedMotion = usePrefersReducedMotion();
+  const [visibleSteps, setVisibleSteps] = useState(Number.MAX_SAFE_INTEGER);
+  const [isReplaying, setIsReplaying] = useState(false);
   const [arena, setArena] = useState<SolverArenaResult | null>(null);
+  // The comparison packs a few hundred orders on the main thread (about a second, several on a
+  // slow machine). It sits far down Step 2, so it only runs once its place scrolls near the screen
+  // The placeholder only exists once orders are loaded, so it is tracked as state: the observer
+  // attaches when the element appears, not only on the first render
+  const [placeholderEl, setPlaceholderEl] = useState<HTMLDivElement | null>(null);
+  const [nearScreen, setNearScreen] = useState(false);
+  useEffect(() => {
+    const el = placeholderEl;
+    if (nearScreen || !el) return;
+    if (!("IntersectionObserver" in window)) {
+      setNearScreen(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) setNearScreen(true);
+      },
+      { rootMargin: "300px" }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [nearScreen, placeholderEl]);
 
   // Run non-blocking via macrotask scheduling so switching K or opening Step 2 never blocks first paint
   useEffect(() => {
+    if (!nearScreen) return;
     if (orders.length === 0) {
       setArena(null);
       return;
@@ -45,47 +69,56 @@ export function SolverArenaCard({
     let cancelled = false;
     const timer = setTimeout(() => {
       if (cancelled) return;
-      const res = runSolverArena({
-        orders,
-        targetK,
-        options,
-        seed: 20261221 + (raceRunId - 1) * 17,
-        iterations: 64,
-      });
+      const res = runSolverArena({ orders, targetK, options });
       if (!cancelled) setArena(res);
     }, 0);
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [orders, targetK, options, raceRunId]);
+  }, [orders, targetK, options, nearScreen]);
 
   useEffect(() => {
-    if (!arena || !isRacing) return;
-    setVisibleIter(2);
+    if (!arena || !isReplaying) return;
+    // Less motion requested: show the finished search at once instead of stepping through it
+    if (reducedMotion) {
+      setVisibleSteps(arena.trace.length);
+      setIsReplaying(false);
+      return;
+    }
+    setVisibleSteps(1);
     const interval = setInterval(() => {
-      setVisibleIter((prev) => {
-        if (prev >= arena.convergenceTrace.length) {
-          setIsRacing(false);
+      setVisibleSteps((prev) => {
+        if (prev >= arena.trace.length) {
+          setIsReplaying(false);
           clearInterval(interval);
-          return arena.convergenceTrace.length;
+          return arena.trace.length;
         }
-        return prev + 2;
+        return prev + 1;
       });
-    }, 35);
+    }, 300);
     return () => clearInterval(interval);
-  }, [arena, isRacing]);
+  }, [arena, isReplaying, reducedMotion]);
 
-  if (!arena) return null;
+  if (!arena) {
+    if (orders.length === 0) return null;
+    return (
+      <div
+        ref={setPlaceholderEl}
+        data-testid="solver-arena-placeholder"
+        aria-busy="true"
+        className="studio-card flex h-40 items-center justify-center text-xs text-slate"
+      >
+        {isZh ? "正在比較三種選箱方法…" : "Comparing three ways to pick sizes…"}
+      </div>
+    );
+  }
 
-  const displayedTrace = arena.convergenceTrace.slice(0, visibleIter);
+  const displayedTrace = arena.trace.slice(0, visibleSteps);
   const latestPoint = displayedTrace[displayedTrace.length - 1];
-  const greedyComp = arena.competitors[0];
-  const saComp = arena.competitors[2];
-  const savePer1kOrders = Math.max(
-    0,
-    Math.round((greedyComp.avgCostUsd - saComp.avgCostUsd) * 1000)
-  );
+  const vsRule = arena.searchVsMostUsedPct;
+  const moveLabel = (move: "add" | "swap") =>
+    move === "add" ? (isZh ? "加入" : "add") : isZh ? "交換" : "swap";
 
   return (
     <div className="studio-card overflow-hidden">
@@ -98,102 +131,87 @@ export function SolverArenaCard({
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-sm font-semibold text-ink">
                 {isZh
-                  ? "演算法比較：三種裝箱方法跑同一批訂單"
-                  : "Solver Comparison: three packing methods on the same orders"}
+                  ? "為什麼要搜尋：和兩個簡單選法比"
+                  : "Why search: BoxSuite vs. two simple ways to pick sizes"}
               </h3>
-              {showMoney && (
-              <span className="rounded-full border border-sage-border bg-sage-soft px-2 py-0.5 font-mono text-[10px] font-semibold text-sage">
-                {isZh
-                  ? `比等距挑選每千單少 $${savePer1kOrders.toLocaleString()} 成本（平均，-${Math.max(0, arena.saVsGreedySavingsPct)}%）`
-                  : `vs. evenly spaced sizes: $${savePer1kOrders.toLocaleString()} less cost per 1k orders (mean, -${Math.max(0, arena.saVsGreedySavingsPct)}%)`}
-              </span>
-              )}
-              <span className="rounded-full border border-hairline bg-stone px-2 py-0.5 font-mono text-[10px] text-slate">
-                {showMoney
+              <span
+                className="rounded-full border border-hairline bg-stone px-2 py-0.5 font-mono text-xs text-slate"
+                title={
+                  isZh
+                    ? "加權成本＝紙板與塑膠重量（加權）＋空箱率超過 50% 的罰分＋（美國模式）運費與包材費用。只算這批訂單；10,000 筆訂單的包材重量比較見「計算方法」。"
+                    : "Weighted cost = board and plastic mass (weighted) + a penalty for orders over 50% empty + (US mode) shipping and packaging $. On these orders only; the packaging-mass comparison on 10,000 orders is under How We Calculate."
+                }
+              >
+                {vsRule < 0
                   ? isZh
-                    ? `${arena.ordersEvaluated} 單即時對照（含大型超重附加費）`
-                    : `${arena.ordersEvaluated}-order live race slice (incl. AHS surcharges)`
+                    ? `加權成本比「最常用尺寸」低 ${Math.abs(vsRule)}%（這批訂單）`
+                    : `weighted cost ${Math.abs(vsRule)}% below most-used sizes (these orders)`
                   : isZh
-                    ? `${arena.ordersEvaluated} 單即時對照（依材料與 50% 上限）`
-                    : `${arena.ordersEvaluated}-order live race slice (materials + 50% cap)`}
+                    ? "這批訂單上與「最常用尺寸」相同"
+                    : "same as most-used sizes on this slice"}
               </span>
             </div>
             <p className="mt-0.5 text-xs text-slate">
               {isZh
-                ? `用同一批 ${arena.ordersEvaluated} 筆訂單（目前資料集）與固定種子 #${arena.seed}，比較「等距挑選尺寸」、「體積分位數選箱」兩個簡單基準與 BoxSuite 模擬退火。`
-                : `Same ${arena.ordersEvaluated} orders from the current dataset (seed #${arena.seed}): evenly spaced sizes vs. volume-quantile sizing (two simple baselines) vs. BoxSuite simulated annealing.`}
+                ? `目前資料集中的 ${arena.ordersEvaluated} 筆訂單、同一批候選尺寸、同一個目標函數。BoxSuite 用的就是 App 選箱的同一個搜尋：逐一加入最省的尺寸，再做交換直到無法更好；4 款以內還會試過所有組合。`
+                : `${arena.ordersEvaluated} orders from the current dataset, the same candidate sizes and the same objective. BoxSuite runs the same search the app uses: add the size that saves most, then swap until no swap helps; with 4 sizes or fewer it also tries every combination.`}
             </p>
           </div>
         </div>
 
         <button
           type="button"
-          onClick={() => {
-            setRaceRunId((r) => r + 1);
-            setIsRacing(true);
-          }}
-          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-ink px-3.5 text-xs font-semibold text-white shadow-xs transition-all hover:bg-ink/90"
+          onClick={() => setIsReplaying(true)}
+          disabled={isReplaying}
+          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-ink px-3.5 text-xs font-semibold text-white shadow-xs transition-all hover:bg-ink/90 disabled:opacity-60"
         >
           <Play className="h-3.5 w-3.5" />
           <span>
-            {isRacing
-              ? isZh
-                ? "退火收斂中..."
-                : "Converging..."
-              : isZh
-                ? "重跑即時競速"
-                : "Replay Live Race"}
+            {isReplaying ? (isZh ? "重播中..." : "Replaying...") : isZh ? "重播搜尋過程" : "Replay the search"}
           </span>
         </button>
       </div>
 
       <div className="grid gap-6 p-6 lg:grid-cols-12">
-        {/* Live Convergence Line Chart */}
         <div className="lg:col-span-7">
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-slate">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-slate">
             <span>
               {showMoney
                 ? isZh
-                  ? "複合目標函數 J(B) 收斂曲線（運費＋空箱率超過 50% 懲罰＋紙板，越低越好）"
-                  : "Composite Objective J(B) Convergence (cost + >50% empty-space penalty + board)"
+                  ? "每筆訂單平均目標成本（運費＋紙板與塑膠＋超過 50% 空箱懲罰，越低越好）"
+                  : "Mean search cost per order (shipping + board and plastic + over-50%-empty penalty; lower is better)"
                 : isZh
-                  ? "目標函數 J(B) 收斂曲線（紙板＋塑膠重量＋空箱率超過 50% 懲罰，越低越好）"
-                  : "Objective J(B) Convergence (board + plastic mass + >50% empty-space penalty)"}
+                  ? "每筆訂單平均目標成本（紙板與塑膠重量＋超過 50% 空箱懲罰，越低越好）"
+                  : "Mean search cost per order (board and plastic mass + over-50%-empty penalty; lower is better)"}
             </span>
             {latestPoint && (
               <span className="rounded-md bg-stone px-2 py-0.5 text-ink tabular-nums">
-                Iter {latestPoint.iter}/64 · T={latestPoint.temperature.toFixed(2)} · Best J=
-                {latestPoint.saBestAvgCost.toFixed(2)}
+                {isZh ? "步驟" : "Step"} {latestPoint.step}/{arena.trace.length} · {moveLabel(latestPoint.move)} ·{" "}
+                {latestPoint.searchAvgCost.toFixed(2)}
               </span>
             )}
           </div>
-          <div className="h-[230px] w-full rounded-xl border border-hairline bg-canvas/50 p-2">
+          <div className="h-[230px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={displayedTrace}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                <XAxis
-                  dataKey="iter"
-                  tick={{ fontSize: 10, fill: "#64748B" }}
-                  tickLine={false}
-                />
+                <XAxis dataKey="step" tick={{ fontSize: 12, fill: "#64748B" }} tickLine={false} />
                 <YAxis
                   domain={["auto", "auto"]}
-                  tick={{ fontSize: 10, fill: "#64748B" }}
+                  tick={{ fontSize: 12, fill: "#64748B" }}
                   tickLine={false}
                   width={42}
                 />
-                <Tooltip
-                  contentStyle={{
-                    borderRadius: 12,
-                    border: "1px solid #E2E8F0",
-                    fontSize: 11,
-                  }}
+                <Tooltip contentStyle={{ borderRadius: 12, border: "1px solid #E2E8F0", fontSize: 11 }} />
+                {/* Legend text stays in the text ink (series colours are too light to read as text) */}
+                <Legend
+                  wrapperStyle={{ fontSize: 12 }}
+                  formatter={(value) => <span style={{ color: "#334155" }}>{value}</span>}
                 />
-                <Legend wrapperStyle={{ fontSize: 11 }} />
                 <Line
                   type="monotone"
-                  dataKey="greedyAvgCost"
-                  name="Evenly spaced"
+                  dataKey="evenlySpacedAvgCost"
+                  name={isZh ? "等距挑選" : "Evenly spaced"}
                   stroke="#94A3B8"
                   strokeDasharray="4 4"
                   dot={false}
@@ -202,8 +220,8 @@ export function SolverArenaCard({
                 />
                 <Line
                   type="monotone"
-                  dataKey="volQuantileAvgCost"
-                  name="Volume-quantile"
+                  dataKey="mostUsedAvgCost"
+                  name={isZh ? "最常用尺寸" : "Most-used sizes"}
                   stroke="#D97706"
                   strokeDasharray="3 3"
                   dot={false}
@@ -212,10 +230,10 @@ export function SolverArenaCard({
                 />
                 <Line
                   type="monotone"
-                  dataKey="saBestAvgCost"
-                  name="BoxSuite SA (Best)"
+                  dataKey="searchAvgCost"
+                  name={isZh ? "BoxSuite 搜尋" : "BoxSuite search"}
                   stroke="#2563EB"
-                  dot={false}
+                  dot={{ r: 2.5 }}
                   strokeWidth={2.5}
                   isAnimationActive={false}
                 />
@@ -224,65 +242,57 @@ export function SolverArenaCard({
           </div>
         </div>
 
-        {/* 3-Way Head-to-Head Leaderboard */}
-        <div className="flex flex-col justify-between gap-3 lg:col-span-5">
+        <div className="divide-y divide-hairline lg:col-span-5">
           {arena.competitors.map((c) => {
-            const isChamp = c.id === "boxsuite_sa";
+            const isOurs = c.id === "boxsuite_search";
+            const name =
+              isZh
+                ? { evenly_spaced: "等距挑選尺寸", most_used: "最常用尺寸", boxsuite_search: "BoxSuite 搜尋" }[c.id]
+                : c.name;
+            const reference =
+              isZh
+                ? {
+                    evenly_spaced: "每隔 n 個候選尺寸取一個（天真做法）",
+                    most_used: "多數訂單最合身的尺寸（簡單規則）",
+                    boxsuite_search: "依 3D 裝箱成本：逐一加入＋交換",
+                  }[c.id]
+                : c.reference;
+            // The first row is the number the chart draws, so card and line agree
+            const rows: Array<[string, string]> = [
+              [isZh ? "搜尋成本／單" : "Search cost per order", c.avgObjective.toFixed(2)],
+              ...(showMoney
+                ? [[isZh ? "實付（運費＋包材）／單" : "Paid per order (shipping + packaging)", `$${c.avgCostUsd.toFixed(2)}`] as [string, string]]
+                : []),
+              [isZh ? "空箱率 ≤50% 的訂單" : "Orders ≤50% empty", `${c.ppwrCompliancePct}%`],
+              [isZh ? "平均空箱率" : "Average empty space", `${c.avgEmptySpacePct}%`],
+              [isZh ? "紙板" : "Board", `${c.totalBoardKg} kg`],
+            ];
             return (
               <div
                 key={c.id}
-                className={`rounded-xl border p-3.5 transition-all ${
-                  isChamp
-                    ? "border-cobalt-border bg-cobalt-soft/50 shadow-xs"
-                    : "border-hairline bg-sheet"
-                }`}
+                className={`py-3.5 pl-3 first:pt-0 last:pb-0 ${isOurs ? "border-l-2 border-l-cobalt" : "border-l-2 border-l-transparent"}`}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    {isChamp ? (
-                      <Trophy className="h-4 w-4 text-cobalt" />
-                    ) : (
-                      <Zap className="h-3.5 w-3.5 text-steel" />
-                    )}
-                    <div>
-                      <div className="text-xs font-bold text-ink">{c.name}</div>
-                      <div className="text-[10px] text-steel">{c.reference}</div>
-                    </div>
-                  </div>
-                  <div className="text-right font-mono">
-                    <div
-                      className={`text-sm font-bold tabular-nums ${
-                        isChamp ? "text-cobalt" : "text-ink"
-                      }`}
-                    >
-                      {showMoney ? `$${c.avgCostUsd.toFixed(2)}/${isZh ? "單" : "ord"}` : "—"}
-                    </div>
-                    <div className="text-[10px] text-steel tabular-nums">
-                      {c.elapsedMs}ms · {c.ordersPerSec.toLocaleString()} ord/s
-                    </div>
+                <div className="flex items-center gap-2">
+                  {isOurs ? <Cpu className="h-4 w-4 shrink-0 text-cobalt" /> : <Zap className="h-3.5 w-3.5 shrink-0 text-steel" />}
+                  <div>
+                    <div className="text-xs font-bold text-ink">{name}</div>
+                    <div className="text-xs text-slate">{reference}</div>
                   </div>
                 </div>
-
-                <div className="mt-2.5 grid grid-cols-3 gap-2 border-t border-hairline/70 pt-2 font-mono text-[10px]">
-                  <div>
-                    <span className="text-steel">≤50% empty </span>
-                    <span className="font-semibold text-sage">
-                      {c.ppwrCompliancePct}%
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-steel">{isZh ? "空箱 " : "Air "}</span>
-                    <span className="font-semibold text-ink">
-                      {c.avgEmptySpacePct}%
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-steel">{isZh ? "紙板 " : "Board "}</span>
-                    <span className="font-semibold text-ink">
-                      {c.totalBoardKg}kg
-                    </span>
-                  </div>
-                </div>
+                <dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-xs">
+                  {rows.map(([k, v], i) => (
+                    <React.Fragment key={k}>
+                      <dt className="text-slate">{k}</dt>
+                      <dd
+                        className={`text-right font-mono tabular-nums ${
+                          i === 0 ? (isOurs ? "font-bold text-cobalt" : "font-bold text-ink") : "text-ink"
+                        }`}
+                      >
+                        {v}
+                      </dd>
+                    </React.Fragment>
+                  ))}
+                </dl>
               </div>
             );
           })}

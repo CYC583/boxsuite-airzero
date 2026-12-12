@@ -27,6 +27,20 @@ describe("Order import (file detection, Shopify join, summary for the UI)", () =
     expect(res.shopifyNotes?.typeMapping.length).toBeGreaterThan(0);
   });
 
+  it("re-runs a Shopify import with measured sizes and says so; a bad size is an error, not a crash", async () => {
+    const files = [
+      { name: "orders.csv", text: read("sample-shopify-orders.csv") },
+      { name: "products.csv", text: read("sample-shopify-products.csv") },
+    ];
+    const res = await importOrderFiles(files, loadModel, false, { "MUG-SPK": { l: 6, w: 5, h: 4 } });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.summary).toMatch(/^Shopify · 4 orders · 1 SKU measured, 5 SKU sizes estimated by ML/);
+    expect(res.shopifyNotes?.measureFirst.find((m) => m.sku === "MUG-SPK")?.measured).toBe(true);
+    const bad = await importOrderFiles(files, loadModel, false, { "MUG-SPK": { l: 0, w: 5, h: 4 } });
+    expect(bad.ok).toBe(false);
+  });
+
   it("asks for both Shopify files instead of guessing when only one is selected", async () => {
     const res = await importOrderFiles(
       [{ name: "orders.csv", text: read("sample-shopify-orders.csv") }],
@@ -80,5 +94,34 @@ describe("Order import (file detection, Shopify join, summary for the UI)", () =
     expect(res.warnings).toEqual([
       "1 own-packaging flag is on multi-item orders and has no effect: only single-item orders can ship in their own packaging.",
     ]);
+  });
+
+  it("explains a failed CSV in plain words: the columns it found, or why every row was dropped", async () => {
+    const csv = (text: string, isZh = false) => importOrderFiles([{ name: "x.csv", text }], neverLoad, isZh);
+    const err = async (text: string, isZh = false) => {
+      const res = await csv(text, isZh);
+      expect(res.ok).toBe(false);
+      return res.ok ? "" : res.error;
+    };
+
+    const wrong = await err("foo,bar\n1,2\n");
+    expect(wrong).toContain("Your file has these columns: foo, bar.");
+    expect(wrong).toContain("order_id");
+    expect(await err("foo,bar\n1,2\n", true)).toContain("你的檔案有這些欄：foo, bar。");
+
+    // Column names come from the file: long ones are clipped and only the first 8 are listed
+    const header = ["h".repeat(40), ...Array.from({ length: 10 }, (_, i) => `c${i}`)].join(",");
+    const many = await err(`${header}\n1\n`);
+    expect(many).toContain(`${"h".repeat(24)}…, c0, c1, c2, c3, c4, c5, c6… (+3 more)`);
+    expect(many).not.toContain("h".repeat(25));
+
+    // Every row dropped: the count and the reasons
+    const none = await err("order_id,length_in,width_in,height_in\nA,-5,4,3\nB,0,0,0\nC,60,4,3\n");
+    expect(none).toBe(
+      "3 rows read, none usable: 2 rows with no order id, or a size that is 0, negative or blank; 1 row with a side over 122 cm (48 in)."
+    );
+
+    expect(await err("")).toContain("This file has no orders");
+    expect(await err('order_id,length_cm,width_cm,height_cm\n"A,20,15,10\n')).toContain("never closed");
   });
 });

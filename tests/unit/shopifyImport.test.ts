@@ -107,7 +107,41 @@ describe("Shopify CSV import (orders + products exports, sizes from the ML model
     expect(res.cappedLineItems).toBe(1);
     expect(res.skippedLineItems).toBe(1);
     expect(res.heavySkus).toEqual(["SOFA-1"]);
-    expect(res.measureFirst[0]).toMatchObject({ sku: "SOFA-1", reason: "unknown-type" });
+    // Measure-first list: best sellers by units (the ranking validated per shop), weak estimates flagged
+    expect(res.measureFirst.map((m) => m.sku)).toEqual(["MUG-1", "tee", "SOFA-1"]);
+    expect(res.measureFirst[0]).toMatchObject({ units: 20, measured: false });
+    expect(res.measureFirst[0].unitShare).toBeCloseTo(20 / 23, 6);
+    expect(res.measureFirst.find((m) => m.sku === "SOFA-1")).toMatchObject({ reason: "unknown-type" });
+  });
+
+  it("uses the merchant's measured sizes for those SKUs and estimates the rest", () => {
+    const orders = read("sample-shopify-orders.csv");
+    const products = read("sample-shopify-products.csv");
+    const base = importShopifyExports(orders, products, model);
+    const res = importShopifyExports(orders, products, model, { "MUG-SPK": { l: 4, w: 6, h: 5 } });
+    expect(res.error).toBeUndefined();
+    expect(res.skusMeasured).toBe(1);
+    expect(res.skusEstimated).toBe(base.skusEstimated - 1);
+    const mugs = res.orders.flatMap((o) => o.items).filter((i) => i.sku === "MUG-SPK");
+    expect(mugs.length).toBeGreaterThan(0);
+    for (const m of mugs) expect([m.lIn, m.wIn, m.hIn]).toEqual([6, 5, 4]); // sorted, as entered
+    expect(res.measureFirst.find((m) => m.sku === "MUG-SPK")?.measured).toBe(true);
+    // Every other SKU keeps exactly the estimate it had without measurements
+    const others = (r: typeof res) => r.orders.flatMap((o) => o.items).filter((i) => i.sku !== "MUG-SPK");
+    expect(others(res)).toEqual(others(base));
+    // A measurement for a SKU that is not in the orders changes nothing
+    expect(importShopifyExports(orders, products, model, { NOPE: { l: 1, w: 1, h: 1 } }).orders).toEqual(base.orders);
+  });
+
+  it("rejects a measured size that is not three positive numbers within the limit", () => {
+    const orders = read("sample-shopify-orders.csv");
+    const products = read("sample-shopify-products.csv");
+    for (const bad of [{ l: 0, w: 5, h: 5 }, { l: NaN, w: 5, h: 5 }, { l: 49, w: 5, h: 5 }, { l: -2, w: 5, h: 5 }]) {
+      expect(() => importShopifyExports(orders, products, model, { "MUG-SPK": bad })).toThrow(/MUG-SPK/);
+    }
+    // Only the object's own keys count: an inherited (prototype) value is never read
+    const inherited = Object.create({ "MUG-SPK": { l: 0, w: 0, h: 0 } }) as Record<string, { l: number; w: number; h: number }>;
+    expect(importShopifyExports(orders, products, model, inherited).skusMeasured).toBe(0);
   });
 
   it("drops cancelled/refunded orders, counts bad quantities, and reads Variant Weight + unit", () => {

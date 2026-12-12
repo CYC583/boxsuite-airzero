@@ -129,6 +129,47 @@ function perOrderCost(m: { totalCostUsd: number; packedCount: number }): number 
   return Math.round((m.totalCostUsd / Math.max(1, m.packedCount)) * 100) / 100;
 }
 
+export interface StockSetComparison {
+  perThousand: PerThousandWaste;
+  /** Orders both box sets can pack: the comparison set for this stock set */
+  packedByBoth: number;
+}
+
+/**
+ * BoxSuite's K sizes against several stock sets, like-for-like (the stock boxes get the same
+ * mailers and diagonal placement), each as its own matched pair. The box set does not depend on
+ * the stock side, so it is designed once; each entry equals what
+ * computeHeadline(orders, options, k, …, "same-features", stock, designOrders) reports for that
+ * stock set (the slow tests check this on one set).
+ */
+export function compareWithStockSets(
+  orders: Order[],
+  options: PackingOptions,
+  k: number,
+  stockSets: BoxSpec[][],
+  /** Optional out-of-sample split: design on these orders, evaluate on `orders` */
+  designOrders?: Order[]
+): StockSetComparison[] {
+  if (stockSets.length === 0) return [];
+  const out = optimizeBoxSuite({
+    orders: designOrders ?? orders,
+    targetK: k,
+    options,
+    customBaselineSuite: stockSets[0],
+    baselineMode: "same-features",
+  });
+  const full = evaluateSuiteOnOrders(orders, out.optimizedSuite, options);
+  const stockOptions = baselinePackingOptions(options, "same-features");
+  return stockSets.map((stock) => {
+    const base = evaluateSuiteOnOrders(orders, stock, stockOptions);
+    const matched = matchedComparison(base.results, full.results);
+    return {
+      perThousand: wastePerThousandOrders(matched.baseline, matched.optimized),
+      packedByBoth: matched.coverage.packedByBoth,
+    };
+  });
+}
+
 export function computeHeadline(
   orders: Order[],
   options: PackingOptions = APP_DEFAULT_OPTIONS,
@@ -146,8 +187,8 @@ export function computeHeadline(
     customBaselineSuite: baselineSuite,
     baselineMode,
     annualizedOrders: annualOrders,
-    // The UI always runs the full K sweep; the SA random stream is shared across that
-    // sweep, so the target-K suite is only identical to the UI's when this is true.
+    // The UI always runs the full K sweep. The search is deterministic, so the target-K
+    // suite does not depend on it; running the sweep keeps this call the same as the UI's.
     computeFullPareto: true,
   });
 

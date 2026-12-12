@@ -41,29 +41,31 @@ export function HeaderBar({
   const workflowSteps: Array<{
     id: StudioTab;
     num: number;
-    shortTitle: string;
     fullTitle: string;
+    /** One word for phones, where only the current step has room for its full name */
+    shortTitle: string;
     Icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
   }> = [
     {
       id: "step1",
       num: 1,
-      shortTitle: isZh ? "3D 剖面" : "3D Studio",
-      fullTitle: isZh ? "看懂浪費" : "See the Waste",
+      // One name per step everywhere (header, phone, buttons): see t.steps
+      fullTitle: t.steps.step1,
+      shortTitle: isZh ? "浪費" : "Waste",
       Icon: Box,
     },
     {
       id: "step2",
       num: 2,
-      shortTitle: isZh ? "最佳紙箱" : "Best Boxes",
-      fullTitle: isZh ? "算出最佳紙箱" : "Optimize Suite",
+      fullTitle: t.steps.step2,
+      shortTitle: isZh ? "紙箱" : "Boxes",
       Icon: BarChart3,
     },
     {
       id: "step3",
       num: 3,
-      shortTitle: isZh ? "體檢刀模" : "Cut & DXF",
-      fullTitle: isZh ? "紙箱體檢與刀模" : "Checkup & DXF",
+      fullTitle: t.steps.step3,
+      shortTitle: isZh ? "刀模" : "Cut",
       Icon: Ruler,
     },
   ];
@@ -75,7 +77,7 @@ export function HeaderBar({
         <button
           type="button"
           onClick={() => onSelectTab("step1")}
-          className="order-1 flex shrink-0 items-center gap-2.5 text-left focus:outline-none"
+          className="order-1 flex shrink-0 items-center gap-2.5 text-left"
         >
           <svg
             viewBox="0 0 64 64"
@@ -104,11 +106,13 @@ export function HeaderBar({
               strokeLinecap="round"
             />
           </svg>
-          <div>
+          {/* Very narrow phones show only the mark; the name stays for screen readers */}
+          <span className="sr-only min-[360px]:hidden">{t.brand.name}</span>
+          <div className="max-[359px]:hidden">
             <div className="text-sm font-bold tracking-tight text-ink sm:text-[15px]">
               {t.brand.name}
             </div>
-            <div className="hidden text-[11px] leading-tight text-steel sm:block">
+            <div className="hidden text-xs leading-tight text-steel sm:block">
               {t.brand.tag}
             </div>
           </div>
@@ -122,6 +126,7 @@ export function HeaderBar({
               onClick={onStartTour}
               className="flex min-h-[34px] items-center gap-1 rounded-xl border border-cobalt-border bg-cobalt-soft/60 px-2.5 text-xs font-semibold text-cobalt transition-all hover:bg-cobalt-soft"
               title={isZh ? "互動導覽" : "Quick Tour"}
+              aria-label={isZh ? "互動導覽" : "Quick Tour"}
             >
               <Compass className="h-3.5 w-3.5" />
               <span className="hidden md:inline">{isZh ? "導覽" : "Tour"}</span>
@@ -136,6 +141,7 @@ export function HeaderBar({
                 : "border-hairline bg-sheet text-slate hover:border-hairline-strong hover:text-ink"
             }`}
             title={t.steps.method}
+            aria-label={t.steps.method}
           >
             <BookOpen className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">{t.steps.method}</span>
@@ -149,7 +155,7 @@ export function HeaderBar({
             <button
               type="button"
               onClick={() => onToggleLocale("en")}
-              className={`flex min-h-[30px] min-w-[38px] items-center justify-center gap-1 rounded-lg px-2 font-mono text-[11px] font-medium transition-all ${
+              className={`flex min-h-[36px] min-w-[40px] items-center justify-center gap-1 rounded-lg px-2 font-mono text-xs font-medium transition-all ${
                 locale === "en"
                   ? "bg-sheet text-ink shadow-xs"
                   : "text-steel hover:text-ink"
@@ -161,7 +167,7 @@ export function HeaderBar({
             <button
               type="button"
               onClick={() => onToggleLocale("zh-TW")}
-              className={`flex min-h-[30px] min-w-[40px] items-center justify-center rounded-lg px-2 text-[11px] font-medium transition-all ${
+              className={`flex min-h-[36px] min-w-[40px] items-center justify-center rounded-lg px-2 text-xs font-medium transition-all ${
                 locale === "zh-TW"
                   ? "bg-sheet text-ink shadow-xs"
                   : "text-steel hover:text-ink"
@@ -190,14 +196,14 @@ export function HeaderBar({
                     type="button"
                     data-tour={`${step.id}-tab`}
                     onClick={() => onSelectTab(step.id)}
-                    className={`group flex min-h-[36px] items-center gap-1.5 rounded-xl px-2 py-1 transition-all sm:gap-2 sm:px-3 ${
+                    className={`group flex min-h-[40px] items-center gap-1.5 rounded-xl px-2 py-1 transition-all sm:gap-2 sm:px-3 ${
                       isActive
                         ? "bg-cobalt-soft text-cobalt ring-1 ring-cobalt-border"
                         : "text-slate hover:bg-stone hover:text-ink"
                     }`}
                   >
                     <span
-                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-mono text-[10px] font-bold transition-all sm:h-6 sm:w-6 sm:text-[11px] ${
+                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-mono text-xs font-bold transition-all sm:h-6 sm:w-6 sm:text-xs ${
                         isActive
                           ? "bg-cobalt text-white shadow-[0_2px_8px_rgba(37,99,235,0.35)]"
                           : isCompleted
@@ -223,14 +229,20 @@ export function HeaderBar({
                         }`}
                         strokeWidth={1.8}
                       />
-                      <span className="sm:hidden">{step.shortTitle}</span>
-                      <span className="hidden sm:inline">{step.fullTitle}</span>
+                      {/* Phones: only the current step shows its name (the others keep it for
+                          screen readers), so all three fit without clipping */}
+                      {!isActive && (
+                        <span className="sm:hidden" aria-hidden="true">
+                          {step.shortTitle}
+                        </span>
+                      )}
+                      <span className={isActive ? "" : "sr-only sm:not-sr-only"}>{step.fullTitle}</span>
                     </span>
                   </button>
 
                   {idx < workflowSteps.length - 1 && (
                     <div
-                      className="mx-1 h-[2px] w-3 rounded-full bg-hairline sm:mx-2 sm:w-7"
+                      className="mx-0.5 h-[2px] w-2 rounded-full bg-hairline sm:mx-2 sm:w-7"
                       aria-hidden="true"
                     >
                       <div

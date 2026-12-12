@@ -1,53 +1,51 @@
 /**
- * Decision-level evaluation of the SKU Dimension Predictor.
+ * Decision-level evaluation of the SKU size model, per shop: "measure your best sellers first,
+ * let the model estimate the rest".
  *
- * The question a merchant actually cares about is not "how close is each predicted
- * dimension" but "if I design my box set from predicted dims instead of measuring every
- * SKU, how much of the waste and cost saving do I keep?" This designs a K=6 suite from
- * predicted dims for held-out real orders (SKUs never seen in training), then scores that
- * suite on the orders' TRUE dims against an oracle suite designed from true dims.
+ * The question a merchant cares about is not "how close is each predicted dimension" but "if I
+ * design my box set without measuring every product, how much of the saving do I keep?". For
+ * each of the 25 largest Olist sellers (data/olist-top-sellers.json):
+ *
+ *  - the seller's own products (and identical "twin" listings) are removed from the size
+ *    model's training data, so every estimate is for products the model never saw;
+ *  - a 6-size box set is designed from the seller's earlier half of orders, with each product's
+ *    dims either measured (true) or estimated, and scored on the seller's later half with TRUE
+ *    dims, against the same 4 stock sizes as the per-shop benchmark (US mode);
+ *  - "kept" = mean saving / mean saving when every product is measured.
+ *
+ * Comparisons: a generic box set designed from other shops' orders (no shop data at all), one
+ * median size for every product, the model alone (nothing measured), and the top-N products by
+ * units shipped measured with the rest filled by the model or by one median size.
+ *
+ * An earlier version drew random folds of orders from the pooled 10,000-order sample. There a
+ * box set designed with no size estimates at all kept as much as the model did (the pooled sample
+ * is one population), so that test could not tell methods apart and was retired.
  */
+import { APP_DEFAULT_OPTIONS } from "./benchmarkHeadline";
+import { getSmbBaselineSuite } from "./boxCatalog";
 import {
   DimRow,
   SkuFeatures,
   fitDimModel,
   predictDims,
   productGroupKey,
-  rowDim,
   rowsFromCompactOrders,
+  sortDimsDesc,
 } from "./dimensionPredictor";
 import { wastePerThousandOrders } from "./impactCalculator";
+import { SellerShop, spread } from "./perSellerBenchmark";
 import {
   baselinePackingOptions,
   evaluateSuiteOnOrders,
   matchedComparison,
   optimizeBoxSuite,
 } from "./suiteOptimizer";
-import { BoxSpec, DEFAULT_LDPE_GRAMS_PER_LITER, Order, PackingOptions } from "./types";
+import { BoxSpec, Order, OrderItem, PackingOptions } from "./types";
 
 export type CompactOrder = {
   id: string;
   items: Array<[string, string, number, number, number, number]>;
 };
-
-export interface SuiteScore {
-  packedOrders: number;
-  wasteReductionPct: number; // fraction vs baseline suite (negative = heavier)
-  ppwrReadyRate: number; // 0..1
-  costUsd: number;
-}
-
-export interface FoldResult {
-  heldOutOrders: number;
-  heldOutSkusNeverSeen: number;
-  baselinePpwrReadyRate: number;
-  oracleTrueDims: SuiteScore;
-  /** The served model (listing features when they won on validation) */
-  knnPredictedDims: SuiteScore & { wasteSavingRecovered: number; costSavingRecovered: number };
-  /** Weight-only k-NN, for the ablation */
-  weightOnlyKnnDims: SuiteScore & { wasteSavingRecovered: number; costSavingRecovered: number };
-  categoryMedianDims: SuiteScore & { wasteSavingRecovered: number; costSavingRecovered: number };
-}
 
 /** Hyper-parameters of a size model, as chosen on the SKU-level validation split */
 export interface ModelConfig {
@@ -56,49 +54,12 @@ export interface ModelConfig {
   featureWeight: number;
 }
 
-/** Mean and 95% t-interval across folds */
+/** Mean and 95% t-interval */
 export interface Interval {
   mean: number;
   lo: number;
   hi: number;
 }
-
-export interface DecisionLevelMetrics {
-  folds: number;
-  ordersPerFold: number;
-  knnWasteSavingRecovered: Interval;
-  weightOnlyWasteSavingRecovered: Interval;
-  categoryMedianWasteSavingRecovered: Interval;
-  /** Paired per-fold difference served model − category median (positive = model keeps more) */
-  knnMinusCategoryMedian: Interval;
-  /** Paired per-fold difference served model − weight-only k-NN (the listing-feature gain) */
-  knnMinusWeightOnly: Interval;
-  knnCostSavingRecovered: Interval;
-  foldResults: FoldResult[];
-}
-
-/**
- * Decision-level evaluation settings. `objective: "materials"`: the design box set and the
- * true-dims oracle are both optimised on materials (board + plastic + >50% penalty), the same
- * quantity the "waste saving kept" metric scores. Optimising on cost and scoring on waste let
- * the ratio exceed 100% (the oracle was not optimising what was measured).
- */
-export const DIM_EVAL_OPTIONS: PackingOptions = {
-  objective: "materials",
-  carrier: "UPS",
-  regime: "current-2026-12-21",
-  boardGrade: "32-ECT-C",
-  bufferPaddingCm: 0.5,
-  enableDimSafe: true,
-  enableDiagonalRotation: true,
-  enableMultiBoxSplit: true,
-  enableMultiDepth: true,
-  enableSipp: false,
-  mailerPolicy: "curbside-paper",
-  ldpeGramsPerLiter: DEFAULT_LDPE_GRAMS_PER_LITER,
-  includeBulgeTolerance: false,
-  carrierRateDiscount: 0.75,
-};
 
 // Two-sided 95% Student-t critical values by degrees of freedom (normal value only beyond 40)
 const T95: Record<number, number> = {
@@ -119,215 +80,297 @@ export function interval(xs: number[]): Interval {
   return { mean: r(mean), lo: r(mean - half), hi: r(mean + half) };
 }
 
-/** Deterministic seeded shuffle (Mulberry32) */
-function shuffled<T>(arr: T[], seed: number): T[] {
-  let s = seed >>> 0;
-  const rnd = () => {
-    s = (s + 0x6d2b79f5) >>> 0;
-    let t = s;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-  const out = [...arr];
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(rnd() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
+/** How many best-selling products are measured, in the curve the app and docs report */
+export const MEASURE_FIRST_NS = [1, 3, 5, 10, 20] as const;
+/** Box sizes in the evaluated set (the app default) */
+export const MEASURE_FIRST_K = 6;
+
+const r4 = (x: number) => Math.round(x * 10000) / 10000 + 0;
+
+export interface ShopMeasureFirstResult {
+  seller: string;
+  /** Distinct products in the design (earlier) half */
+  skus: number;
+  /** Packaging-mass reduction vs 4 stock sizes on the later half (0..1), by how dims were known */
+  allMeasured: number;
+  genericSet: number;
+  globalMedian: number;
+  modelOnly: number;
+  weightOnlyModel: number;
+  measured: Array<{
+    n: number;
+    /** Share of the design half's units these n products account for */
+    unitShare: number;
+    restGlobalMedian: number;
+    restModel: number;
+    /** Rest from the median size of their category in the training pool (no model) */
+    restCategoryMedian: number;
+    /** Rest copied from the measured product nearest in weight, scaled by the weight ratio (no model) */
+    restNearestMeasured: number;
+  }>;
 }
 
-/** One held-out fold: the fold's SKUs are removed from training entirely */
-export function evaluateFold(
-  allOrders: CompactOrder[],
-  evalRaw: CompactOrder[],
-  served: ModelConfig,
-  weightOnly: ModelConfig,
-  featuresBySku?: Record<string, SkuFeatures>
-): FoldResult {
-  const evalSkus = new Set(evalRaw.flatMap((o) => o.items.map((i) => i[0])));
-  // Remove the fold's SKUs and any identical "twin" products (same group) from training
-  const evalGroups = new Set(rowsFromCompactOrders(evalRaw).map((r) => productGroupKey(r.row)));
-  const trainL = rowsFromCompactOrders(allOrders).filter(
-    (r) => !evalSkus.has(r.sku) && !evalGroups.has(productGroupKey(r.row))
-  );
-  const trainRows = trainL.map((r) => r.row);
-  const trainF = trainL.map((r) => featuresBySku?.[r.sku] ?? null);
-  const model = fitDimModel(
-    trainRows,
-    served.k,
-    served.weightScaling,
-    served.featureWeight > 0 ? trainF : undefined,
-    served.featureWeight
-  );
-  const weightOnlyModel = fitDimModel(trainRows, weightOnly.k, weightOnly.weightScaling);
+export interface MeasureFirstMetrics {
+  shops: number;
+  boxSizes: number;
+  medianSkus: number;
+  /** Mean reduction with every product measured */
+  allMeasuredMean: number;
+  /** Mean saving / mean saving with every product measured */
+  kept: { genericSet: number; globalMedian: number; modelOnly: number; weightOnlyModel: number };
+  /** Paired per-shop difference model alone − generic set (positive = the model alone is better) */
+  modelOnlyMinusGeneric: Interval & { shopsBetter: number };
+  measured: Array<{
+    n: number;
+    medianUnitShare: number;
+    keptRestGlobalMedian: number;
+    keptRestModel: number;
+    keptRestCategoryMedian: number;
+    keptRestNearestMeasured: number;
+    /** Paired per-shop difference rest-by-model − rest-by-median: what the model adds */
+    modelGain: Interval & { shopsBetter: number };
+    /** Paired per-shop difference rest-by-model − generic set */
+    vsGeneric: Interval & { shopsBetter: number };
+    /** Paired per-shop difference rest-by-model − rest-by-category-median (a baseline with no model) */
+    vsCategoryMedian: Interval & { shopsBetter: number };
+    /** Paired per-shop difference rest-by-model − rest-by-nearest-measured-product (no model) */
+    vsNearestMeasured: Interval & { shopsBetter: number };
+  }>;
+  shopResults: ShopMeasureFirstResult[];
+}
 
-  // Naive comparison: every SKU gets its category's median dims (global median if unseen)
-  const median = (rs: DimRow[], i: number) => {
-    const v = rs.map((r) => rowDim(r, i)).sort((a, b) => a - b);
-    return v[Math.floor(v.length / 2)];
-  };
-  const globalMed: [number, number, number] = [0, 1, 2].map((i) =>
-    median(trainRows, i)
-  ) as [number, number, number];
-  const byCat = new Map<string, DimRow[]>();
-  for (const r of trainRows) {
-    const list = byCat.get(r[0]);
-    if (list) list.push(r);
-    else byCat.set(r[0], [r]);
-  }
-  const catMed = new Map<string, [number, number, number]>();
-  for (const [cat, rs] of byCat) catMed.set(cat, [median(rs, 0), median(rs, 1), median(rs, 2)]);
+export interface MeasureFirstContext {
+  /** Unique products from every order source; each shop removes its own before fitting */
+  rows: Array<{ sku: string; row: DimRow }>;
+  features: Record<string, SkuFeatures>;
+  served: ModelConfig;
+  weightOnly: ModelConfig;
+  /** Designed on other shops' orders with true dims; contains none of the evaluated shops */
+  genericSet: BoxSpec[];
+  genericOrders: number;
+  options: PackingOptions;
+  stock: BoxSpec[];
+}
 
-  const toOrders = (mode: "truth" | "knn" | "weightOnly" | "catMedian"): Order[] =>
-    evalRaw.map((o) => ({
-      orderId: o.id,
-      items: o.items.map(([sku, category, l, w, h, weightLb]) => {
-        if (mode === "truth") return { sku, category, lIn: l, wIn: w, hIn: h, weightLb };
-        let d: { l: number; w: number; h: number };
-        if (mode === "knn") {
-          d = predictDims(model, category, weightLb, "median", featuresBySku?.[sku]).dims;
-        } else if (mode === "weightOnly") {
-          d = predictDims(weightOnlyModel, category, weightLb, "median").dims;
-        } else {
-          const m = catMed.get(category) ?? globalMed;
-          d = { l: m[0], w: m[1], h: m[2] };
-        }
-        return { sku, category, lIn: d.l, wIn: d.w, hIn: d.h, weightLb };
-      }),
-    }));
+const toCompact = (orders: Order[]): CompactOrder[] =>
+  orders.map((o) => ({
+    id: o.orderId,
+    items: o.items.map((i) => [i.sku, i.category, i.lIn, i.wIn, i.hIn, i.weightLb]),
+  }));
 
-  const truth = toOrders("truth");
-  const designSuite = (orders: Order[]): BoxSpec[] =>
-    optimizeBoxSuite({
-      orders,
-      targetK: 6,
-      options: DIM_EVAL_OPTIONS,
-      computeFullPareto: false,
-      seed: 20261221,
-    }).optimizedSuite;
-  const oracle = optimizeBoxSuite({
-    orders: truth,
-    targetK: 6,
-    options: DIM_EVAL_OPTIONS,
+const fromCompact = (orders: CompactOrder[]): Order[] =>
+  orders.map((o) => ({
+    orderId: o.id,
+    items: o.items.map(([sku, category, lIn, wIn, hIn, weightLb]) => ({ sku, category, lIn, wIn, hIn, weightLb })),
+  }));
+
+function designSet(orders: Order[], options: PackingOptions, stock: BoxSpec[]): BoxSpec[] {
+  return optimizeBoxSuite({
+    orders,
+    targetK: MEASURE_FIRST_K,
+    options,
+    customBaselineSuite: stock,
+    baselineMode: "same-features",
     computeFullPareto: false,
-    seed: 20261221,
-  });
-  // Score every suite on the TRUE dims, over orders the oracle comparison covers
-  const baselineResults = evaluateSuiteOnOrders(
-    truth,
-    oracle.baselineSuite,
-    baselinePackingOptions(DIM_EVAL_OPTIONS)
-  ).results;
-
-  const score = (suite: BoxSpec[]): SuiteScore => {
-    const res = evaluateSuiteOnOrders(truth, suite, DIM_EVAL_OPTIONS).results;
-    const m = matchedComparison(baselineResults, res);
-    const r = wastePerThousandOrders(m.baseline, m.optimized);
-    return {
-      packedOrders: m.coverage.packedByBoth,
-      wasteReductionPct: r.totalReductionPct,
-      ppwrReadyRate: r.optimizedPpwrRate,
-      costUsd: m.optimized.totalCostUsd,
-    };
-  };
-  const baseCostOn = (suite: BoxSpec[]) => {
-    const res = evaluateSuiteOnOrders(truth, suite, DIM_EVAL_OPTIONS).results;
-    return matchedComparison(baselineResults, res).baseline.totalCostUsd;
-  };
-
-  const oracleScore = score(oracle.optimizedSuite);
-  const withRecovery = (suite: BoxSpec[]) => {
-    const s = score(suite);
-    const baseCost = baseCostOn(suite);
-    const oracleSaving = baseCostOn(oracle.optimizedSuite) - oracleScore.costUsd;
-    return {
-      ...s,
-      wasteSavingRecovered:
-        Math.round((s.wasteReductionPct / Math.max(1e-9, oracleScore.wasteReductionPct)) * 1000) / 1000,
-      costSavingRecovered:
-        Math.round(((baseCost - s.costUsd) / Math.max(1e-9, oracleSaving)) * 1000) / 1000,
-    };
-  };
-
-  return {
-    heldOutOrders: truth.length,
-    heldOutSkusNeverSeen: evalSkus.size,
-    baselinePpwrReadyRate: matchedComparison(
-      baselineResults,
-      evaluateSuiteOnOrders(truth, oracle.optimizedSuite, DIM_EVAL_OPTIONS).results
-    ).baseline.ppwrComplianceRate,
-    oracleTrueDims: oracleScore,
-    knnPredictedDims: withRecovery(designSuite(toOrders("knn"))),
-    weightOnlyKnnDims: withRecovery(designSuite(toOrders("weightOnly"))),
-    categoryMedianDims: withRecovery(designSuite(toOrders("catMedian"))),
-  };
-}
-
-/** The disjoint evaluation folds used by decisionLevelEval (exposed so tests can run them in chunks) */
-export function decisionLevelFolds(
-  mixed: CompactOrder[],
-  multi: CompactOrder[],
-  ordersPerFold = 400,
-  folds = 25,
-  seed = 20261201,
-  poolSource: "all" | "multi" = "all"
-): { all: CompactOrder[]; evalSets: CompactOrder[][] } {
-  const byId = new Map<string, CompactOrder>();
-  for (const o of [...mixed, ...multi]) if (!byId.has(o.id)) byId.set(o.id, o);
-  const all = [...byId.values()];
-  const pool = shuffled(poolSource === "multi" ? multi : all, seed);
-  const n = Math.min(folds, Math.floor(pool.length / ordersPerFold));
-  const evalSets: CompactOrder[][] = [];
-  for (let f = 0; f < n; f++) evalSets.push(pool.slice(f * ordersPerFold, (f + 1) * ordersPerFold));
-  return { all, evalSets };
-}
-
-/** Mean, 95% t-intervals and paired differences over a set of fold results */
-export function summarizeFolds(foldResults: FoldResult[], ordersPerFold: number): DecisionLevelMetrics {
-  const waste = (pick: (r: FoldResult) => { wasteSavingRecovered: number }) =>
-    foldResults.map((r) => pick(r).wasteSavingRecovered);
-  const diff = (a: number[], b: number[]) => a.map((x, i) => x - b[i]);
-  const servedW = waste((r) => r.knnPredictedDims);
-  const weightW = waste((r) => r.weightOnlyKnnDims);
-  const catW = waste((r) => r.categoryMedianDims);
-  return {
-    folds: foldResults.length,
-    ordersPerFold,
-    knnWasteSavingRecovered: interval(servedW),
-    weightOnlyWasteSavingRecovered: interval(weightW),
-    categoryMedianWasteSavingRecovered: interval(catW),
-    knnMinusCategoryMedian: interval(diff(servedW, catW)),
-    knnMinusWeightOnly: interval(diff(servedW, weightW)),
-    knnCostSavingRecovered: interval(foldResults.map((r) => r.knnPredictedDims.costSavingRecovered)),
-    foldResults,
-  };
+  }).optimizedSuite;
 }
 
 /**
- * Decision-level evaluation over many disjoint, randomly sampled folds of held-out orders
- * (all 13,000 benchmark orders, deduplicated), reported as mean with a 95% t-interval and
- * paired per-fold comparisons against weight-only k-NN and the category-median baseline.
- *
- * The folds' *evaluation* orders are disjoint, but their training sets overlap heavily
- * (each removes only its own orders' SKUs), so the folds are not fully independent and the
- * t-intervals should be read as somewhat optimistic.
+ * Shared inputs: the training pool and the generic box set. `pooledForGeneric` is the order
+ * sample the generic set is designed from (the 10,000 mixed orders); orders of the evaluated
+ * shops, or holding any of their products, are dropped from it first.
  */
-export function decisionLevelEval(
-  mixed: CompactOrder[],
-  multi: CompactOrder[],
+export function buildMeasureFirstContext(
+  pooled: CompactOrder[],
+  pooledForGeneric: CompactOrder[],
+  shops: SellerShop[],
+  features: Record<string, SkuFeatures>,
   served: ModelConfig,
   weightOnly: ModelConfig,
-  featuresBySku?: Record<string, SkuFeatures>,
-  ordersPerFold = 400,
-  folds = 25,
-  seed = 20261201,
-  /** "all": folds drawn from every order; "multi": only multi-item orders (the harder case) */
-  poolSource: "all" | "multi" = "all"
-): DecisionLevelMetrics {
-  const { all, evalSets } = decisionLevelFolds(mixed, multi, ordersPerFold, folds, seed, poolSource);
-  const foldResults = evalSets.map((evalRaw) =>
-    evaluateFold(all, evalRaw, served, weightOnly, featuresBySku)
+  options: PackingOptions = APP_DEFAULT_OPTIONS,
+  stock: BoxSpec[] = getSmbBaselineSuite(options.boardGrade)
+): MeasureFirstContext {
+  const shopOrders = shops.flatMap((s) => s.orders);
+  const rows = rowsFromCompactOrders([...pooled, ...toCompact(shopOrders)]);
+  const shopIds = new Set(shopOrders.map((o) => o.orderId));
+  const shopSkus = new Set(shopOrders.flatMap((o) => o.items.map((i) => i.sku)));
+  const genericSource = fromCompact(
+    pooledForGeneric.filter((o) => !shopIds.has(o.id) && !o.items.some((i) => shopSkus.has(i[0])))
   );
-  return summarizeFolds(foldResults, ordersPerFold);
+  if (genericSource.length === 0) throw new Error("buildMeasureFirstContext: no orders left for the generic set");
+  return {
+    rows,
+    features,
+    served,
+    weightOnly,
+    genericSet: designSet(genericSource, options, stock),
+    genericOrders: genericSource.length,
+    options,
+    stock,
+  };
+}
+
+/** One shop: design on its earlier half with dims measured / estimated, score on its later half */
+export function evaluateShopMeasureFirst(shop: SellerShop, ctx: MeasureFirstContext): ShopMeasureFirstResult {
+  const { options, stock, features } = ctx;
+  const skus = new Set(shop.orders.flatMap((o) => o.items.map((i) => i.sku)));
+  // The shop's products and any identical "twin" listings are unseen by the model
+  const groups = new Set(ctx.rows.filter((r) => skus.has(r.sku)).map((r) => productGroupKey(r.row)));
+  const train = ctx.rows.filter((r) => !skus.has(r.sku) && !groups.has(productGroupKey(r.row)));
+  const trainRows = train.map((r) => r.row);
+  const model = fitDimModel(
+    trainRows,
+    ctx.served.k,
+    ctx.served.weightScaling,
+    ctx.served.featureWeight > 0 ? train.map((r) => features[r.sku] ?? null) : undefined,
+    ctx.served.featureWeight
+  );
+  const weightOnlyModel = fitDimModel(trainRows, ctx.weightOnly.k, ctx.weightOnly.weightScaling);
+  const median = (i: number) => {
+    const v = trainRows.map((r) => r[2 + i] as number).sort((a, b) => a - b);
+    return v[Math.floor(v.length / 2)];
+  };
+  const globalMedian = [median(0), median(1), median(2)];
+  // Category median: the same training pool, by category (5+ products), else the global median
+  const byCategory = new Map<string, DimRow[]>();
+  for (const r of trainRows) {
+    const list = byCategory.get(r[0] as string);
+    if (list) list.push(r);
+    else byCategory.set(r[0] as string, [r]);
+  }
+  const categoryMedian = (category: string) => {
+    const rs = byCategory.get(category);
+    if (!rs || rs.length < 5) return globalMedian;
+    return [0, 1, 2].map((i) => {
+      const v = rs.map((r) => r[2 + i] as number).sort((a, b) => a - b);
+      return v[Math.floor(v.length / 2)];
+    });
+  };
+
+  const half = Math.floor(shop.orders.length / 2);
+  const earlier = shop.orders.slice(0, half);
+  const later = shop.orders.slice(half);
+  const baseResults = evaluateSuiteOnOrders(later, stock, baselinePackingOptions(options, "same-features")).results;
+  const score = (suite: BoxSpec[]) => {
+    const m = matchedComparison(baseResults, evaluateSuiteOnOrders(later, suite, options).results);
+    return r4(wastePerThousandOrders(m.baseline, m.optimized).totalReductionPct);
+  };
+  /** Earlier half with each item's dims from `dims` (null = keep the measured dims) */
+  const designFrom = (dims: (it: OrderItem) => number[] | null) =>
+    score(
+      designSet(
+        earlier.map((o) => ({
+          ...o,
+          items: o.items.map((it) => {
+            const d = dims(it);
+            if (!d) return it;
+            const [l, w, h] = sortDimsDesc(d[0], d[1], d[2]);
+            return { ...it, lIn: l, wIn: w, hIn: h };
+          }),
+        })),
+        options,
+        stock
+      )
+    );
+  const byModel = (it: OrderItem) => {
+    const d = predictDims(model, it.category, it.weightLb, "median", features[it.sku] ?? null).dims;
+    return [d.l, d.w, d.h];
+  };
+
+  const units = new Map<string, number>();
+  for (const it of earlier.flatMap((o) => o.items)) units.set(it.sku, (units.get(it.sku) ?? 0) + 1);
+  const ranked = [...units.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const totalUnits = ranked.reduce((a, [, u]) => a + u, 0);
+
+  return {
+    seller: shop.seller,
+    skus: units.size,
+    allMeasured: designFrom(() => null),
+    genericSet: score(ctx.genericSet),
+    globalMedian: designFrom(() => globalMedian),
+    modelOnly: designFrom(byModel),
+    weightOnlyModel: designFrom((it) => {
+      const d = predictDims(weightOnlyModel, it.category, it.weightLb, "median").dims;
+      return [d.l, d.w, d.h];
+    }),
+    measured: MEASURE_FIRST_NS.map((n) => {
+      const top = ranked.slice(0, n);
+      const measured = new Set(top.map(([s]) => s));
+      const measuredItems = [
+        ...new Map(earlier.flatMap((o) => o.items).filter((it) => measured.has(it.sku)).map((it) => [it.sku, it])).values(),
+      ];
+      // Copy the measured product nearest in log weight, scaled by the cube root of the weight
+      // ratio (clamped to 0.5–2): what a shop could do by hand, with no model
+      const nearestMeasured = (it: OrderItem) => {
+        let best = measuredItems[0];
+        let bestGap = Infinity;
+        for (const q of measuredItems) {
+          const gap = Math.abs(Math.log(q.weightLb + 1e-3) - Math.log(it.weightLb + 1e-3));
+          if (gap < bestGap) {
+            bestGap = gap;
+            best = q;
+          }
+        }
+        const s = Math.min(2, Math.max(0.5, Math.cbrt((it.weightLb + 1e-3) / (best.weightLb + 1e-3))));
+        return [best.lIn * s, best.wIn * s, best.hIn * s];
+      };
+      return {
+        n,
+        unitShare: r4(top.reduce((a, [, u]) => a + u, 0) / Math.max(1, totalUnits)),
+        restGlobalMedian: designFrom((it) => (measured.has(it.sku) ? null : globalMedian)),
+        restModel: designFrom((it) => (measured.has(it.sku) ? null : byModel(it))),
+        restCategoryMedian: designFrom((it) => (measured.has(it.sku) ? null : categoryMedian(it.category))),
+        restNearestMeasured: designFrom((it) => (measured.has(it.sku) ? null : nearestMeasured(it))),
+      };
+    }),
+  };
+}
+
+const pairedDiff = (a: number[], b: number[]) => {
+  const d = a.map((x, i) => x - b[i]);
+  return { ...interval(d), shopsBetter: d.filter((x) => x > 1e-9).length };
+};
+
+/** Means, "kept" ratios and paired per-shop differences over the shops */
+export function summarizeMeasureFirst(results: ShopMeasureFirstResult[]): MeasureFirstMetrics {
+  if (results.length === 0) throw new Error("summarizeMeasureFirst: no shops");
+  const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
+  const col = (f: (r: ShopMeasureFirstResult) => number) => results.map(f);
+  const all = col((r) => r.allMeasured);
+  const allMean = mean(all);
+  const kept = (v: number[]) => r4(mean(v) / allMean);
+  const generic = col((r) => r.genericSet);
+  const modelOnly = col((r) => r.modelOnly);
+  return {
+    shops: results.length,
+    boxSizes: MEASURE_FIRST_K,
+    medianSkus: spread(col((r) => r.skus)).median,
+    allMeasuredMean: r4(allMean),
+    kept: {
+      genericSet: kept(generic),
+      globalMedian: kept(col((r) => r.globalMedian)),
+      modelOnly: kept(modelOnly),
+      weightOnlyModel: kept(col((r) => r.weightOnlyModel)),
+    },
+    modelOnlyMinusGeneric: pairedDiff(modelOnly, generic),
+    measured: MEASURE_FIRST_NS.map((n, j) => {
+      const med = col((r) => r.measured[j].restGlobalMedian);
+      const mod = col((r) => r.measured[j].restModel);
+      const cat = col((r) => r.measured[j].restCategoryMedian);
+      const near = col((r) => r.measured[j].restNearestMeasured);
+      return {
+        n,
+        medianUnitShare: spread(col((r) => r.measured[j].unitShare)).median,
+        keptRestGlobalMedian: kept(med),
+        keptRestModel: kept(mod),
+        keptRestCategoryMedian: kept(cat),
+        keptRestNearestMeasured: kept(near),
+        modelGain: pairedDiff(mod, med),
+        vsGeneric: pairedDiff(mod, generic),
+        vsCategoryMedian: pairedDiff(mod, cat),
+        vsNearestMeasured: pairedDiff(mod, near),
+      };
+    }),
+    shopResults: results,
+  };
 }

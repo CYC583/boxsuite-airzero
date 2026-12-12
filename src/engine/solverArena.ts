@@ -1,69 +1,68 @@
 import { BoxSpec, Order, PackingOptions } from "./types";
-import { getCandidateCatalog } from "./boxCatalog";
-import { packOrderWithSuite } from "./packer3d";
-import { createSeededRng, evaluateSuiteOnOrders } from "./suiteOptimizer";
+import {
+  SEARCH_INFEASIBLE_COST,
+  buildSearchCostMatrix,
+  candidatePoolFor,
+  evaluateSuiteOnOrders,
+  searchBoxSet,
+} from "./suiteOptimizer";
+import { mostUsedSizesSuite } from "./simpleRules";
 
-export interface ArenaIterationPoint {
-  iter: number;
-  temperature: number;
-  saBestAvgCost: number;
-  saCurrentAvgCost: number;
-  greedyAvgCost: number;
-  volQuantileAvgCost: number;
-  accepted: boolean;
+export interface ArenaTracePoint {
+  step: number;
+  move: "add" | "swap";
+  /** Mean search cost per order of BoxSuite's set after this step */
+  searchAvgCost: number;
+  evenlySpacedAvgCost: number;
+  mostUsedAvgCost: number;
 }
 
 export interface SolverCompetitorResult {
-  id: "greedy" | "volume_quantile" | "boxsuite_sa";
+  id: "evenly_spaced" | "most_used" | "boxsuite_search";
   name: string;
   reference: string;
+  /** Mean search cost per order (the objective the search minimises) */
+  avgObjective: number;
   avgCostUsd: number;
   ppwrCompliancePct: number;
   avgEmptySpacePct: number;
   totalBoardKg: number;
   totalLdpeKg: number;
   elapsedMs: number;
-  ordersPerSec: number;
   selectedBoxes: BoxSpec[];
 }
 
 export interface SolverArenaResult {
   ordersEvaluated: number;
   targetK: number;
-  seed: number;
-  competitors: [
-    SolverCompetitorResult,
-    SolverCompetitorResult,
-    SolverCompetitorResult
-  ];
-  convergenceTrace: ArenaIterationPoint[];
-  saVsGreedySavingsPct: number;
-  saVsVolQuantileSavingsPct: number;
+  competitors: [SolverCompetitorResult, SolverCompetitorResult, SolverCompetitorResult];
+  /** One point per greedy addition, then one per improving swap (at K ≤ 4 a last one if checking every combination found a better set) */
+  trace: ArenaTracePoint[];
+  /** Search objective vs. each rule, % (negative = BoxSuite lower, i.e. better) */
+  searchVsMostUsedPct: number;
+  searchVsEvenlySpacedPct: number;
 }
 
 /**
- * Runs a true 3-way head-to-head benchmark on real orders:
- *  1. Evenly spaced catalog sizes (every n-th candidate size; naive baseline)
- *  2. Volume-quantile sizing: for each order-volume quantile, the candidate box closest to
- *     1.45x that volume (a simple heuristic; not k-medoids/PAM clustering)
- *  3. BoxSuite Multi-Objective Simulated Annealing (Our champion solver)
- *
- * Returns full per-iteration convergence telemetry for live animation & auditing.
+ * Side-by-side on a slice of the current orders, all on the same candidate sizes and the same
+ * objective the box-set search minimises:
+ *  1. Evenly spaced sizes: every n-th candidate (naive)
+ *  2. Most-used sizes: every order votes for the smallest box it fits; stock the top K − 1
+ *     (the strongest simple rule in RESULTS_DETAIL.md)
+ *  3. BoxSuite's search: exactly the optimizer's searchBoxSet (greedy forward selection plus
+ *     swap local search; at K ≤ 4 every combination is checked), so the card shows the method
+ *     the app actually uses.
  */
 export function runSolverArena(params: {
   orders: Order[];
   targetK: number;
   options: PackingOptions;
-  seed?: number;
-  iterations?: number;
 }): SolverArenaResult {
   const { orders, options } = params;
   const targetK = Math.max(3, Math.min(12, params.targetK));
-  const seed = params.seed ?? 20261221;
-  const iterations = params.iterations ?? 64;
-  const rng = createSeededRng(seed);
+  const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 
-  // Deterministic evaluation slice (up to 300 orders for sub-second interactive arena)
+  // Deterministic evaluation slice (up to 300 orders) so the card stays interactive
   const evalOrders =
     orders.length <= 300
       ? orders
@@ -72,176 +71,73 @@ export function runSolverArena(params: {
           return orders[Math.min(orders.length - 1, Math.floor(i * step))];
         });
 
-  const catalog = getCandidateCatalog({
-    grade: options.boardGrade,
-    dimSafe: options.enableDimSafe,
-    multiDepth: options.enableMultiDepth,
-    catalog: options.catalog,
-  });
-  const fallbackIdx = catalog.length - 1;
-  const poolLen = catalog.length - 1;
+  const { pool, fallbackBox } = candidatePoolFor(options);
+  const allBoxes = [...pool, fallbackBox];
+  const fallbackIdx = allBoxes.length - 1;
+  const costMatrix = buildSearchCostMatrix(evalOrders, allBoxes, options);
 
-  const singleOpts: PackingOptions = { ...options, enableMultiBoxSplit: false };
-  const INF = 1e6;
-
-  // Precompute exact objective matrix for all candidate boxes
-  const costMatrix: Float64Array[] = evalOrders.map((order) => {
-    const row = new Float64Array(catalog.length);
-    for (let b = 0; b < catalog.length; b++) {
-      const res = packOrderWithSuite(order, [catalog[b]], singleOpts);
-      if (!res.success) {
-        row[b] = INF;
-      } else {
-        const ppwrPen = res.ppwrCompliant ? 0 : 2.5;
-        const matPen = res.totalBoardKg * 5.0 + res.totalLdpeKg * 8.0;
-        // EU (materials) mode: no carrier cost in the objective
-        row[b] = (options.objective === "materials" ? 0 : res.totalCostUsd) + ppwrPen + matPen;
-      }
-    }
-    return row;
-  });
-
-  const evalSetObj = (indices: number[]): number => {
+  // Mean cost over the orders some box can pack (the same rows for every set: all keep the fallback)
+  const feasible = costMatrix.filter((row) => row[fallbackIdx] < SEARCH_INFEASIBLE_COST);
+  const avgObjective = (indices: number[]): number => {
     let total = 0;
-    let finiteCount = 0;
-    for (let i = 0; i < costMatrix.length; i++) {
-      const row = costMatrix[i];
-      let best = INF;
-      for (let j = 0; j < indices.length; j++) {
-        const v = row[indices[j]];
-        if (v < best) best = v;
-      }
-      if (best < INF) {
-        total += best;
-        finiteCount++;
-      }
+    for (const row of feasible) {
+      let best = row[fallbackIdx];
+      for (const j of indices) if (row[j] < best) best = row[j];
+      total += best;
     }
-    return finiteCount > 0 ? total / finiteCount : 0;
+    return feasible.length > 0 ? total / feasible.length : 0;
   };
 
-  // --- COMPETITOR 1: evenly spaced catalog sizes (every n-th candidate) ---
-  const t1 = performance.now();
-  const greedySet: number[] = [fallbackIdx];
-  const stride = Math.max(1, Math.floor(poolLen / Math.max(1, targetK - 1)));
+  // 1. Evenly spaced candidate sizes
+  let t = now();
+  const evenly: number[] = [];
+  const stride = Math.max(1, Math.floor(pool.length / Math.max(1, targetK - 1)));
   for (let k = 0; k < targetK - 1; k++) {
-    const idx = Math.min(poolLen - 1, Math.floor((k + 0.5) * stride));
-    if (!greedySet.includes(idx)) greedySet.push(idx);
+    const idx = Math.min(pool.length - 1, Math.floor((k + 0.5) * stride));
+    if (!evenly.includes(idx)) evenly.push(idx);
   }
-  while (greedySet.length < targetK) {
-    for (let b = 0; b < poolLen && greedySet.length < targetK; b++) {
-      if (!greedySet.includes(b)) greedySet.push(b);
-    }
+  for (let b = 0; b < pool.length && evenly.length < targetK - 1; b++) {
+    if (!evenly.includes(b)) evenly.push(b);
   }
-  const greedyObj = evalSetObj(greedySet);
-  const greedyBoxes = greedySet.map((i) => catalog[i]);
-  const greedyEval = evaluateSuiteOnOrders(evalOrders, greedyBoxes, options);
-  const greedyMs = Math.max(1, performance.now() - t1);
+  const evenlyBoxes = [...evenly.map((i) => pool[i]), fallbackBox];
+  const evenlyEval = evaluateSuiteOnOrders(evalOrders, evenlyBoxes, options);
+  const evenlyMs = Math.max(1, now() - t);
 
-  // --- COMPETITOR 2: volume-quantile sizing ---
-  const t2 = performance.now();
-  // Sum each order's item volume, take K-1 volume quantiles, and pick the candidate box closest
-  // to 1.45x each quantile (headroom for 3D shape). A simple heuristic, not k-medoids/PAM.
-  const orderBestVols = evalOrders.map((o) => {
-    let vol = 0;
-    for (const it of o.items) vol += it.lIn * it.wIn * it.hIn;
-    return vol;
-  });
-  const sortedVols = [...orderBestVols].sort((a, b) => a - b);
-  const volQuantileSet: number[] = [fallbackIdx];
-  for (let q = 1; q < targetK; q++) {
-    const quantileVol =
-      sortedVols[Math.min(sortedVols.length - 1, Math.floor((q / targetK) * sortedVols.length))];
-    // Find catalog box closest to 1.45x quantile volume (to fit 3D aspect ratios)
-    let bestBox = 0;
-    let bestDiff = Infinity;
-    for (let b = 0; b < poolLen; b++) {
-      if (volQuantileSet.includes(b)) continue;
-      const boxVol =
-        catalog[b].innerDims.l * catalog[b].innerDims.w * catalog[b].innerDims.h;
-      const diff = Math.abs(boxVol - quantileVol * 1.45);
-      if (diff < bestDiff) {
-        bestDiff = diff;
-        bestBox = b;
-      }
-    }
-    if (!volQuantileSet.includes(bestBox)) volQuantileSet.push(bestBox);
-  }
-  const volQuantileObj = evalSetObj(volQuantileSet);
-  const volQuantileBoxes = volQuantileSet.map((i) => catalog[i]);
-  const volQuantileEval = evaluateSuiteOnOrders(evalOrders, volQuantileBoxes, options);
-  const volQuantileMs = Math.max(1, performance.now() - t2);
+  // 2. Most-used sizes rule
+  t = now();
+  const mostUsedBoxes = mostUsedSizesSuite(evalOrders, targetK, options);
+  const mostUsedIdx = mostUsedBoxes
+    .map((b) => pool.findIndex((p) => p.id === b.id))
+    .filter((i) => i >= 0);
+  const mostUsedEval = evaluateSuiteOnOrders(evalOrders, mostUsedBoxes, options);
+  const mostUsedMs = Math.max(1, now() - t);
 
-  // --- COMPETITOR 3: BoxSuite Multi-Objective Simulated Annealing ---
-  const t3 = performance.now();
-  // Initialize from the better of the two baselines, then run SA with adaptive swap & double-swap
-  let currentSet = [...greedySet];
-  let currentObj = evalSetObj(currentSet);
-  let bestSet = [...currentSet];
-  let bestObj = currentObj;
+  // 3. BoxSuite's search: the optimizer's own function, on the feasible rows
+  t = now();
+  const search = searchBoxSet(feasible, pool.length, fallbackIdx, targetK - 1);
+  const searchBoxes = [...search.indices.map((i) => pool[i]), fallbackBox];
+  const searchEval = evaluateSuiteOnOrders(evalOrders, searchBoxes, options);
+  const searchMs = Math.max(1, now() - t);
 
-  // Also check if the volume-quantile set is a better starting seed
-  if (volQuantileObj < bestObj) {
-    currentSet = [...volQuantileSet];
-    currentObj = volQuantileObj;
-    bestSet = [...volQuantileSet];
-    bestObj = volQuantileObj;
-  }
-
-  const convergenceTrace: ArenaIterationPoint[] = [];
-  let temp = 1.6;
-  const cooling = 0.935;
-
-  for (let iter = 1; iter <= iterations; iter++) {
-    const candidate = [...currentSet];
-    // Adaptive perturbation: 25% double-swap early, 100% precision single-swap late
-    const swaps = iter < iterations * 0.35 && rng() < 0.28 ? 2 : 1;
-    for (let s = 0; s < swaps; s++) {
-      const slot = 1 + Math.floor(rng() * (candidate.length - 1));
-      let nextBox = Math.floor(rng() * poolLen);
-      let guard = 0;
-      while (candidate.includes(nextBox) && guard < 20) {
-        nextBox = (nextBox + 1) % poolLen;
-        guard++;
-      }
-      if (!candidate.includes(nextBox)) {
-        candidate[slot] = nextBox;
-      }
-    }
-
-    const candObj = evalSetObj(candidate);
-    const delta = candObj - currentObj;
-    const accepted = delta < 0 || rng() < Math.exp(-delta / Math.max(0.01, temp));
-
-    if (accepted) {
-      currentSet = candidate;
-      currentObj = candObj;
-      if (candObj < bestObj) {
-        bestSet = [...candidate];
-        bestObj = candObj;
-      }
-    }
-
-    convergenceTrace.push({
-      iter,
-      temperature: Number(temp.toFixed(3)),
-      saBestAvgCost: Number(bestObj.toFixed(3)),
-      saCurrentAvgCost: Number(currentObj.toFixed(3)),
-      greedyAvgCost: Number(greedyObj.toFixed(3)),
-      volQuantileAvgCost: Number(volQuantileObj.toFixed(3)),
-      accepted,
-    });
-
-    temp *= cooling;
-  }
-
-  const saBoxes = bestSet.map((i) => catalog[i]);
-  const saEval = evaluateSuiteOnOrders(evalOrders, saBoxes, options);
-  const saMs = Math.max(1, performance.now() - t3);
+  const evenlyObj = avgObjective(evenly);
+  const mostUsedObj = avgObjective(mostUsedIdx);
+  const searchObj = avgObjective(search.indices);
+  const round = (x: number) => Number(x.toFixed(3));
+  // At K ≤ 4 the search may end with one step that replaces the set by the optimum of all
+  // combinations; the card has two step labels, and that step exchanges sizes, so it is a swap
+  const trace: ArenaTracePoint[] = search.trace.map((p) => ({
+    step: p.step,
+    move: p.move === "add" ? "add" : "swap",
+    searchAvgCost: round(p.avgCost),
+    evenlySpacedAvgCost: round(evenlyObj),
+    mostUsedAvgCost: round(mostUsedObj),
+  }));
 
   const toComp = (
     id: SolverCompetitorResult["id"],
     name: string,
     reference: string,
+    objective: number,
     ev: ReturnType<typeof evaluateSuiteOnOrders>,
     ms: number,
     boxes: BoxSpec[]
@@ -251,65 +147,28 @@ export function runSolverArena(params: {
       id,
       name,
       reference,
+      avgObjective: round(objective),
       avgCostUsd: Number((ev.metrics.totalCostUsd / packed).toFixed(2)),
       ppwrCompliancePct: Number((ev.metrics.ppwrComplianceRate * 100).toFixed(1)),
       avgEmptySpacePct: Number((ev.metrics.avgEmptySpaceRatio * 100).toFixed(1)),
       totalBoardKg: Number(ev.metrics.totalBoardKg.toFixed(1)),
       totalLdpeKg: Number(ev.metrics.totalLdpeKg.toFixed(2)),
       elapsedMs: Number(ms.toFixed(1)),
-      ordersPerSec: Math.round((evalOrders.length / ms) * 1000),
       selectedBoxes: boxes,
     };
   };
-
-  const cGreedy = toComp(
-    "greedy",
-    "Evenly Spaced Sizes",
-    "Every n-th candidate size (naive)",
-    greedyEval,
-    greedyMs,
-    greedyBoxes
-  );
-  const cVolQuantile = toComp(
-    "volume_quantile",
-    "Volume-Quantile Sizing",
-    "Box nearest each order-volume quantile (heuristic)",
-    volQuantileEval,
-    volQuantileMs,
-    volQuantileBoxes
-  );
-  const cSa = toComp(
-    "boxsuite_sa",
-    "BoxSuite Multi-Objective SA",
-    "Adaptive Swap + Material/PPWR Penalty",
-    saEval,
-    saMs,
-    saBoxes
-  );
-
-  const saVsGreedySavingsPct =
-    cGreedy.avgCostUsd > 0
-      ? Number(
-          (((cGreedy.avgCostUsd - cSa.avgCostUsd) / cGreedy.avgCostUsd) * 100).toFixed(1)
-        )
-      : 0;
-  const saVsVolQuantileSavingsPct =
-    cVolQuantile.avgCostUsd > 0
-      ? Number(
-          (
-            ((cVolQuantile.avgCostUsd - cSa.avgCostUsd) / cVolQuantile.avgCostUsd) *
-            100
-          ).toFixed(1)
-        )
-      : 0;
+  const pct = (a: number, b: number) => (b > 0 ? Number((((a - b) / b) * 100).toFixed(1)) : 0);
 
   return {
     ordersEvaluated: evalOrders.length,
     targetK,
-    seed,
-    competitors: [cGreedy, cVolQuantile, cSa],
-    convergenceTrace,
-    saVsGreedySavingsPct,
-    saVsVolQuantileSavingsPct,
+    competitors: [
+      toComp("evenly_spaced", "Evenly spaced sizes", "Every n-th candidate size (naive)", evenlyObj, evenlyEval, evenlyMs, evenlyBoxes),
+      toComp("most_used", "Most-used sizes", "The sizes most orders fit best (simple rule)", mostUsedObj, mostUsedEval, mostUsedMs, mostUsedBoxes),
+      toComp("boxsuite_search", "BoxSuite search", "Greedy + swaps on 3D-packed cost", searchObj, searchEval, searchMs, searchBoxes),
+    ],
+    trace,
+    searchVsMostUsedPct: pct(searchObj, mostUsedObj),
+    searchVsEvenlySpacedPct: pct(searchObj, evenlyObj),
   };
 }

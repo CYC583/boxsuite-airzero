@@ -111,7 +111,7 @@ function FoldingCartonAssembly({ dims, foldProgress }: FoldingBox3DProps) {
 
 export function FoldingBox3D({ dims, foldProgress }: FoldingBox3DProps) {
   return (
-    <div className="h-[200px] w-full overflow-hidden rounded-xl border border-hairline bg-stage">
+    <div className="h-[170px] w-full overflow-hidden rounded-xl bg-stage">
       <Canvas
         shadows
         camera={{ position: [12.5, 11.5, 14.5], fov: 32 }}

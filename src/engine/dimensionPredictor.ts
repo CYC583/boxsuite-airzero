@@ -15,7 +15,7 @@
  * Pure functions only — trained offline by `scripts/train-dim-model.ts`, evaluated on a
  * held-out SKU split, and served to the browser as `public/data/dim-model.json`.
  */
-import type { DecisionLevelMetrics } from "./dimModelEval";
+import type { MeasureFirstMetrics } from "./dimModelEval";
 import { BoxSpec, DimensionsIn } from "./types";
 
 /** Training row: [category, weightLb, longest, middle, shortest] (dims sorted desc, inches) */
@@ -43,10 +43,8 @@ export interface DimModel {
   /** Split-conformal multiplier on median dims for ≈(1 − alpha) coverage */
   conformalScale?: number;
   metrics?: DimModelMetrics;
-  /** Suite designed from predicted vs true dims (see dimModelEval.ts) */
-  decisionLevel?: DecisionLevelMetrics;
-  /** Same test with folds drawn only from multi-item orders (the earlier, harder setup) */
-  decisionLevelMultiOnly?: DecisionLevelMetrics;
+  /** Per shop: box set designed with the top-N products measured and the rest estimated (dimModelEval.ts) */
+  measureFirst?: MeasureFirstMetrics;
 }
 
 export interface DimPrediction {
@@ -56,6 +54,18 @@ export interface DimPrediction {
 }
 
 type ModelKey = "globalMedian" | "categoryMedian" | "knn" | "knnFeatures" | "knnConformal";
+
+/** The SKU-level metrics on one part of the test SKUs (see DimModelMetrics.noNearTwin) */
+export interface NearTwinSubsetMetrics {
+  /** Test SKUs in this part, and its share of all test SKUs */
+  testSkus: number;
+  shareOfTest: number;
+  /** Those that fit some stock box; the three metrics below are over these, as in the main table */
+  testSkusWithStockBox: number;
+  medianVolumeErrorFactor: Record<"categoryMedian" | "knn" | "knnFeatures", number>;
+  sameBoxRate: Record<"categoryMedian" | "knn" | "knnFeatures", number>;
+  undersizeRate: Record<"categoryMedian" | "knn" | "knnFeatures", number>;
+}
 
 export interface DimModelMetrics {
   trainSkus: number;
@@ -93,6 +103,17 @@ export interface DimModelMetrics {
   undersizeRate: Record<ModelKey, number>;
   /** Share of test SKUs where the prediction is larger than every stock box */
   noBoxRate: Record<ModelKey, number>;
+  /**
+   * The same metrics on the test SKUs that have no near-twin among the training SKUs, and on
+   * those that have one. The split by product group only keeps exact duplicates (category +
+   * weight + dims) on one side. A near-twin (hasNearTwin) is a training SKU of the same category
+   * with the same three sorted dimensions at any weight, or with the same listing fingerprint
+   * (name length, description length and photo count, all three known and equal): in practice
+   * another variant of the same listing. The served model and the split are unchanged; this
+   * only reports where the listing features' gain comes from.
+   */
+  noNearTwin: NearTwinSubsetMetrics;
+  nearTwin: NearTwinSubsetMetrics;
 }
 
 // `+ 0` turns -0 into 0, so a model survives a JSON round trip unchanged
@@ -133,6 +154,42 @@ function hashUnit(key: string): number {
  */
 export function productGroupKey(row: DimRow): string {
   return row.join("|");
+}
+
+/**
+ * Near-twin keys of a SKU: category + sorted dims (weight left out), and category + listing
+ * fingerprint (null unless name length, description length and photo count are all known;
+ * as in predictDims, an empty or zero value counts as unknown).
+ */
+export function nearTwinKeys(row: DimRow, features?: SkuFeatures | null): { dims: string; listing: string | null } {
+  const known = !!features && features.every((v) => v !== null && v !== undefined && Number.isFinite(v) && v > 0);
+  return {
+    dims: `${row[0]}|${row[2]}|${row[3]}|${row[4]}`,
+    listing: known ? `${row[0]}|${features!.join("|")}` : null,
+  };
+}
+
+/**
+ * For each SKU in `rows`: does `training` hold a near-twin, i.e. a SKU of the same category with
+ * the same three sorted dimensions (any weight) or the same listing fingerprint?
+ */
+export function hasNearTwin(
+  rows: DimRow[],
+  features: Array<SkuFeatures | null | undefined>,
+  training: DimRow[],
+  trainingFeatures: Array<SkuFeatures | null | undefined>
+): boolean[] {
+  const dims = new Set<string>();
+  const listings = new Set<string>();
+  training.forEach((row, i) => {
+    const k = nearTwinKeys(row, trainingFeatures[i]);
+    dims.add(k.dims);
+    if (k.listing !== null) listings.add(k.listing);
+  });
+  return rows.map((row, i) => {
+    const k = nearTwinKeys(row, features[i]);
+    return dims.has(k.dims) || (k.listing !== null && listings.has(k.listing));
+  });
 }
 
 /** Deterministic train/test split by a key (the product group), so the split never leaks */
@@ -452,6 +509,16 @@ export function evaluateDimModel(
   let covered = 0;
   let n = 0;
   const catCover: Record<string, [number, number]> = {};
+  // The same counts, split by whether the test SKU has a near-twin in training (index 1) or not (0)
+  const subsetKeys = ["categoryMedian", "knn", "knnFeatures"] as const;
+  const twin = hasNearTwin(testRows, testF, trainRows, trainF);
+  const subsets = [0, 1].map(() => ({
+    skus: 0,
+    n: 0,
+    volPairs: { categoryMedian: [], knn: [], knnFeatures: [] } as Record<(typeof subsetKeys)[number], Array<[number, number]>>,
+    same: { categoryMedian: 0, knn: 0, knnFeatures: 0 },
+    under: { categoryMedian: 0, knn: 0, knnFeatures: 0 },
+  }));
 
   testRows.forEach(([cat, wt, a, b, c], i) => {
     const truth: [number, number, number] = [a, b, c];
@@ -461,9 +528,12 @@ export function evaluateDimModel(
     const cc = (catCover[cat] ??= [0, 0]);
     cc[0] += isCovered ? 1 : 0;
     cc[1] += 1;
+    const subset = subsets[twin[i] ? 1 : 0];
+    subset.skus++;
     const trueBox = smallestFittingBox({ l: a, w: b, h: c }, boxes);
     if (!trueBox) return; // larger than every stock box: not a box-choice decision
     n++;
+    subset.n++;
     const wOnly = predictDims(weightOnlyModel, cat, wt, "median").dims;
     const withF = predictDims(model, cat, wt, "median", testF[i]).dims;
     const preds: Record<ModelKey, [number, number, number]> = {
@@ -480,6 +550,11 @@ export function evaluateDimModel(
       if (box?.id === trueBox.id) same[key]++;
       if (!box) noBox[key]++;
       else if (!fits(truth, box)) under[key]++;
+      if (key === "categoryMedian" || key === "knn" || key === "knnFeatures") {
+        subset.volPairs[key].push([p[0] * p[1] * p[2], a * b * c]);
+        if (box?.id === trueBox.id) subset.same[key]++;
+        if (box && !fits(truth, box)) subset.under[key]++;
+      }
     }
   });
 
@@ -490,6 +565,18 @@ export function evaluateDimModel(
   const bigCats = Object.values(catCover)
     .filter(([, total]) => total >= 30)
     .map(([hit, total]) => hit / total);
+  const subsetMetrics = (x: (typeof subsets)[number]): NearTwinSubsetMetrics => {
+    const each = (f: (k: (typeof subsetKeys)[number]) => number) =>
+      Object.fromEntries(subsetKeys.map((k) => [k, f(k)])) as Record<(typeof subsetKeys)[number], number>;
+    return {
+      testSkus: x.skus,
+      shareOfTest: r3(x.skus / Math.max(1, testRows.length)),
+      testSkusWithStockBox: x.n,
+      medianVolumeErrorFactor: each((k) => volErrFactor(x.volPairs[k])),
+      sameBoxRate: each((k) => r3(x.same[k] / Math.max(1, x.n))),
+      undersizeRate: each((k) => r3(x.under[k] / Math.max(1, x.n))),
+    };
+  };
   return {
     trainSkus: trainRows.length,
     validationSkus: valRows.length,
@@ -515,6 +602,8 @@ export function evaluateDimModel(
     sameBoxRate: mapKeys((k) => rate(same[k])),
     undersizeRate: mapKeys((k) => rate(under[k])),
     noBoxRate: mapKeys((k) => rate(noBox[k])),
+    noNearTwin: subsetMetrics(subsets[0]),
+    nearTwin: subsetMetrics(subsets[1]),
   };
 }
 

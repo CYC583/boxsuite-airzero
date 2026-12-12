@@ -17,6 +17,7 @@ import {
   measureObjectOnA4Plane,
   Point2D,
 } from "@/engine/homography";
+import { useDialogFocus } from "@/lib/dialog";
 import { OrderItem } from "@/engine/types";
 
 interface VisionScannerModalProps {
@@ -58,6 +59,8 @@ export function VisionScannerModal({
   const [heightCm, setHeightCm] = useState<number>(8.5);
   const [weightLb, setWeightLb] = useState<number>(1.4);
   const [skuName, setSkuName] = useState<string>("CV-SCANNED-ITEM");
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useDialogFocus(open, onClose, dialogRef);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [webcamActive, setWebcamActive] = useState<boolean>(false);
   const [webcamError, setWebcamError] = useState<string | null>(null);
@@ -200,9 +203,11 @@ export function VisionScannerModal({
 
   return (
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
-      aria-label="Snap-to-3D Vision Scanner"
+      aria-label={isZh ? "A4 紙拍照量尺寸" : "A4 photo size scanner"}
       className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4 backdrop-blur-xs"
     >
       <div className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-hairline bg-sheet shadow-2xl">
@@ -216,7 +221,7 @@ export function VisionScannerModal({
               <h2 className="text-sm font-bold text-ink">
                 {isZh
                   ? "A4 紙拍照量測底面尺寸（實驗功能，單應性透視校正）"
-                  : "A4 Photo Footprint Scanner (experimental, homography)"}
+                  : "A4 Photo Footprint Scanner (experimental)"}
               </h2>
               <p className="text-xs text-slate">
                 {isZh
@@ -240,7 +245,7 @@ export function VisionScannerModal({
           {/* Left: Interactive Perspective Canvas */}
           <div className="space-y-3 lg:col-span-7">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-[11px] font-medium">
+              <div className="flex items-center gap-2 text-xs font-medium">
                 <span className="inline-flex items-center gap-1 rounded-full border border-cobalt-border bg-cobalt-soft px-2.5 py-0.5 text-cobalt">
                   <Crosshair className="h-3 w-3" />
                   {isZh ? "藍框：A4 基準紙四角" : "Blue: A4 Sheet Corners"}
@@ -262,7 +267,7 @@ export function VisionScannerModal({
                 <button
                   type="button"
                   onClick={() => (webcamActive ? stopWebcam() : startWebcam())}
-                  className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-medium ${
+                  className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium ${
                     webcamActive
                       ? "border-coral-border bg-coral-soft text-coral"
                       : "border-hairline bg-sheet text-ink hover:bg-stone"
@@ -282,7 +287,7 @@ export function VisionScannerModal({
                 <button
                   type="button"
                   onClick={() => fileRef.current?.click()}
-                  className="inline-flex items-center gap-1 rounded-lg border border-hairline bg-sheet px-2.5 py-1 text-[11px] font-medium text-ink hover:bg-stone"
+                  className="inline-flex items-center gap-1 rounded-lg border border-hairline bg-sheet px-2.5 py-1 text-xs font-medium text-ink hover:bg-stone"
                 >
                   <Upload className="h-3 w-3 text-cobalt" />
                   <span>{isZh ? "上傳實拍照" : "Upload Photo"}</span>
@@ -296,7 +301,7 @@ export function VisionScannerModal({
                     setA4Corners(DEFAULT_A4_CORNERS);
                     setObjCorners(DEFAULT_OBJ_CORNERS);
                   }}
-                  className="inline-flex items-center gap-1 rounded-lg border border-hairline bg-sheet px-2.5 py-1 text-[11px] font-medium text-slate hover:bg-stone hover:text-ink"
+                  className="inline-flex items-center gap-1 rounded-lg border border-hairline bg-sheet px-2.5 py-1 text-xs font-medium text-slate hover:bg-stone hover:text-ink"
                 >
                   <RotateCcw className="h-3 w-3" />
                   <span>{isZh ? "重設範例" : "Reset Sample"}</span>
@@ -305,7 +310,7 @@ export function VisionScannerModal({
             </div>
 
             {webcamError && (
-              <div className="rounded-lg border border-coral-border bg-coral-soft px-3 py-1.5 text-[11px] text-coral">
+              <div className="rounded-lg border border-coral-border bg-coral-soft px-3 py-1.5 text-xs text-coral">
                 {webcamError}
               </div>
             )}
@@ -319,7 +324,7 @@ export function VisionScannerModal({
                   className="h-[240px] w-full object-cover"
                 />
                 <div className="absolute right-3 bottom-3 left-3 flex items-center justify-between">
-                  <span className="rounded-md bg-ink/75 px-2 py-1 font-mono text-[10px] text-white">
+                  <span className="rounded-md bg-ink/75 px-2 py-1 font-mono text-xs text-white">
                     {isZh
                       ? "將商品放於 A4 紙上後點擊擷取"
                       : "Place object on A4 sheet & snap frame"}
@@ -484,7 +489,7 @@ export function VisionScannerModal({
           <div className="flex flex-col justify-between gap-4 lg:col-span-5">
             {/* Rectified Top-Down Plan View */}
             <div className="rounded-xl border border-hairline bg-canvas p-3.5">
-              <div className="mb-2 flex items-center justify-between font-mono text-[10px] text-slate">
+              <div className="mb-2 flex items-center justify-between font-mono text-xs text-slate">
                 <span>
                   {isZh
                     ? "透視攤平正交俯視圖（1:1 mm 校正）"
@@ -544,7 +549,7 @@ export function VisionScannerModal({
               {measurement && (
                 <div className="mt-3 grid grid-cols-2 gap-2 font-mono">
                   <div className="rounded-lg border border-hairline bg-sheet px-3 py-2">
-                    <div className="text-[10px] text-steel">
+                    <div className="text-xs text-steel">
                       {isZh ? "量測長度 (L)" : "Measured Length"}
                     </div>
                     <div className="text-sm font-bold text-ink tabular-nums">
@@ -555,7 +560,7 @@ export function VisionScannerModal({
                     </div>
                   </div>
                   <div className="rounded-lg border border-hairline bg-sheet px-3 py-2">
-                    <div className="text-[10px] text-steel">
+                    <div className="text-xs text-steel">
                       {isZh ? "量測寬度 (W)" : "Measured Width"}
                     </div>
                     <div className="text-sm font-bold text-ink tabular-nums">
@@ -573,7 +578,7 @@ export function VisionScannerModal({
             <div className="space-y-2.5 rounded-xl border border-hairline bg-sheet p-3.5 text-xs">
               <div className="grid grid-cols-2 gap-2.5">
                 <label className="block">
-                  <span className="font-mono text-[10px] text-steel">
+                  <span className="font-mono text-xs text-steel">
                     {isZh
                       ? "商品高度 (cm，請手動量；照片只能量底面長寬)"
                       : "Height (cm, measure by hand — the photo gives the footprint only)"}
@@ -590,7 +595,7 @@ export function VisionScannerModal({
                   />
                 </label>
                 <label className="block">
-                  <span className="font-mono text-[10px] text-steel">
+                  <span className="font-mono text-xs text-steel">
                     {isZh ? "重量 (lb)" : "Weight (lb)"}: {weightLb} lb
                   </span>
                   <input
@@ -606,7 +611,7 @@ export function VisionScannerModal({
               </div>
 
               <label className="block">
-                <span className="font-mono text-[10px] text-steel">
+                <span className="font-mono text-xs text-steel">
                   {isZh ? "商品編號 (SKU)" : "SKU Label"}
                 </span>
                 <input

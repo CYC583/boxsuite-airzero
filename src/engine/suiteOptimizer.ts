@@ -19,8 +19,8 @@ import {
 } from "./impactCalculator";
 
 /**
- * Deterministic Mulberry32 PRNG so Simulated Annealing & subsampling are
- * 100% reproducible across every browser and CI test run.
+ * Deterministic Mulberry32 PRNG so subsampling is 100% reproducible across every browser
+ * and CI test run.
  */
 export function createSeededRng(seed: number): () => number {
   let s = seed >>> 0;
@@ -44,7 +44,8 @@ export interface SensitivityRow {
 
 export interface SolverTelemetry {
   ordersEvaluated: number;
-  saIterations: number;
+  /** Orders the box-set search designed on (all of them up to SEARCH_MAX_ORDERS) */
+  searchOrders: number;
   seed: number;
   elapsedMs: number;
 }
@@ -166,13 +167,237 @@ export function candidatePoolFor(options: PackingOptions): { pool: BoxSpec[]; fa
   return { pool: catalog.slice(0, catalog.length - 1), fallbackBox };
 }
 
+/** The box-set search designs on every order up to this many; larger uploads are sampled. */
+export const SEARCH_MAX_ORDERS = 10000;
+
+/**
+ * Search cost of packing each order alone in each candidate box: cost[order][box].
+ * One weighted objective: board and plastic mass (shadow-priced), a penalty for orders over
+ * the 50% empty-space cap, and in US mode the carrier cost. Infeasible pairs cost 1e6.
+ * Single carton only (no split), so the matrix is exact for every order that fits one box.
+ */
+export function buildSearchCostMatrix(
+  orders: Order[],
+  boxes: BoxSpec[],
+  options: PackingOptions
+): Float64Array[] {
+  const singleOpts: PackingOptions = { ...options, enableMultiBoxSplit: false };
+  return orders.map((order) => {
+    const row = new Float64Array(boxes.length);
+    for (let b = 0; b < boxes.length; b++) {
+      const res = packOrderWithSuite(order, [boxes[b]], singleOpts);
+      if (!res.success) {
+        row[b] = SEARCH_INFEASIBLE_COST;
+      } else {
+        const capPenalty = res.ppwrCompliant ? 0 : 2.5;
+        const materialPen =
+          res.totalBoardKg * MATERIALS_BOARD_WEIGHT + res.totalLdpeKg * MATERIALS_LDPE_WEIGHT;
+        row[b] =
+          options.objective === "materials" ? capPenalty + materialPen : res.totalCostUsd + capPenalty + materialPen;
+      }
+    }
+    return row;
+  });
+}
+
+export const SEARCH_INFEASIBLE_COST = 1e6;
+
+export interface SearchTracePoint {
+  step: number;
+  /** "exact": the set was replaced by the optimum found by checking every combination */
+  move: "add" | "swap" | "exact";
+  /** Mean search cost per order after this step */
+  avgCost: number;
+}
+
+/** Up to this many boxes besides the fallback (K ≤ 4), searchBoxSet checks every combination */
+export const EXACT_SEARCH_MAX_PICK = 3;
+
+/**
+ * The lowest-cost set of `numToPick` columns from [0, poolLen), column `fallbackIdx` always
+ * stocked, found by checking every combination. A depth-first walk over increasing column
+ * indices keeps each order's best cost so far at every depth, so one combination costs one pass
+ * over the orders: 4,495 combinations for 3 of 31 boxes, 169,911 for 5 of 31 (a few seconds on
+ * 10,000 orders; used at that size only by the benchmark, to check the search).
+ * Deterministic: of several sets with exactly the same total, the first in index order wins.
+ */
+export function exactBoxSet(
+  costMatrix: Float64Array[],
+  poolLen: number,
+  fallbackIdx: number,
+  numToPick: number
+): { indices: number[]; totalCost: number; combinations: number } {
+  const n = costMatrix.length;
+  const pick = Math.max(0, Math.min(numToPick, poolLen));
+  // Column-major copy: the inner loops read one box's costs for all orders in a row
+  const column = (b: number) => {
+    const col = new Float64Array(n);
+    for (let i = 0; i < n; i++) col[i] = costMatrix[i][b];
+    return col;
+  };
+  const cols: Float64Array[] = [];
+  for (let b = 0; b < poolLen; b++) cols.push(column(b));
+  // best[d][i]: order i's cheapest box among the fallback and the d boxes chosen so far
+  const best: Float64Array[] = [column(fallbackIdx)];
+  for (let d = 1; d < pick; d++) best.push(new Float64Array(n));
+
+  let bestTotal = Infinity;
+  let bestSet: number[] = [];
+  let combinations = 0;
+  const chosen: number[] = [];
+  const walk = (from: number, depth: number) => {
+    const prev = best[depth];
+    if (depth === pick - 1) {
+      // Last box: only the total is needed
+      for (let b = from; b < poolLen; b++) {
+        const col = cols[b];
+        let total = 0;
+        for (let i = 0; i < n; i++) total += col[i] < prev[i] ? col[i] : prev[i];
+        combinations++;
+        if (total < bestTotal) {
+          bestTotal = total;
+          bestSet = [...chosen, b];
+        }
+      }
+      return;
+    }
+    const next = best[depth + 1];
+    for (let b = from; b <= poolLen - (pick - depth); b++) {
+      const col = cols[b];
+      for (let i = 0; i < n; i++) next[i] = col[i] < prev[i] ? col[i] : prev[i];
+      chosen.push(b);
+      walk(b + 1, depth + 1);
+      chosen.pop();
+    }
+  };
+  if (pick === 0) {
+    let total = 0;
+    for (let i = 0; i < n; i++) total += best[0][i];
+    return { indices: [], totalCost: total, combinations: 1 };
+  }
+  walk(0, 0);
+  return { indices: bestSet, totalCost: bestTotal, combinations };
+}
+
+/**
+ * Chooses `numToPick` boxes from columns [0, poolLen) of a search cost matrix; column
+ * `fallbackIdx` is always stocked. Each order goes in its cheapest stocked box.
+ * 1. Greedy forward selection: add the box that lowers the total cost most, numToPick times.
+ * 2. Local search (optional): repeatedly make the single best swap of one chosen box for an
+ *    unchosen one, until no swap lowers the cost. Deterministic; no random moves.
+ * 3. Up to EXACT_SEARCH_MAX_PICK boxes (K ≤ 4): every combination is checked (exactBoxSet) and
+ *    the optimum is returned if it is strictly cheaper than the set from steps 1–2; greedy +
+ *    swaps was 1.9% above it on the 10,000-order sample in EU mode at K = 4. Larger sets have
+ *    too many combinations for the browser and keep steps 1–2 (on that sample they reach the
+ *    optimum at K = 6; `npm run benchmark` checks it).
+ * `localSearch: false` stops after step 1 (ablation); `exact: false` stops after step 2.
+ */
+export function searchBoxSet(
+  costMatrix: Float64Array[],
+  poolLen: number,
+  fallbackIdx: number,
+  numToPick: number,
+  opts: { localSearch?: boolean; exact?: boolean } = {}
+): { indices: number[]; trace: SearchTracePoint[]; swaps: number; exact: boolean } {
+  const n = costMatrix.length;
+  const trace: SearchTracePoint[] = [];
+  const mean = (total: number) => (n > 0 ? total / n : 0);
+
+  // Greedy forward selection, keeping each order's best stocked cost so far
+  const bestSoFar = new Float64Array(n);
+  for (let i = 0; i < n; i++) bestSoFar[i] = costMatrix[i][fallbackIdx];
+  const selected: number[] = [];
+  const used = new Set<number>();
+  for (let step = 0; step < Math.min(numToPick, poolLen); step++) {
+    let bestIdx = -1;
+    let bestCost = Infinity;
+    for (let b = 0; b < poolLen; b++) {
+      if (used.has(b)) continue;
+      let cost = 0;
+      for (let i = 0; i < n; i++) {
+        const c = costMatrix[i][b];
+        cost += c < bestSoFar[i] ? c : bestSoFar[i];
+      }
+      if (cost < bestCost) {
+        bestCost = cost;
+        bestIdx = b;
+      }
+    }
+    if (bestIdx < 0) break;
+    selected.push(bestIdx);
+    used.add(bestIdx);
+    for (let i = 0; i < n; i++) {
+      const c = costMatrix[i][bestIdx];
+      if (c < bestSoFar[i]) bestSoFar[i] = c;
+    }
+    trace.push({ step: trace.length + 1, move: "add", avgCost: mean(bestCost) });
+  }
+
+  let swaps = 0;
+  let exact = false;
+  if (opts.localSearch !== false && selected.length > 0) {
+    let currentCost = 0;
+    for (let i = 0; i < n; i++) currentCost += bestSoFar[i];
+    const without = new Float64Array(n);
+    for (;;) {
+      let bestPos = -1;
+      let bestBox = -1;
+      let bestCost = currentCost - 1e-9;
+      for (let p = 0; p < selected.length; p++) {
+        // Each order's best cost with every chosen box except the one at position p
+        for (let i = 0; i < n; i++) {
+          const row = costMatrix[i];
+          let m = row[fallbackIdx];
+          for (let q = 0; q < selected.length; q++) {
+            if (q !== p && row[selected[q]] < m) m = row[selected[q]];
+          }
+          without[i] = m;
+        }
+        for (let b = 0; b < poolLen; b++) {
+          if (used.has(b)) continue;
+          let cost = 0;
+          for (let i = 0; i < n; i++) {
+            const c = costMatrix[i][b];
+            cost += c < without[i] ? c : without[i];
+          }
+          if (cost < bestCost) {
+            bestCost = cost;
+            bestPos = p;
+            bestBox = b;
+          }
+        }
+      }
+      if (bestPos < 0) break;
+      used.delete(selected[bestPos]);
+      selected[bestPos] = bestBox;
+      used.add(bestBox);
+      currentCost = bestCost;
+      swaps++;
+      trace.push({ step: trace.length + 1, move: "swap", avgCost: mean(currentCost) });
+    }
+    // Small sets: check every combination. Totals are summed over the orders in the same
+    // order as above, so the same set gives the same total and only a strictly cheaper set
+    // replaces the one greedy + swaps found.
+    if (opts.exact !== false && selected.length <= EXACT_SEARCH_MAX_PICK) {
+      const optimum = exactBoxSet(costMatrix, poolLen, fallbackIdx, selected.length);
+      exact = true;
+      if (optimum.totalCost < currentCost) {
+        selected.splice(0, selected.length, ...optimum.indices);
+        trace.push({ step: trace.length + 1, move: "exact", avgCost: mean(optimum.totalCost) });
+      }
+    }
+  }
+  return { indices: selected, trace, swaps, exact };
+}
+
 /**
  * Outer-layer Box-Suite Optimizer:
  * 1. Always anchors the largest fallback box so 100% of packable orders succeed.
- * 2. Uses fast deterministic Greedy Forward Selection + Simulated Annealing swap
- *    refinement on a stratified subsample to find, for every K in [3..maxK], the K-box suite with the
- *    lowest weighted composite cost (shipping + board + void + PPWR; one weighted
- *    objective, not a Pareto search).
+ * 2. For every K in the sweep, picks the K-box set with the lowest search cost
+ *    (buildSearchCostMatrix: board + plastic + cap penalty, plus shipping in US mode; one
+ *    weighted objective, not a Pareto search), by greedy forward selection plus swap local
+ *    search, and at K ≤ 4 by checking every combination (searchBoxSet), designed on every
+ *    order up to SEARCH_MAX_ORDERS.
  * 3. Replays the FULL order dataset on the selected suite for exact, auditable metrics.
  */
 export function optimizeBoxSuite(params: {
@@ -184,8 +409,11 @@ export function optimizeBoxSuite(params: {
   computeFullPareto?: boolean;
   seed?: number;
   baselineMode?: BaselineMode;
-  /** Simulated-annealing swap iterations after the greedy warm start (default 80; 0 = greedy only, for ablation) */
-  saIterations?: number;
+  /**
+   * Swap local search after greedy selection, and the check of every combination at K ≤ 4
+   * (default true; false = greedy only, for ablation)
+   */
+  localSearch?: boolean;
 }): SuiteOptimizationOutput {
   const { orders, options } = params;
   const tStart = typeof performance !== "undefined" ? performance.now() : Date.now();
@@ -199,110 +427,21 @@ export function optimizeBoxSuite(params: {
       : getBaselineSuiteFor(options.catalog, options.boardGrade);
   const { pool, fallbackBox } = candidatePoolFor(options);
 
-  // Stratified subsample (up to 350 orders) for fast inner SA evaluation
+  // Design on every order (up to SEARCH_MAX_ORDERS; larger uploads use an evenly spread,
+  // jittered systematic sample). Designing on a 350-order sample overfitted the sample.
   const searchSample =
-    orders.length <= 350 ? orders : sampleDeterministic(orders, 350, rng);
+    orders.length <= SEARCH_MAX_ORDERS ? orders : sampleDeterministic(orders, SEARCH_MAX_ORDERS, rng);
 
-  // Precompute single-box objective cost matrix: costMatrix[orderIdx][boxIdx]
-  // Using fast single-box pass makes SA 50x faster while remaining exact for single cartons
-  const singleOpts: PackingOptions = {
-    ...options,
-    enableMultiBoxSplit: false,
-  };
   const allBoxes = [...pool, fallbackBox];
   const fallbackIdx = allBoxes.length - 1;
-  const INF_COST = 1e6;
+  const costMatrix = buildSearchCostMatrix(searchSample, allBoxes, options);
 
-  const costMatrix: Float64Array[] = searchSample.map((order) => {
-    const row = new Float64Array(allBoxes.length);
-    for (let b = 0; b < allBoxes.length; b++) {
-      const res = packOrderWithSuite(order, [allBoxes[b]], singleOpts);
-      if (!res.success) {
-        row[b] = INF_COST;
-      } else {
-        const ppwrPen = res.ppwrCompliant ? 0 : 2.5;
-        // Material shadow pricing so SA actively minimizes corrugated board & LDPE mass,
-        // preferring true right-sized smaller boxes over oversized Multi-Depth boxes
-        const materialPen =
-          res.totalBoardKg * MATERIALS_BOARD_WEIGHT + res.totalLdpeKg * MATERIALS_LDPE_WEIGHT;
-        row[b] =
-          options.objective === "materials" ? ppwrPen + materialPen : res.totalCostUsd + ppwrPen + materialPen;
-      }
-    }
-    return row;
-  });
-
-  const evalIndexSet = (indices: number[]): number => {
-    let total = 0;
-    for (let i = 0; i < costMatrix.length; i++) {
-      const row = costMatrix[i];
-      let best = row[fallbackIdx];
-      for (let j = 0; j < indices.length; j++) {
-        const c = row[indices[j]];
-        if (c < best) best = c;
-      }
-      total += best;
-    }
-    return total;
-  };
-
-  // Greedy forward selection + Simulated Annealing swap refinement for a given K
   const solveForK = (k: number): BoxSpec[] => {
     const numToPick = Math.max(1, k - 1); // +1 is fallbackBox
-    const selected: number[] = [];
-    const used = new Set<number>();
-
-    // Greedy warm start
-    for (let step = 0; step < numToPick; step++) {
-      let bestIdx = -1;
-      let bestCost = Infinity;
-      for (let b = 0; b < pool.length; b++) {
-        if (used.has(b)) continue;
-        const candidate = [...selected, b];
-        const cost = evalIndexSet(candidate);
-        if (cost < bestCost) {
-          bestCost = cost;
-          bestIdx = b;
-        }
-      }
-      if (bestIdx >= 0) {
-        selected.push(bestIdx);
-        used.add(bestIdx);
-      }
-    }
-
-    // Simulated Annealing swap refinement (80 iterations unless saIterations says otherwise)
-    const saIterations = params.saIterations ?? 80;
-    let current = [...selected];
-    let currentCost = evalIndexSet(current);
-    let best = [...current];
-    let bestCost = currentCost;
-    let temp = 15.0;
-
-    for (let iter = 0; iter < saIterations; iter++) {
-      const swapPos = Math.floor(rng() * current.length);
-      const newBox = Math.floor(rng() * pool.length);
-      if (current.includes(newBox)) {
-        temp *= 0.96;
-        continue;
-      }
-      const next = [...current];
-      next[swapPos] = newBox;
-      const nextCost = evalIndexSet(next);
-      const delta = nextCost - currentCost;
-
-      if (delta < 0 || rng() < Math.exp(-delta / Math.max(0.05, temp))) {
-        current = next;
-        currentCost = nextCost;
-        if (currentCost < bestCost) {
-          best = [...current];
-          bestCost = currentCost;
-        }
-      }
-      temp *= 0.96;
-    }
-
-    const suite = [...best.map((idx) => pool[idx]), fallbackBox];
+    const { indices } = searchBoxSet(costMatrix, pool.length, fallbackIdx, numToPick, {
+      localSearch: params.localSearch ?? true,
+    });
+    const suite = [...indices.map((idx) => pool[idx]), fallbackBox];
     return suite.sort(
       (a, b) =>
         a.innerDims.l * a.innerDims.w * a.innerDims.h -
@@ -477,7 +616,7 @@ export function optimizeBoxSuite(params: {
     sensitivityMatrix,
     telemetry: {
       ordersEvaluated: orders.length,
-      saIterations: 80,
+      searchOrders: searchSample.length,
       seed,
       elapsedMs,
     },
@@ -525,8 +664,18 @@ export function parseOrdersCsv(csvText: string): {
   /** SIPP-flagged rows in multi-item orders (the flag only applies to single-item orders) */
   sippFlagIgnoredRows: number;
   error?: string;
+  /** Which kind of failure `error` is, so the UI can explain it in the visitor's language */
+  errorCode?: "empty" | "unclosed-quote" | "missing-columns" | "no-valid-rows";
+  /** Column names found in the file (for "missing-columns") */
+  foundHeaders?: string[];
+  /** Data rows read (for "no-valid-rows") */
+  totalRows?: number;
 } {
-  const empty = (error: string) => ({
+  const empty = (
+    error: string,
+    errorCode: "empty" | "unclosed-quote" | "missing-columns",
+    foundHeaders?: string[]
+  ) => ({
     orders: [],
     droppedRows: 0,
     oversizeRows: 0,
@@ -538,17 +687,19 @@ export function parseOrdersCsv(csvText: string): {
     fragileFlaggedRows: 0,
     sippFlagIgnoredRows: 0,
     error,
+    errorCode,
+    foundHeaders,
   });
   const delimiter = detectDelimiter(csvText);
   const decimalComma = delimiter === ";";
   const num = (raw: string | undefined) => parseLooseNumber(raw, decimalComma);
   if (hasUnclosedQuote(csvText, delimiter)) {
-    return empty("The CSV has a quoted field that is never closed (an odd number of \" characters).");
+    return empty("The CSV has a quoted field that is never closed (an odd number of \" characters).", "unclosed-quote");
   }
   const lines = parseCsvRows(csvText, delimiter);
 
   if (lines.length < 2) {
-    return empty("CSV must include a header row and at least one order row.");
+    return empty("CSV must include a header row and at least one order row.", "empty");
   }
 
   const headers = lines[0].map(normalizeHeader);
@@ -597,7 +748,9 @@ export function parseOrdersCsv(csvText: string): {
 
   if (orderCol < 0 || (!useMetric && !useImperial)) {
     return empty(
-      "Missing required columns. Expected: order_id, length_cm/width_cm/height_cm (or _mm, or length_in/width_in/height_in), weight_g (or weight_kg / weight_lb)."
+      "Missing required columns. Expected: order_id, length_cm/width_cm/height_cm (or _mm, or length_in/width_in/height_in), weight_g (or weight_kg / weight_lb).",
+      "missing-columns",
+      lines[0].map((h) => h.trim()).filter(Boolean)
     );
   }
 
@@ -729,6 +882,8 @@ export function parseOrdersCsv(csvText: string): {
       fragileFlaggedRows,
       sippFlagIgnoredRows,
       error: "No valid order rows remained after dimension validation.",
+      errorCode: "no-valid-rows",
+      totalRows: lines.length - 1,
     };
   }
 

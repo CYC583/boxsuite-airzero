@@ -81,12 +81,12 @@ export function MethodologyView({
     },
     {
       name: isZh
-        ? "多目標模擬退火目標函數 J(B)（Box-Suite 最佳化）"
-        : "Multi-Objective Simulated Annealing J(B)",
-      expr: "J(B) = Σ [ C_ship(o,B) + C_board(o,B) + C_void(o,B) + λ_ppwr·I(ESR>50%) + 5·m_board + 8·m_ldpe ]",
+        ? "選箱目標函數 J(B) 與搜尋（Box-Suite 最佳化）"
+        : "Box-set objective J(B) and search",
+      expr: "J(B) = Σ_o min_{b∈B} [ C(o,b)† + 2.5·I(empty > 50%) + 5·m_board + 8·m_ldpe ]   († US mode only: shipping + packaging $)",
       note: isZh
-        ? "參考 Singh & Ardjmand (2020) 與 Kandula et al. (2025)，以確定性 Mulberry32 種子的模擬退火，在瀏覽器端最小化加權目標 J(B)，選出 K 款箱型。"
-        : "Grounded in Singh & Ardjmand (2020) and Kandula et al. (2025); solved deterministically in-browser with Mulberry32 seeded Simulated Annealing.",
+        ? "每筆訂單單獨以 3D 裝進每個候選箱，算出成本表；一個加權目標，不是 Pareto 搜尋。搜尋：逐一加入讓 J 降最多的尺寸（greedy forward selection），再做「一換一」交換直到沒有交換能降低 J（局部搜尋）；4 款以內會再窮舉所有組合，得到 J 的精確最佳解；全程確定性。6 款時，我們在 10,000 筆訂單的基準測試上窮舉所有組合（美國模式 169,911 組、歐盟模式 98,280 組），確認「逐一加入＋交換」已達最佳解。最多用 10,000 筆訂單設計，再用全部訂單重算結果。問題設定參考 Singh & Ardjmand (2020) 與 Kandula et al. (2025)。比箱子輕主要靠「用自己的訂單做 3D 試裝來選尺寸」，不是靠權重：同一個搜尋只算包材重量，6–12 款時還輕 0.1–1.9%；預設權重用這一點重量換來：多數款數下塑膠更少、更多訂單在 50% 上限內，美國模式運費也更低。"
+        : "Every order is packed in 3D alone in every candidate box to build a cost table; one weighted objective, not a Pareto search. Search: add the size that lowers J most (greedy forward selection), then swap one chosen size for another until no swap lowers J (local search); for sets of up to 4 sizes every combination is then checked, so the result is the exact optimum of J; fully deterministic. At 6 sizes an exhaustive check on the 10,000-order benchmark (169,911 sets in US mode, 98,280 in EU mode) confirms that greedy + swaps reaches the optimum. Designed on up to 10,000 orders, then re-scored on every order. Problem framing after Singh & Ardjmand (2020) and Kandula et al. (2025). The mass saving comes from choosing sizes by packing your own orders in 3D, not from the weights: the same search on packaging mass alone is 0.1–1.9% lighter at 6–12 sizes; the default weights trade that, at most sizes, for less film and more orders within the 50% cap, and in US mode for cheaper shipping.",
     },
     {
       name: isZh
@@ -120,7 +120,7 @@ export function MethodologyView({
   const timeline = [
     {
       date: "2026-08-12",
-      badge: isZh ? "已生效" : "ACTIVE",
+      badge: isZh ? "已生效" : "In force",
       urgent: false,
       detail: isZh
         ? "歐盟 Regulation (EU) 2025/40（PPWR）正式適用於全歐盟。"
@@ -128,7 +128,7 @@ export function MethodologyView({
     },
     {
       date: "2026-12-21",
-      badge: isZh ? "運費調整" : "RATE CHANGE",
+      badge: isZh ? "運費調整" : "Rate change",
       urgent: false,
       detail: isZh
         ? "UPS 2027 費率 2026-12-21 生效：平均調漲 5.9%，附加處理費（AHS）最低計費重量由 40 磅調為 50 磅。"
@@ -136,7 +136,7 @@ export function MethodologyView({
     },
     {
       date: "2028-02-12",
-      badge: isZh ? "計算細則" : "STANDARD",
+      badge: isZh ? "計算細則期限" : "Method due",
       urgent: false,
       detail: isZh
         ? "歐盟執委會須於此日前通過空箱率計算方法（法定期限）。"
@@ -144,7 +144,7 @@ export function MethodologyView({
     },
     {
       date: "2030-01-01",
-      badge: isZh ? "全面強制" : "ENFORCED",
+      badge: isZh ? "最早適用日" : "Earliest start",
       urgent: false,
       detail: isZh
         ? "Art. 24：電商與運輸包裝 50% 空箱率上限開始適用（若計算細則較晚施行，則為細則生效後 36 個月）；以銷售包裝直接寄送者豁免。"
@@ -152,21 +152,24 @@ export function MethodologyView({
     },
   ];
 
-  const citations = [
-    "Regulation (EU) 2025/40 (PPWR) — Art. 10 & Art. 24 Empty Space Ratio",
-    "US EPA Waste Reduction Model (WARM) Version 16 (Dec 2023)",
-    "US EPA GHG Emission Factors Hub (2025/2026)",
-    "FEFCO — The carbon footprint of corrugated packaging 2021 (15 July 2022)",
-    "Plastics Europe — Eco-profile of Polyolefins: HDPE, LDPE, LLDPE, PP (January 2026)",
-    "Eurostat ten00063 & env_waspac — EU packaging waste recycling and recovery, 2024 data",
-    "DS Smith & Forbes Insights (2018) — The Empty Space Economy (190 measured e-commerce deliveries)",
-    "USPS Postal Bulletin pb22705 (July 12, 2026) — 139 DIM Divisor",
-    "UPS 2027 General Rate Increase (Effective Dec 21, 2026)",
-    "Amazon Sustainability Packaging Report (2025) — 5.4M Metric Tons Avoided",
-    "Fraunhofer IML CASTN — Enterprise Carton Set Optimization",
-    "Singh & Ardjmand (2020), Journal of Business Logistics",
-    "Kandula, Roy & Akartunali (2025), Production & Operations Management",
-    "Olist Brazilian E-Commerce Public Dataset (github.com/olist/work-at-olist-data)",
+  // Same list as the Devpost "Sources" section, so the app and the write-up cite the same things
+  const citations: Array<{ label: string; href?: string }> = [
+    { label: "Regulation (EU) 2025/40 (PPWR), Art. 10 & Art. 24 (empty space ratio)", href: "https://eur-lex.europa.eu/eli/reg/2025/40/oj" },
+    { label: "Olist Brazilian E-Commerce Public Dataset", href: "https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce" },
+    { label: "US EPA Waste Reduction Model (WARM) v16", href: "https://www.epa.gov/waste-reduction-model" },
+    { label: "US EPA GHG Emission Factors Hub", href: "https://www.epa.gov/climateleadership/ghg-emission-factors-hub" },
+    { label: "FEFCO, The carbon footprint of corrugated packaging 2021 (15 July 2022)", href: "https://www.fefco.org/sites/default/files/files/The%20carbon%20footprint%20of%20corrugated%20packaging%202021.pdf" },
+    { label: "Plastics Europe, Eco-profile of Polyolefins (January 2026)", href: "https://plasticseurope.org/?p=263" },
+    { label: "Eurostat ten00063: packaging waste recycling rates (2024 data)", href: "https://ec.europa.eu/eurostat/databrowser/view/ten00063/default/table" },
+    { label: "DS Smith & Forbes Insights (2018): 190 measured e-commerce deliveries", href: "https://www.dssmith.com/contentassets/e2ffc8d49a734fe48f0ff43b5814e175/dssp-livre-blanc-empty-space-fr.pdf" },
+    { label: "Singh & Ardjmand (2020), carton set optimization at DHL (Supply Chain Dive summary)", href: "https://www.supplychaindive.com/news/dhl-carton-utilization-set-optimization-research-warehouse-box-shipping-cost-ecommerce-order/593164/" },
+    { label: "Kandula, Roy & Akartunali (2025), Production & Operations Management" },
+    { label: "Pregis PRO PAK'R 200×130 mm air-pillow film specifications", href: "https://uk.pregis.com/globalassets/resources/eu/airspeed/pro-pakr/films/200x130-ld-2.3/pro-pakr-200x130-ld-2.3-en.pdf" },
+    { label: "USPS Postal Bulletin 22705 (139 DIM divisor, July 2026)", href: "https://about.usps.com/postal-bulletin/2026/pb22705/html/updt_001.htm" },
+    { label: "UPS 2027 rates, effective Dec 21, 2026", href: "https://www.logisticsmgmt.com/article/ups_announces_5.9_average_rate_increase_for_2027_effective_december_21" },
+    { label: "Uline box prices (plain vs. multi-depth)", href: "https://www.uline.com/Product/Detail/S-4120" },
+    { label: "US BLS OEWS May 2025, Packers and Packagers, Hand (53-7064)", href: "https://www.bls.gov/oes/" },
+    { label: "Packwire custom shipping boxes (price at 500 units)", href: "https://www.packwire.com/custom-shipping-boxes" },
   ];
 
   return (
@@ -178,10 +181,24 @@ export function MethodologyView({
         <p className="mt-2 text-sm leading-relaxed text-slate">
           {t.method.subtitle}
         </p>
+        <nav aria-label={isZh ? "本頁目錄" : "On this page"} className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm" data-testid="method-toc">
+          {[
+            { href: "#m-formulas", label: t.method.formulasTitle },
+            { href: "#m-data", label: t.method.datasetTitle },
+            { href: "#m-deadlines", label: t.method.timelineTitle },
+            { href: "#m-ml", label: isZh ? "機器學習尺寸預估" : "ML size estimator" },
+            { href: "#m-limits", label: t.method.limitsTitle },
+            { href: "#m-sources", label: t.method.sourcesTitle },
+          ].map((x) => (
+            <a key={x.href} href={x.href} className="inline-flex min-h-11 items-center font-medium text-cobalt underline underline-offset-2 sm:min-h-[28px]">
+              {x.label}
+            </a>
+          ))}
+        </nav>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="studio-card p-6 lg:col-span-7">
+        <div id="m-formulas" className="studio-card scroll-mt-28 p-6 lg:col-span-7">
           <div className="mb-4 flex items-center gap-2">
             <BookOpen className="h-4 w-4 text-cobalt" />
             <h2 className="text-sm font-semibold text-ink">
@@ -192,7 +209,11 @@ export function MethodologyView({
             {formulas.map((f) => (
               <div key={f.name} className="py-4 first:pt-0 last:pb-0">
                 <div className="text-xs font-semibold text-ink">{f.name}</div>
-                <div className="mt-2 overflow-x-auto rounded-xl border border-hairline bg-stone px-3.5 py-2.5 font-mono text-xs text-cobalt">
+                <div
+                  tabIndex={0}
+                  role="region"
+                  aria-label={f.name}
+                  className="mt-2 overflow-x-auto rounded-xl border border-hairline bg-stone px-3.5 py-2.5 font-mono text-xs text-cobalt">
                   {f.expr}
                 </div>
                 <p className="mt-2 text-xs leading-relaxed text-slate">
@@ -204,7 +225,7 @@ export function MethodologyView({
         </div>
 
         <div className="space-y-6 lg:col-span-5">
-          <div className="studio-card p-6">
+          <div id="m-data" className="studio-card scroll-mt-28 p-6">
             <div className="mb-3.5 flex items-center gap-2">
               <Database className="h-4 w-4 text-cobalt" />
               <h2 className="text-sm font-semibold text-ink">
@@ -250,7 +271,7 @@ export function MethodologyView({
             )}
           </div>
 
-          <div className="studio-card p-6">
+          <div id="m-deadlines" className="studio-card scroll-mt-28 p-6">
             <div className="mb-3.5 flex items-center gap-2">
               <Calendar className="h-4 w-4 text-cobalt" />
               <h2 className="text-sm font-semibold text-ink">
@@ -268,7 +289,7 @@ export function MethodologyView({
                       {item.date}
                     </span>
                     <span
-                      className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold ${
+                      className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${
                         item.urgent
                           ? "bg-coral-soft text-coral"
                           : "bg-sage-soft text-sage"
@@ -290,7 +311,7 @@ export function MethodologyView({
       <DimModelCard isZh={isZh} />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="studio-card p-6 lg:col-span-7">
+        <div id="m-limits" className="studio-card scroll-mt-28 p-6 lg:col-span-7">
           <div className="mb-3.5 flex items-center gap-2">
             <ShieldAlert className="h-4 w-4 text-coral" />
             <h2 className="text-sm font-semibold text-ink">
@@ -325,17 +346,29 @@ export function MethodologyView({
           </div>
         </div>
 
-        <div className="studio-card p-6 lg:col-span-5">
+        <div id="m-sources" className="studio-card scroll-mt-28 p-6 lg:col-span-5">
           <h2 className="mb-3.5 text-sm font-semibold text-ink">
             {t.method.sourcesTitle}
           </h2>
-          <ul className="space-y-2 font-mono text-[11px] text-slate">
+          <ol className="text-xs leading-relaxed text-slate sm:space-y-2">
             {citations.map((c, idx) => (
-              <li key={idx}>
-                [{idx + 1}] {c}
+              <li key={c.label} className="flex gap-2">
+                <span className="py-3 font-mono text-steel tabular-nums sm:py-0.5">[{idx + 1}]</span>
+                {c.href ? (
+                  <a
+                    href={c.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-block py-3 text-ink underline decoration-hairline-strong underline-offset-2 hover:text-cobalt hover:decoration-cobalt sm:py-0.5"
+                  >
+                    {c.label}
+                  </a>
+                ) : (
+                  <span>{c.label}</span>
+                )}
               </li>
             ))}
-          </ul>
+          </ol>
         </div>
       </div>
     </div>
@@ -368,7 +401,7 @@ function DimModelCard({ isZh }: { isZh: boolean }) {
   const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 
   return (
-    <div className="studio-card p-6" data-testid="ml-dim-card">
+    <div id="m-ml" className="studio-card scroll-mt-28 p-6" data-testid="ml-dim-card">
       <div className="mb-1 flex items-center gap-2">
         <Sparkles className="h-4 w-4 text-cobalt" />
         <h2 className="text-sm font-semibold text-ink">
@@ -390,9 +423,11 @@ function DimModelCard({ isZh }: { isZh: boolean }) {
       )}
       {state.status === "ready" && state.model.metrics && (() => {
         const m = state.model.metrics;
-        const d = state.model.decisionLevel;
-        const ci = (x: { mean: number; lo: number; hi: number }) =>
-          `${pct(x.mean)} (95% CI ${pct(x.lo)}–${pct(x.hi)})`;
+        const d = state.model.measureFirst;
+        const pp = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(1)} pp`;
+        const gainCi = (x: { mean: number; lo: number; hi: number }) =>
+          `${pp(x.mean)} (95% CI ${pp(x.lo)} ${isZh ? "到" : "to"} ${pp(x.hi)})`;
+        const top5 = d?.measured.find((x) => x.n === 5);
         const rows = [
           { key: "globalMedian" as const, label: isZh ? "全體中位數（基準）" : "Global median (baseline)" },
           { key: "categoryMedian" as const, label: isZh ? "類別中位數（基準）" : "Category median (baseline)" },
@@ -406,10 +441,15 @@ function DimModelCard({ isZh }: { isZh: boolean }) {
         ];
         return (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <div className="overflow-x-auto lg:col-span-7">
+            <div
+              className="scroll-x-hint overflow-x-auto lg:col-span-7"
+              tabIndex={0}
+              role="region"
+              aria-label={isZh ? "各模型的保留集結果" : "Held-out results by model"}
+            >
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-hairline text-[11px] text-steel">
+                  <tr className="border-b border-hairline text-xs text-steel">
                     <th className="py-2 pr-3 font-medium">{isZh ? `模型（測試 ${m.testSkusWithStockBox.toLocaleString()} SKU）` : `Model (${m.testSkusWithStockBox.toLocaleString()} test SKUs)`}</th>
                     <th className="py-2 pr-3 font-medium">{isZh ? "體積誤差中位數" : "Median volume error"}</th>
                     <th className="py-2 pr-3 font-medium">{isZh ? "選到同一個箱" : "Same box chosen"}</th>
@@ -427,12 +467,12 @@ function DimModelCard({ isZh }: { isZh: boolean }) {
                   ))}
                 </tbody>
               </table>
-              <p className="mt-2 text-[11px] leading-relaxed text-steel">
+              <p className="mt-2 text-xs leading-relaxed text-steel">
                 {isZh
                   ? `k（5–60）、立方根縮放與商品頁特徵權重（0 = 只用重量），都在獨立驗證集（${m.validationSkus.toLocaleString()} SKU）上選出；測試集 ${m.testSkusTotal.toLocaleString()} SKU 只評一次，其中 ${m.testSkusWithStockBox.toLocaleString()} 個有庫存箱裝得下。Olist 尺寸是賣家申報的包裝尺寸；名稱與描述是葡萄牙文，套用到英文商店有領域差異。`
                   : `k (5–60), cube-root scaling and the listing-feature weight (0 = weight only) were chosen on a separate validation split (${m.validationSkus.toLocaleString()} SKUs); the ${m.testSkusTotal.toLocaleString()} test SKUs were scored once (${m.testSkusWithStockBox.toLocaleString()} fit some stock box). Olist dims are seller-declared package dims, and its names and descriptions are Portuguese — a domain shift for English-language shops.`}
               </p>
-              <div className="mt-3 rounded-xl border border-hairline-strong bg-sheet p-3 text-[11px] leading-relaxed text-ink">
+              <div className="mt-3 border-l-2 border-hairline-strong pl-3 text-xs leading-relaxed text-ink">
                 <span className="font-semibold">
                   {isZh ? "分割式 Conformal 校準（誠實的負面結果）：" : "Split-conformal calibration (an honest negative result): "}
                 </span>
@@ -441,46 +481,67 @@ function DimModelCard({ isZh }: { isZh: boolean }) {
                   : `Guaranteeing that ${Math.round((1 - m.conformal.alpha) * 100)}% of real items fit inside the estimate needs every side scaled ×${m.conformal.scale.toFixed(2)} (test coverage ${pct(m.conformal.testCoverage)}; ${pct(m.conformal.perCategory.minCoverage)}–${pct(m.conformal.perCategory.maxCoverage)} across ${m.conformal.perCategory.categories} large categories), and ${pct(m.noBoxRate.knnConformal)} of scaled estimates then exceed every stock box. These inputs alone cannot guarantee a single item fits, so BoxSuite uses estimates only to plan the box set and asks you to measure before packing.`}
               </div>
             </div>
-            {d && (
-              <div className="rounded-xl border border-hairline bg-stone p-4 lg:col-span-5">
-                <div className="font-mono text-[10px] font-semibold tracking-wider text-cobalt uppercase">
-                  {isZh ? "決策層驗證：不量尺寸也能設計箱組嗎？" : "Decision-level test: design a box set without measuring?"}
+            {d && top5 && (
+              <div className="border-t border-hairline pt-5 lg:col-span-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6" data-testid="ml-measure-first">
+                <div className="text-sm font-semibold text-ink">
+                  {isZh ? "決策層驗證：一家店要量幾件商品？" : "Decision-level test: how many products must a shop measure?"}
                 </div>
                 <p className="mt-1.5 text-xs leading-relaxed text-slate">
                   {isZh
-                    ? `${d.folds} 組互不重疊、隨機抽樣的保留訂單（每組 ${d.ordersPerFold} 筆，SKU 不在訓練集中）。用預估尺寸設計 6 款箱組，再用真實尺寸評分，與用真實尺寸設計的箱組比較：`
-                    : `${d.folds} disjoint random folds of ${d.ordersPerFold} held-out orders (their SKUs removed from training). A 6-box set designed from estimated dims, scored on true dims, vs. one designed from true dims:`}
+                    ? `${d.shops} 家最大的 Olist 賣家，每家的商品都從訓練資料移除。用前半段訂單設計 ${d.boxSizes} 款箱組，用後半段的真實尺寸評分；保留率 = 平均節省 ÷ 每件商品都實測時的平均節省（每家中位數 ${d.medianSkus} 個商品）。`
+                    : `${d.shops} largest Olist sellers, each one's products removed from training. A ${d.boxSizes}-size set is designed on the earlier half of its orders and scored on the later half's true dims; kept = mean saving ÷ mean saving with every product measured (median ${d.medianSkus} products per shop).`}
                 </p>
-                <dl className="mt-2.5 space-y-2 text-xs">
-                  <div>
-                    <dt className="text-slate">{isZh ? "保留的減廢效果（使用中的模型）" : "Waste saving kept (served model)"}</dt>
-                    <dd className="font-mono font-semibold text-sage tabular-nums">{ci(d.knnWasteSavingRecovered)}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-slate">{isZh ? "保留的減廢效果（類別中位數）" : "Waste saving kept (category median)"}</dt>
-                    <dd className="font-mono text-ink tabular-nums">{ci(d.categoryMedianWasteSavingRecovered)}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-slate">{isZh ? "與類別中位數的成對差異" : "Paired difference vs. category median"}</dt>
-                    <dd className="font-mono text-ink tabular-nums">{ci(d.knnMinusCategoryMedian)}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-slate">{isZh ? "與只用重量 kNN 的成對差異" : "Paired difference vs. weight-only kNN"}</dt>
-                    <dd className="font-mono text-ink tabular-nums">{ci(d.knnMinusWeightOnly)}</dd>
-                  </div>
-                </dl>
-                <p className="mt-2.5 text-[11px] leading-relaxed text-steel">
+                <p className="mt-2.5 text-xs text-steel">
+                  {isZh ? "保留率，依其餘商品的尺寸怎麼估：" : "Kept, by how the rest of the products are sized:"}
+                </p>
+                <div
+                  className="mt-1 overflow-x-auto"
+                  tabIndex={0}
+                  role="region"
+                  aria-label={isZh ? "量幾件商品的保留率" : "Saving kept by number of products measured"}
+                >
+                <table className="w-full min-w-[440px] text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-hairline text-xs text-steel">
+                      <th className="py-1.5 pr-2 font-medium">{isZh ? "實測幾件（佔件數）" : "Measured (share of units)"}</th>
+                      <th className="py-1.5 pr-2 font-medium">{isZh ? "模型" : "Model"}</th>
+                      <th className="py-1.5 pr-2 font-medium">{isZh ? "抄最接近的已量商品" : "Nearest measured"}</th>
+                      <th className="py-1.5 pr-2 font-medium">{isZh ? "類別中位數" : "Category median"}</th>
+                      <th className="py-1.5 font-medium">{isZh ? "單一中位尺寸" : "One median size"}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="font-mono tabular-nums">
+                    <tr className="border-b border-hairline">
+                      <td className="py-1.5 pr-2 font-sans text-ink">{isZh ? "0（都不量）" : "0 (none)"}</td>
+                      <td className="py-1.5 pr-2 text-ink">{pct(d.kept.modelOnly)}</td>
+                      <td className="py-1.5 pr-2 text-steel">—</td>
+                      <td className="py-1.5 pr-2 text-steel">—</td>
+                      <td className="py-1.5 text-ink">{pct(d.kept.globalMedian)}</td>
+                    </tr>
+                    {d.measured.map((x) => (
+                      <tr key={x.n} className="border-b border-hairline last:border-0">
+                        <td className="py-1.5 pr-2 font-sans text-ink">
+                          {x.n} ({pct(x.medianUnitShare)})
+                        </td>
+                        <td className={`py-1.5 pr-2 ${x.n === 5 ? "font-semibold text-sage" : "text-ink"}`}>{pct(x.keptRestModel)}</td>
+                        <td className="py-1.5 pr-2 text-ink">{pct(x.keptRestNearestMeasured)}</td>
+                        <td className="py-1.5 pr-2 text-ink">{pct(x.keptRestCategoryMedian)}</td>
+                        <td className="py-1.5 text-ink">{pct(x.keptRestGlobalMedian)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                </div>
+                <p className="mt-2.5 text-xs leading-relaxed text-ink">
                   {isZh
-                    ? `抽樣池是全部訂單（多數為單件）。對類別中位數的優勢在 95% 下顯著；與只用重量的 kNN 沒有可測量的差異——商品頁特徵讓單件選箱更準，但整組箱型本來就設計得不錯。設計與對照箱組都以材料為目標最佳化，和評分的量一致。各組訓練資料大多重疊，區間略為樂觀。`
-                    : `Folds are drawn from all orders (mostly single items). The gain over the category median is significant at 95%; there is no measurable difference from weight-only kNN — listing features make single-item box choice more accurate, but the box set was already well designed. Both the design and the comparison box set are optimised on materials, the quantity scored. Folds share most of their training data, so intervals are somewhat optimistic.`}
+                    ? `量前 5 名、其餘用模型：保留 ${pct(top5.keptRestModel)}（佔全量測節省的比例）。和「其餘用單一中位尺寸」配對比較，包材節省率多 ${gainCi(top5.modelGain)}，${top5.modelGain.shopsBetter}/${d.shops} 家店變好。但兩個不用模型的簡單做法差不多一樣好：和「抄最接近的已量商品」比 ${gainCi(top5.vsNearestMeasured)}，和「類別中位數」比 ${gainCi(top5.vsCategoryMedian)}，都不顯著。真正有效的是先量暢銷品。`
+                    : `Measure the top 5, model for the rest: ${pct(top5.keptRestModel)} of the full saving kept. Paired against one median size for the rest, the packaging saving is ${gainCi(top5.modelGain)} higher, better in ${top5.modelGain.shopsBetter} of ${d.shops} shops. Two rules with no model do about as well: vs. copying the nearest measured product ${gainCi(top5.vsNearestMeasured)}, vs. the category median ${gainCi(top5.vsCategoryMedian)}, neither significant. Measuring the best sellers is what does the work.`}
                 </p>
-                {state.model.decisionLevelMultiOnly && (
-                  <p className="mt-2 rounded-lg border border-hairline bg-sheet p-2.5 text-[11px] leading-relaxed text-ink">
-                    {isZh
-                      ? `只用多件訂單（較難，${state.model.decisionLevelMultiOnly.folds} 組）：保留 ${ci(state.model.decisionLevelMultiOnly.knnWasteSavingRecovered)}，只用重量 ${pct(state.model.decisionLevelMultiOnly.weightOnlyWasteSavingRecovered.mean)}，類別中位數 ${pct(state.model.decisionLevelMultiOnly.categoryMedianWasteSavingRecovered.mean)}；與類別中位數的差異 ${ci(state.model.decisionLevelMultiOnly.knnMinusCategoryMedian)}，${state.model.decisionLevelMultiOnly.knnMinusCategoryMedian.lo > 0 ? "下限剛好高於 0，屬邊緣顯著" : "不顯著"}。`
-                      : `Multi-item orders only (harder, ${state.model.decisionLevelMultiOnly.folds} folds): kept ${ci(state.model.decisionLevelMultiOnly.knnWasteSavingRecovered)}; weight only ${pct(state.model.decisionLevelMultiOnly.weightOnlyWasteSavingRecovered.mean)}, category median ${pct(state.model.decisionLevelMultiOnly.categoryMedianWasteSavingRecovered.mean)}; difference vs. category median ${ci(state.model.decisionLevelMultiOnly.knnMinusCategoryMedian)} — ${state.model.decisionLevelMultiOnly.knnMinusCategoryMedian.lo > 0 ? "borderline: the lower bound is just above 0" : "not significant"}.`}
-                  </p>
-                )}
+                <p className="mt-2 text-xs leading-relaxed text-steel">
+                  {isZh
+                    ? `誠實的限制：完全不量、只靠模型只保留 ${pct(d.kept.modelOnly)}，不比通用箱組（保留 ${pct(d.kept.genericSet)}）好（差異 ${gainCi(d.modelOnlyMinusGeneric)}），所以 BoxSuite 不建議這樣用。舊版的隨機抽樣測試（保留 96.7%）已撤回：那個測試裡，完全不估尺寸的箱組也能保留約 98%，分不出方法好壞。`
+                    : `Honest limit: with nothing measured the model keeps ${pct(d.kept.modelOnly)}, no better than a generic set built from other shops' orders (${pct(d.kept.genericSet)} kept; difference ${gainCi(d.modelOnlyMinusGeneric)}), so BoxSuite does not recommend that. An earlier random-fold test (96.7% kept) is retracted: there a set designed with no size estimates kept about 98% too, so it could not tell methods apart.`}
+                </p>
               </div>
             )}
           </div>

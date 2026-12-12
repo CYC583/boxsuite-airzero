@@ -6,6 +6,7 @@ import {
   SkuFeatures,
   evaluateDimModel,
   fitDimModel,
+  hasNearTwin,
   isTestSku,
   isValidationSku,
   predictDims,
@@ -14,11 +15,13 @@ import {
 } from "@/engine/dimensionPredictor";
 import {
   CompactOrder,
-  FoldResult,
-  decisionLevelFolds,
-  evaluateFold,
-  summarizeFolds,
+  MEASURE_FIRST_NS,
+  ShopMeasureFirstResult,
+  buildMeasureFirstContext,
+  evaluateShopMeasureFirst,
+  summarizeMeasureFirst,
 } from "@/engine/dimModelEval";
+import { shopsFromJson } from "@/engine/perSellerBenchmark";
 import { getCandidateCatalog } from "@/engine/boxCatalog";
 
 // These tests are CPU-bound for long stretches. Yield one I/O turn before each test so the
@@ -68,7 +71,8 @@ describe("SKU Dimension Predictor (category + weight + listing features -> L×W�
     );
     expect(m.sameBoxRate.knn).toBeGreaterThan(m.sameBoxRate.categoryMedian);
     expect(m.undersizeRate.knn).toBeLessThan(m.undersizeRate.categoryMedian);
-    // Listing features (chosen on validation) improve on weight-only k-NN on unseen test SKUs
+    // Listing features (chosen on validation) improve on weight-only k-NN on unseen test SKUs.
+    // The next test shows where that gain comes from: test SKUs with a near-twin in training.
     expect(m.selectedFeatureWeight).toBeGreaterThan(0);
     expect(m.medianVolumeErrorFactor.knnFeatures).toBeLessThan(m.medianVolumeErrorFactor.knn);
     expect(m.sameBoxRate.knnFeatures).toBeGreaterThan(m.sameBoxRate.knn);
@@ -79,63 +83,108 @@ describe("SKU Dimension Predictor (category + weight + listing features -> L×W�
     expect(served.metrics).toEqual(m);
   }, 120000); // 72-configuration validation search
 
-  // The 25-fold decision-level test runs in chunks of 5 folds so no single test blocks the
-  // worker for long (a 50 s synchronous run times out Vitest's worker RPC on slow CI hosts).
-  describe("decision level: 25 held-out folds over all orders", () => {
-    const m = () => served.metrics!;
-    const cfg = () => ({
-      k: m().selectedK,
-      weightScaling: m().selectedWeightScaling,
-      featureWeight: m().selectedFeatureWeight,
+  it("listing features only help test SKUs that have a near-twin in training; on the other 55.5% they add nothing", () => {
+    const m = served.metrics!; // the test above checks these equal a fresh evaluation
+    const { noNearTwin: without, nearTwin: withTwin } = m;
+    // The two parts are the whole test set, counted here independently of evaluateDimModel
+    const g = (r: (typeof all)[number]) => productGroupKey(r.row);
+    const test = all.filter((r) => isTestSku(g(r)));
+    const train = all.filter((r) => !isTestSku(g(r)));
+    const f = (xs: typeof all) => xs.map((r) => features[r.sku] ?? null);
+    const twin = hasNearTwin(test.map((r) => r.row), f(test), train.map((r) => r.row), f(train));
+    expect(twin.filter(Boolean).length).toBe(withTwin.testSkus);
+    expect(without.testSkus + withTwin.testSkus).toBe(m.testSkusTotal);
+    expect(without.testSkusWithStockBox + withTwin.testSkusWithStockBox).toBe(m.testSkusWithStockBox);
+    // A near-twin shares the category and either all three sorted dims or the listing fingerprint
+    const trainDims = new Set(train.map((r) => `${r.row[0]}|${r.row.slice(2).join("|")}`));
+    const trainListings = new Set(train.map((r) => `${r.row[0]}|${(features[r.sku] ?? []).join("|")}`));
+    test.forEach((r, i) => {
+      const sameDims = trainDims.has(`${r.row[0]}|${r.row.slice(2).join("|")}`);
+      const fp = features[r.sku];
+      const sameListing = !!fp && fp.every((v) => v !== null) && trainListings.has(`${r.row[0]}|${fp.join("|")}`);
+      expect(twin[i]).toBe(sameDims || sameListing);
     });
-    const wo = () => ({ ...m().weightOnly, featureWeight: 0 });
-    const plan = decisionLevelFolds(mixed, multi, 400, 25);
-    const results: FoldResult[] = [];
+
+    // Published: 770 of 1,732 test SKUs (44.5%) have a near-twin, 962 (55.5%) do not
+    expect([withTwin.testSkus, withTwin.shareOfTest, withTwin.testSkusWithStockBox]).toEqual([770, 0.445, 769]);
+    expect([without.testSkus, without.shareOfTest, without.testSkusWithStockBox]).toEqual([962, 0.555, 948]);
+    // No near-twin: category median ×2.08, weight-only k-NN ×1.61, k-NN + listing features ×1.63
+    expect(without.medianVolumeErrorFactor).toEqual({ categoryMedian: 2.08, knn: 1.61, knnFeatures: 1.63 });
+    expect(without.sameBoxRate).toEqual({ categoryMedian: 0.059, knn: 0.131, knnFeatures: 0.119 });
+    expect(without.undersizeRate).toEqual({ categoryMedian: 0.611, knn: 0.573, knnFeatures: 0.577 });
+    // With a near-twin: ×1.79, ×1.70, ×1.41; same box 15.3% → 33.0%
+    expect(withTwin.medianVolumeErrorFactor).toEqual({ categoryMedian: 1.79, knn: 1.7, knnFeatures: 1.41 });
+    expect(withTwin.sameBoxRate).toEqual({ categoryMedian: 0.111, knn: 0.153, knnFeatures: 0.33 });
+    expect(withTwin.undersizeRate).toEqual({ categoryMedian: 0.56, knn: 0.514, knnFeatures: 0.364 });
+
+    // The conclusion the write-up must carry. Without a near-twin the listing features are no
+    // better than weight alone on any of the three measures (slightly worse on each); weight
+    // still beats the category median. The whole per-SKU gain is on SKUs with a near-twin.
+    expect(without.medianVolumeErrorFactor.knnFeatures).toBeGreaterThanOrEqual(without.medianVolumeErrorFactor.knn);
+    expect(without.sameBoxRate.knnFeatures).toBeLessThanOrEqual(without.sameBoxRate.knn);
+    expect(without.undersizeRate.knnFeatures).toBeGreaterThanOrEqual(without.undersizeRate.knn);
+    expect(without.medianVolumeErrorFactor.knn).toBeLessThan(without.medianVolumeErrorFactor.categoryMedian);
+    expect(withTwin.medianVolumeErrorFactor.knnFeatures).toBeLessThan(withTwin.medianVolumeErrorFactor.knn - 0.2);
+    expect(withTwin.sameBoxRate.knnFeatures).toBeGreaterThan(2 * withTwin.sameBoxRate.knn);
+  });
+
+  // Per shop, leave-one-seller-out. Runs in chunks of 5 shops so no single test blocks the
+  // worker for long (a long synchronous run times out Vitest's worker RPC on slow CI hosts).
+  describe("decision level: measure the best sellers first, per shop", () => {
+    const shops = shopsFromJson(
+      JSON.parse(fs.readFileSync(path.resolve(process.cwd(), "data/olist-top-sellers.json"), "utf8"))
+    );
+    let ctx: ReturnType<typeof buildMeasureFirstContext> | undefined;
+    const context = () => {
+      const m = served.metrics!;
+      ctx ??= buildMeasureFirstContext(
+        [...mixed, ...multi],
+        mixed,
+        shops,
+        features,
+        { k: m.selectedK, weightScaling: m.selectedWeightScaling, featureWeight: m.selectedFeatureWeight },
+        { ...m.weightOnly, featureWeight: 0 }
+      );
+      return ctx;
+    };
+    const results: ShopMeasureFirstResult[] = [];
     for (let c = 0; c < 5; c++) {
-      it(`folds ${c * 5 + 1}–${c * 5 + 5}`, () => {
-        for (const evalRaw of plan.evalSets.slice(c * 5, c * 5 + 5)) {
-          const f = evaluateFold(plan.all, evalRaw, cfg(), wo(), features);
-          expect(f.knnPredictedDims.packedOrders).toBe(f.oracleTrueDims.packedOrders);
-          results.push(f);
-        }
+      it(`shops ${c * 5 + 1}–${c * 5 + 5}`, () => {
+        for (const shop of shops.slice(c * 5, c * 5 + 5)) results.push(evaluateShopMeasureFirst(shop, context()));
       }, 120000);
     }
-    it("keeps the saving, significantly above the category median, exactly as published", () => {
-      const d = summarizeFolds(results, 400);
-      expect(d.folds).toBe(25);
-      // Design and oracle both optimise materials, the quantity scored: kept must stay below 100%
-      expect(d.knnWasteSavingRecovered.lo).toBeGreaterThan(0.8);
-      expect(d.knnWasteSavingRecovered.mean).toBeLessThan(1);
-      expect(d.knnMinusCategoryMedian.lo).toBeGreaterThan(0); // significant at 95%
-      const { foldResults: _a, ...pub } = served.decisionLevel!;
-      const { foldResults: _b, ...now } = d;
-      void _a;
-      void _b;
-      expect(pub).toEqual(now);
+    it("reproduces the published per-shop results exactly", () => {
+      expect(results.length).toBe(25);
+      expect(served.measureFirst).toEqual(summarizeMeasureFirst(results));
     });
   });
 
-  it("reports the harder multi-item-only setup too, without overstating it", () => {
-    const mm = served.metrics!;
-    const c = { k: mm.selectedK, weightScaling: mm.selectedWeightScaling, featureWeight: mm.selectedFeatureWeight };
-    const w = { ...mm.weightOnly, featureWeight: 0 };
-    const plan = decisionLevelFolds(mixed, multi, 400, 7, undefined, "multi");
-    const res = plan.evalSets.map((e) => evaluateFold(plan.all, e, c, w, features));
-    const d = summarizeFolds(res, 400);
-    expect(d.folds).toBe(7);
-    expect(served.decisionLevelMultiOnly?.knnMinusCategoryMedian).toEqual(d.knnMinusCategoryMedian);
-    expect(served.decisionLevelMultiOnly?.knnWasteSavingRecovered).toEqual(d.knnWasteSavingRecovered);
-  }, 120000);
-
   it("matches the conclusions written in the UI and the writeup", () => {
     // If a retrain changes any of these, update MethodologyView + docs before updating this test
-    const d = served.decisionLevel!;
-    const mo = served.decisionLevelMultiOnly!;
-    expect(d.knnMinusCategoryMedian.lo).toBeGreaterThan(0); // "significant at 95%"
-    expect(d.knnMinusWeightOnly.lo).toBeLessThan(0); // "no measurable difference"
-    expect(d.knnMinusWeightOnly.hi).toBeGreaterThan(0);
-    expect(mo.knnMinusCategoryMedian.lo).toBeLessThan(0.02); // "borderline: lower bound near 0"
-    expect(mo.knnMinusCategoryMedian.mean).toBeGreaterThan(0); // "+x pp on average"
+    const mf = served.measureFirst!;
+    expect(mf.shops).toBe(25);
+    expect(mf.measured.map((x) => x.n)).toEqual([...MEASURE_FIRST_NS]);
+    const at = (n: number) => mf.measured.find((x) => x.n === n)!;
+    // The model alone, measuring nothing, is not better than a generic box set: never sell it so
+    expect(mf.kept.modelOnly).toBeLessThan(mf.kept.genericSet);
+    expect(mf.modelOnlyMinusGeneric.lo).toBeLessThan(0);
+    // Measure the top 3 / top 5 sellers, model for the rest: ~96% kept, model adds a significant gain
+    for (const n of [3, 5]) {
+      expect(at(n).keptRestModel).toBeGreaterThan(0.95);
+      expect(at(n).modelGain.lo).toBeGreaterThan(0); // "significant at 95%"
+      expect(at(n).vsGeneric.lo).toBeGreaterThan(0);
+      expect(at(n).keptRestGlobalMedian).toBeLessThan(0.8);
+    }
+    expect(at(1).modelGain.lo).toBeGreaterThan(0);
+    // Two rules with no model do about as well: the model is never significantly better than
+    // the category median or than copying the nearest measured product. The UI and the writeup
+    // say so; if a retrain makes either significant, update them before this test.
+    for (const x of mf.measured) {
+      expect(x.vsCategoryMedian.lo).toBeLessThan(0);
+      expect(x.vsNearestMeasured.lo).toBeLessThan(0);
+    }
+    expect(at(5).keptRestNearestMeasured).toBeGreaterThan(at(5).keptRestModel);
+    expect(at(5).keptRestCategoryMedian).toBeGreaterThan(0.9);
   });
 
   it("serves a model whose predictions are sane and deterministic", () => {

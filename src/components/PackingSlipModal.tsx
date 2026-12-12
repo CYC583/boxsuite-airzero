@@ -1,11 +1,12 @@
 "use client";
 
-import React from "react";
+import React, { useRef } from "react";
 import { CheckCircle2, Code2, Printer, X } from "lucide-react";
 import { Order, PackedCarton } from "@/engine/types";
 import { verifyCartonGeometry } from "@/engine/geometryVerifier";
 import { Locale } from "@/i18n/translations";
 import { formatDims, formatWeight, useMarket } from "@/lib/market";
+import { useDialogFocus } from "@/lib/dialog";
 
 interface PackingSlipModalProps {
   open: boolean;
@@ -23,6 +24,8 @@ export function PackingSlipModal({
   locale,
 }: PackingSlipModalProps) {
   const market = useMarket();
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useDialogFocus(open && Boolean(carton), onClose, dialogRef);
   if (!open || !carton) return null;
   const isZh = locale === "zh-TW";
   const isEu = market === "eu";
@@ -64,9 +67,12 @@ export function PackingSlipModal({
 
   return (
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
+      aria-label={isZh ? "打包單" : "Packing slip"}
     >
       <div className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-hairline bg-sheet shadow-xl">
         {/* Modal Header */}
@@ -127,7 +133,7 @@ export function PackingSlipModal({
           {/* Box Selection Summary */}
           <div className="grid grid-cols-2 gap-3 rounded-xl border border-hairline bg-stone p-4 font-mono text-xs sm:grid-cols-4">
             <div>
-              <div className="text-[10px] text-steel uppercase">
+              <div className="text-xs text-steel uppercase">
                 {isZh ? "指定紙箱" : "Box SKU"}
               </div>
               <div className="mt-0.5 font-bold text-ink">
@@ -135,7 +141,7 @@ export function PackingSlipModal({
               </div>
             </div>
             <div>
-              <div className="text-[10px] text-steel uppercase">
+              <div className="text-xs text-steel uppercase">
                 {isZh ? "有效內徑" : "Inner Size"}
               </div>
               <div className="mt-0.5 font-semibold text-ink">
@@ -143,7 +149,7 @@ export function PackingSlipModal({
               </div>
             </div>
             <div>
-              <div className="text-[10px] text-steel uppercase">
+              <div className="text-xs text-steel uppercase">
                 {isEu ? (isZh ? "總重" : "Gross weight") : isZh ? "總重／計費重" : "Gross / Billed"}
               </div>
               <div className="mt-0.5 font-semibold text-ink">
@@ -157,7 +163,7 @@ export function PackingSlipModal({
               </div>
             </div>
             <div>
-              <div className="text-[10px] text-steel uppercase">
+              <div className="text-xs text-steel uppercase">
                 {isZh ? "紙箱強度" : "Board / BCT"}
               </div>
               <div className="mt-0.5 font-semibold text-ink">
@@ -178,7 +184,7 @@ export function PackingSlipModal({
             <div className="overflow-hidden rounded-xl border border-hairline">
               <table className="w-full text-left font-mono text-xs">
                 <thead>
-                  <tr className="border-b border-hairline bg-stone text-[11px] text-steel">
+                  <tr className="border-b border-hairline bg-stone text-xs text-steel">
                     <th className="px-3.5 py-2.5">#</th>
                     <th className="px-3.5 py-2.5">SKU</th>
                     <th className="px-3.5 py-2.5">

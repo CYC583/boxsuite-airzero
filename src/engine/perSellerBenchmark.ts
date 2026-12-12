@@ -6,7 +6,8 @@
  * `npm run benchmark` and the per-seller snapshot test report the spread across shops, not just
  * one pooled number.
  */
-import { computeHeadline } from "./benchmarkHeadline";
+import { compareWithStockSets, computeHeadline } from "./benchmarkHeadline";
+import { PerThousandWaste } from "./impactCalculator";
 import { BoxSpec, Order, PackingOptions } from "./types";
 
 export interface SellerShop {
@@ -96,17 +97,38 @@ export function benchmarkSeller(
   const earlier = shop.orders.slice(0, half);
   const later = shop.orders.slice(half);
   const oos = computeHeadline(later, options, k, 50000, "same-features", stock, earlier);
-  const p = h.perThousand;
+  return sellerResult(shop, h.coverage.packedByBoth, h.perThousand, oos.perThousand);
+}
+
+function sellerResult(shop: SellerShop, packedByBoth: number, p: PerThousandWaste, later: PerThousandWaste): SellerResult {
   return {
     seller: shop.seller,
     orders: shop.orders.length,
-    packedByBoth: h.coverage.packedByBoth,
+    packedByBoth,
     massReduction: p.totalReductionPct,
     plasticReduction: 1 - p.optimizedLdpeKg / p.baselineLdpeKg,
     capBefore: p.baselinePpwrRate,
     capAfter: p.optimizedPpwrRate,
-    laterHalfMassReduction: oos.perThousand.totalReductionPct,
+    laterHalfMassReduction: later.totalReductionPct,
   };
+}
+
+/**
+ * benchmarkSeller against several stock sets at once: one result per stock set, in order, each
+ * equal to benchmarkSeller(shop, options, stock, k). The shop's box set does not depend on the
+ * stock side, so each of the two designs (all orders; the earlier half) is done once instead of
+ * once per stock set.
+ */
+export function benchmarkSellerVsStockSets(
+  shop: SellerShop,
+  options: PackingOptions,
+  stocks: BoxSpec[][],
+  k = 6
+): SellerResult[] {
+  const all = compareWithStockSets(shop.orders, options, k, stocks);
+  const half = Math.floor(shop.orders.length / 2);
+  const later = compareWithStockSets(shop.orders.slice(half), options, k, stocks, shop.orders.slice(0, half));
+  return stocks.map((_, j) => sellerResult(shop, all[j].packedByBoth, all[j].perThousand, later[j].perThousand));
 }
 
 export function perSellerBenchmark(
