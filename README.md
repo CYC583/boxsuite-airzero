@@ -19,7 +19,7 @@ Browser-native 3D box-set optimizer for small online shops · Arbiter Hacks V1 �
 
 ---
 
-Shops that stock a few standard boxes ship mostly air and fill it with plastic air pillows. BoxSuite replays a shop's real orders (public Olist data, any CSV, or a **Shopify export**), picks the box sizes that waste the least cardboard and plastic, estimates missing product sizes with a small ML model, and exports 1:1 `.DXF` dielines (cut, crease and score layers) for a box maker to check and produce. **Everything runs in the browser** — no backend, no database, no paid API, no data leaves the device.
+Shops that stock a few standard boxes ship mostly air and fill it with plastic air pillows. BoxSuite replays a shop's real orders (public Olist data, any CSV, or a **Shopify export**), searches for the box sizes that use the least cardboard and plastic (and, in US mode, cost least to ship), estimates missing product sizes with a small ML model, and exports 1:1 `.DXF` dielines (cut, crease and score layers) for a box maker to check and produce. **Everything runs in the browser** — no backend, no database, no paid API, no data leaves the device.
 
 ![Step 2: packaging per 1,000 orders on 10,000 real orders](docs/screenshots/step2-per-1000-orders.png)
 
@@ -27,21 +27,26 @@ Shops that stock a few standard boxes ship mostly air and fill it with plastic a
 
 10,000 real mixed orders sampled from the 95,762 cleaned orders of the public [Olist dataset](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce). **This is a simulation** on real order data; there is no live shop pilot yet.
 
-**One metric, one baseline, both modes:** total packaging mass (corrugated board + plastic film) per 1,000 orders, BoxSuite's 6 sizes vs. 4 stock box sizes that get the same paper mailers and diagonal placement. Only BoxSuite's sizes are pre-scored to cut down to the item's height.
+**One metric in both modes:** total packaging mass (corrugated board + plastic film). The stock boxes get the same paper mailers and diagonal placement; only BoxSuite's sizes are pre-scored to cut down to the item's height.
 
-| Per 1,000 orders | US mode | EU mode |
+**Headline, per shop:** for each of the 25 largest Olist sellers, 6 sizes chosen from its earlier orders and scored on its later ones. Against 6 stock sizes the median shop uses **11.3% to 17.3% less packaging (US mode) and 15.2% to 15.5% less (EU mode)**; 21 to 25 of the 25 shops are lighter. The range is the two ways the 6 stock sizes were chosen: by a rule fixed before we saw results (the larger figure) and by a reviewer afterwards (the smaller) ([stock ladders](docs/RESULTS_DETAIL.md#stock-ladders-of-6-and-10-sizes)).
+
+The pooled benchmark below (10,000 orders from about 3,000 sellers, 6 sizes vs. 4 stock sizes) is what the app shows when it opens:
+
+| Per 1,000 orders, 10,000 pooled orders | US mode | EU mode |
 |---|---|---|
-| **Total packaging (headline)** | **713.6 → 617.6 kg (−13.5%)** | **707.5 → 656.3 kg (−7.2%)** |
-| Plastic air pillows (LDPE film) | 65.5 → 32.7 kg (−50%) | 65.1 → 36.5 kg (−44%) |
-| Orders within the EU's 50% empty-space cap (PPWR Art. 24, from 2030) | 7.2% → 25.4% | 7.2% → 30.3% |
-| Per 50,000 orders / yr | ≈4.8 t packaging · ≈11.8 t CO₂e | ≈2.6 t packaging · ≈3.6 t CO₂e |
-| Against 10 stock sizes instead of 4 | −6.6% | −0.1% |
+| **Total packaging, vs. 4 stock sizes** | **713.6 → 617.6 kg (−13.5%)** | **707.5 → 629.2 kg (−11.1%)** |
+| Plastic air pillows (LDPE film) | 65.5 → 32.6 kg (−50%) | 65.1 → 31.8 kg (−51%) |
+| Orders within the EU's 50% empty-space cap (PPWR Art. 24, from 2030 at the earliest) | 7.2% → 25.4% | 7.2% → 27.3% |
+| Per 50,000 orders / yr | ≈4.8 t packaging · ≈11.8 t CO₂e | ≈3.9 t packaging · ≈4.7 t CO₂e |
+| Same number of sizes as the stock set (4 / 6 / 10) | −3.7% / −8.2% / −12.2% | −1.7% / −5.8% / −9.3% |
 
-- **It holds on orders it never saw.** Designed on half the orders, scored on the other half: −13.7% (US) / −7.5% (EU). Per shop, for the 25 largest Olist sellers with sizes chosen from each shop's earlier orders, the median shop's later orders use 25.7% / 23.3% less packaging than with 4 stock sizes and 10.4% / 13.6% less than with 10 ([chart below](#per-shop)).
-- **What does the work.** Against the cheapest alternative a shop could buy, the same 4 stock boxes pre-scored, BoxSuite's 6 sizes are still 10.5% (US) / 3.2% (EU) lighter and nearly double the orders within the cap (13.7% → 25.4%, 16.7% → 30.3%). Pre-scoring gives most of the plastic cut (all of it in EU mode); choosing sizes adds board and the cap. Two simple sizing rules we tried ("stock the sizes your orders use most", volume quantiles) do worse than that; the search beats the better one by 4.0% / 20.2% ([details](docs/RESULTS_DETAIL.md#search-vs-simple-rules)).
-- **What it doesn't solve.** 74.6% of orders (US) are still over the 2030 cap: 90% are single items, where a fixed box set has a ceiling. A shop that already stocks 10 sizes gains little.
+- **Same shelf space.** The last row gives BoxSuite exactly as many sizes as the stock set, against the 6- and 10-size stock sets we picked by hand. The result depends on that choice: with a rule fixed before looking at results, or the sizes a reviewer picked afterwards, 6 vs. 6 and 10 vs. 10 give −4.4% to −11.1%, and BoxSuite's 6 sizes against 10 stock sizes run from 6.6% lighter (our set) to 1.3% heavier (the reviewer's) ([stock ladders](docs/RESULTS_DETAIL.md#stock-ladders-of-6-and-10-sizes)). More sizes need more shelf space, so 6 is the default.
+- **It holds on orders it never saw.** Per shop, for the 25 largest Olist sellers with sizes chosen from each shop's earlier orders, the median shop's later orders use 25.7% / 23.3% less packaging than with 4 stock sizes, 11.3% to 17.3% less than with 6 (two stock ladders) and 9.9% / 13.6% less than with 10 ([chart below](#per-shop)). A random half-split of the pooled orders gives −13.2% / −11.3%.
+- **What does the work.** Against the simplest upgrade a shop could buy, the same 4 stock boxes pre-scored (they cost a little more than plain ones), BoxSuite's 6 sizes are still 10.5% (US) / 7.2% (EU) lighter, with more orders within the cap (13.7% → 25.4%, 16.7% → 27.3%). How the plastic cut splits between pre-scoring and size choice depends on which is applied first (US film: pre-scoring first 65.5 → 40.4 → 32.6 kg; sizes first, against the boxes-only stock set, 66.9 → 50.2 → 33.1 kg); the board saving comes from the size choice. The gain comes from choosing sizes by packing the shop's own orders in 3D, not from the objective's weights: the same search minimising mass alone is 1.4% / 0.6% lighter at 6 sizes, and BoxSuite's default trades that for less film, more orders within the cap in EU mode and cheaper US shipping. A simple rule gets close at 6 sizes: against the best one (most-used sizes, votes weighted by board mass) the search is 1.3% (US) / 6.1% (EU) lighter, and 9.1% / 11.6% lighter at 4 sizes. At 6 sizes an exhaustive check shows the search result is the exact optimum of its objective ([details](docs/RESULTS_DETAIL.md#search-vs-simple-rules)).
+- **What it doesn't solve.** 74.6% of orders (US) are still over the 2030 cap: 90% are single items, where a fixed box set has a ceiling. Against 10 stock sizes, 7 of the 25 shops are heavier on their later orders in US mode.
 
-![Packaging per 1,000 orders vs. number of box sizes: BoxSuite search, the most-used-sizes rule, and the 4 stock sizes with and without multi-depth](docs/charts/search-vs-rules.png)
+![At 6 sizes: packaging mass against the share of orders within the 50% cap, for stock boxes, three simple rules, the same search on plain objectives and BoxSuite's default](docs/charts/mass-vs-cap.png)
 
 <a id="per-shop"></a>
 
@@ -61,7 +66,7 @@ flowchart LR
   end
   subgraph ENG["Zero-backend engine (browser, Web Worker)"]
     B0["k-NN size estimator<br/>(weight + listing features)"]
-    B1["Box-set search<br/>(greedy on 3D-packed cost + seeded SA)"]
+    B1["Box-set search<br/>(greedy on 3D-packed cost + swaps;<br/>exact up to 4 sizes)"]
     B2["Extreme-point 3D packer<br/>6 rotations · diagonal · multi-depth"]
     B3["Geometry + order verifier<br/>overlap · bounds · support · conservation"]
     B4["Empty-space ratio<br/>(Art. 24(3) definition)"]
@@ -89,8 +94,8 @@ flowchart LR
 | Module | Source | What it does | Verifiable spec |
 |---|---|---|---|
 | 3D packer + verifier | [`packer3d.ts`](src/engine/packer3d.ts), [`geometryVerifier.ts`](src/engine/geometryVerifier.ts) | Extreme-point placement, 6 orthogonal rotations, diagonal fit for long items, multi-depth cut-down, 2-box splits, paper mailers | 0 overlaps, in bounds, ≥60% base support, every ordered unit placed once at its own size — **0 invalid on all 10,000 orders** (`npm run benchmark`) |
-| Box-set optimizer | [`suiteOptimizer.ts`](src/engine/suiteOptimizer.ts), [`solverArena.ts`](src/engine/solverArena.ts) | Greedy forward selection on each order's 3D-packed cost, then a seeded (Mulberry32) simulated-annealing swap step, over K = 3…12 sizes; compares box sets only on orders all can pack | Deterministic; headline out of sample −13.7% vs. −14.0% in sample; ablation: greedy alone finds the same 6 sizes, annealing only helps at 3 sizes |
-| ML size estimator | [`dimensionPredictor.ts`](src/engine/dimensionPredictor.ts), [`dimModelEval.ts`](src/engine/dimModelEval.ts) | Category-conditioned k-NN on log weight + listing features (name / description length, photo count) for SKUs without dimensions (e.g. Shopify) | Group-split held-out volume error ×1.54 (weight only ×1.64, category median ×1.98); box set from estimates keeps 92.0% of the waste saving (CI 85.5–98.4%, 25 folds); weight-only k-NN 91.0%, category median 45.5% |
+| Box-set optimizer | [`suiteOptimizer.ts`](src/engine/suiteOptimizer.ts), [`solverArena.ts`](src/engine/solverArena.ts) | Greedy forward selection on each order's 3D-packed cost, designed on every order (up to 10,000), then a swap local search, over K = 3…12 sizes; up to 4 sizes every combination is checked (exact optimum); compares box sets only on orders all can pack | Deterministic; pooled benchmark out of sample −13.2% (US) / −11.3% (EU); exhaustive check at K = 6 (169,911 sets US, 98,280 EU): greedy + swaps is the optimum of the objective in both modes; at EU K = 5 it is 0.19% above; ablation: greedy alone finds the same sets at 6–12 sizes |
+| ML size estimator | [`dimensionPredictor.ts`](src/engine/dimensionPredictor.ts), [`dimModelEval.ts`](src/engine/dimModelEval.ts) | Category-conditioned k-NN on log weight + listing features (name / description length, photo count) for SKUs without dimensions (e.g. Shopify) | Group-split held-out volume error ×1.54 (weight only ×1.64, category median ×1.98); on the 55.5% of test SKUs with no near-twin in training the listing features add nothing (×1.63 vs. ×1.61 weight only); per shop (25 sellers, products unseen): measure the top 5 products, estimate the rest → 96.3% of the saving kept; one median size for the rest 77.5% (the model saves 5.1 percentage points more packaging, paired, CI +1.1 to +9.1); model alone 59.4%, below a generic set (75.7%); not significantly better than the category median (+1.4 points, CI −0.2 to +2.9) or copying the nearest measured product (−0.3, CI −1.6 to +0.9) |
 | Dieline generator | [`dxfGenerator.ts`](src/engine/dxfGenerator.ts), [`corrugatedPhysics.ts`](src/engine/corrugatedPhysics.ts) | 1:1 FEFCO 0201 AutoCAD R12 `.DXF` with CUT, CREASE and multi-depth SCORE layers; C-flute dims and McKee compression check | Layer table and score lines unit-tested |
 | Drop illustration | [`dropPhysics.ts`](src/engine/dropPhysics.ts) | Rigid-body drop from 46/76/91/122 cm: v₀ = √(2gh), kinetic energy, pairwise AABB separation, moving center of gravity | 0 item overlaps across all 90 frames (unit test); illustrative — no cushioning or breakage model |
 | A4 scanner (experimental) | [`homography.ts`](src/engine/homography.ts) | 3×3 homography from the 4 corners of an A4 sheet (8×8 Gaussian elimination) to estimate an item's footprint; height entered by hand | <0.01 mm corner error on a noise-free synthetic perspective test; real photos are less accurate |

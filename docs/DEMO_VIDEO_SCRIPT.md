@@ -42,8 +42,8 @@ Every number on screen comes from `npm run benchmark` / `npm run train:dims` and
 | 2 | 0:14–0:30 | The scale | The pillows pile up; the EU cap line appears | **65 kg** of plastic per 1,000 orders · **7%** pass |
 | 3 | 0:30–0:40 | Reveal | A flat dieline folds itself into a box; the name | **BoxSuite** |
 | 4 | 0:40–1:02 | It reads your orders | Orders pour in; one order packs itself in 3D | 10,000 real orders |
-| 5 | 1:02–1:28 | It finds the boxes | The curve; the slider; six boxes line up | **−13.5%** |
-| 6 | 1:28–1:50 | It proves it | Orders split in half; 25 shops drop in as dots | −13.7% on unseen orders |
+| 5 | 1:02–1:28 | It finds the boxes | The curve; the slider; six boxes line up | −13.5% (10,000 pooled orders) |
+| 6 | 1:28–1:50 | It proves it | 25 shops drop in as dots, against 6 stock sizes | **−11% to −17% per shop** (the headline) |
 | 7 | 1:50–2:10 | It hands you the boxes | The cut file draws itself; a paper model folds on the table | $5.32 a parcel |
 | 8 | 2:10–2:30 | What it doesn't solve | Screen goes quiet; one honest number | 74.6% still over |
 | 9 | 2:30–2:45 | Close | Same table, same item, a box that fits | URL |
@@ -86,7 +86,7 @@ Every number on screen comes from `npm run benchmark` / `npm run train:dims` and
 - 0:26 `7% of orders pass`
 
 **VO:**
-> "Replay ten thousand real orders through four stock box sizes, and every thousand parcels ship sixty-five kilos of plastic film. From 2030, Europe caps empty space at fifty percent. Seven percent of these orders pass."
+> "Replay ten thousand real orders through four stock box sizes, and every thousand parcels ship sixty-five kilos of plastic film. From 2030 at the earliest, Europe caps empty space at fifty percent. Seven percent of these orders pass."
 
 **繁中字幕：** 「把一萬筆真實訂單放進四款現貨箱重播一遍：每一千個包裹，要用掉 65 公斤塑膠膜。2030 年起，歐盟把空箱率上限定在 50%。這些訂單裡，只有 7% 合格。」
 
@@ -118,17 +118,17 @@ Every number on screen comes from `npm run benchmark` / `npm run train:dims` and
 1. (0:40) A CSV file icon and a Shopify export drop onto the app's import area. Crop tight on the drop zone; push in.
 2. (0:44) The order count rolls up in mono: `10,000 orders`. Behind it, out of focus, the order table scrolls.
 3. (0:48) Cut to the 3D studio (Step 1). One real order packs itself: the items place one by one in a right-sized box. Slow orbit, 15° over 4 s. Air pillows toggle off, then on, in the stock box beside it: the difference is visible without words.
-4. (0:56) Close-up of the ML panel: a product with no dimensions gets an estimate. One line of text appears on screen.
+4. (0:56) Close-up of the Shopify import: five best sellers with L×W×H fields; three numbers are typed in, the rest of the catalogue is estimated. One line of text appears on screen.
 
 **On screen:**
-- 0:56 `No sizes in your export? It estimates them.`
+- 0:56 `No sizes? Measure 5 best sellers. It estimates the rest.`
 
 **VO:**
-> "BoxSuite reads the orders a shop already has — a spreadsheet, or a Shopify export. It packs every order in 3D, item by item. No sizes in your export? A small model trained on eighty-five hundred real products estimates them, and a box set planned from those estimates keeps about ninety percent of the saving."
+> "BoxSuite reads the orders a shop already has — a spreadsheet, or a Shopify export. It packs every order in 3D, item by item. No sizes in your export? Measure your five best sellers; a small model trained on eighty-five hundred real products estimates the rest, and you keep about ninety-six percent of the saving."
 
-**繁中字幕：** 「BoxSuite 直接讀店家手上的訂單：一份試算表，或 Shopify 匯出檔。每一筆訂單都在 3D 裡逐件裝箱。匯出檔沒有尺寸？用 8,500 件真實商品訓練的小模型會幫你估；用估計值規劃的箱組，仍保有約九成的減量效果。」
+**繁中字幕：** 「BoxSuite 直接讀店家手上的訂單：一份試算表，或 Shopify 匯出檔。每一筆訂單都在 3D 裡逐件裝箱。匯出檔沒有尺寸？量好五個最暢銷的商品，其餘交給用 8,500 件真實商品訓練的小模型估算，仍保有約 96% 的減量效果。」
 
-**Production note:** 92.0% (k-NN with listing features) and 91.0% (weight only) are the measured figures; "about ninety percent" covers both honestly. Record the 3D orbit with the browser at 150% zoom on a 4K display.
+**Production note:** 96.3% is the per-shop figure (25 sellers, top 5 measured, the rest estimated by the model). Do not say the model alone keeps ninety percent: with nothing measured it keeps 59%, below a generic box set. Record the 3D orbit with the browser at 150% zoom on a 4K display.
 
 ---
 
@@ -138,34 +138,34 @@ Every number on screen comes from `npm run benchmark` / `npm run train:dims` and
 1. (1:02) Close-up: the **number of box sizes** slider in Step 2. A finger-like cursor drags it from 3 to 12 and back to 6. Only the slider and the number next to it are in frame.
 2. (1:08) Cut to the packaging-vs-sizes curve (`docs/charts/search-vs-rules.png` rebuilt as an animated line, or captured from the app). The cobalt line (BoxSuite) draws left to right; the orange line (the "stock what you use most" rule) draws after it, above it.
 3. (1:15) Six boxes, as kraft outlines, slide in from the right and line up by size on ink. Each one gets its size label in mono.
-4. (1:19) The boxes step back. The hero number fills the frame in cobalt: **−13.5%**. Under it, small: `total packaging · vs. 4 stock sizes with the same mailers`.
-5. (1:24) A second, smaller line appears below: `EU mode −7.2% · orders within the cap 7% → 30%`.
+4. (1:19) The boxes step back. A number appears in cobalt: **−13.5%**. Under it, small: `total packaging · 10,000 pooled orders · vs. 4 stock sizes with the same mailers`. Keep it smaller than the number in Shot 6: the headline is the per-shop figure.
+5. (1:24) A second, smaller line appears below: `EU mode −11.1% · orders within the cap 7% → 27%`.
 
 **VO:**
-> "Then it searches for the six sizes that waste the least — scoring every candidate by actually packing the orders. Against the same four stock boxes, with the same paper mailers, total packaging falls thirteen and a half percent. In EU mode, seven percent, and four times as many orders meet the cap."
+> "Then it searches for the six sizes that waste the least — scoring every candidate by actually packing the orders. Against the same four stock boxes, with the same paper mailers, total packaging falls thirteen and a half percent. In EU mode, eleven percent, and nearly four times as many orders meet the cap."
 
-**繁中字幕：** 「接著它找出最不浪費的六種尺寸——每個候選尺寸，都用真的把訂單裝進去來評分。和同樣四款現貨箱、同樣紙袋相比，包材總重減少 13.5%。歐盟模式下減少 7.2%，符合上限的訂單變成四倍。」
+**繁中字幕：** 「接著它找出最不浪費的六種尺寸——每個候選尺寸，都用真的把訂單裝進去來評分。和同樣四款現貨箱、同樣紙袋相比，包材總重減少 13.5%。歐盟模式下減少 11.1%，符合上限的訂單接近四倍。」
 
-**Production note:** 7.2% → 30.3% within the cap is ×4.2; "four times as many" is accurate. Do not say "plastic −50%" here: most of that comes from pre-scored heights, and saying it without that context overclaims.
+**Production note:** 7.2% → 27.3% within the cap is ×3.8; "nearly four times as many" is accurate. Do not say "plastic −50%" here: it comes from pre-scored heights and smaller boxes together, and saying it without that context overclaims.
 
 ---
 
 ### Shot 6 · 1:28–1:50 · It proves it
 
 **Picture.**
-1. (1:28) The 10,000 orders as a field of small kraft dots. A vertical cobalt line slices it in half: left half labelled `designed on`, right half `tested on`.
-2. (1:33) The right half lights up. Number: **−13.7%** `on orders it never saw`.
-3. (1:38) The field dissolves into 25 dots that drop, one by one with a soft tick each, onto a horizontal axis (the per-shop chart, `docs/charts/per-seller.png`, top row, rebuilt as animation). 23 land on the "lighter" side, 2 on the "heavier" side. Do not hide the 2.
-4. (1:45) Text: `25 real shops · 23 lighter`.
+1. (1:28) Text on ink: `25 real shops · each one's own orders`. A timeline splits in two: left half labelled `sizes chosen on`, right half `tested on`.
+2. (1:33) 25 dots drop, one by one with a soft tick each, onto a horizontal axis (US mode, 6 sizes vs. 6 stock sizes, later half of each shop's orders; values in `docs/charts/stock-ladder.json`, `perShop`, the reviewer's ladder). 21 land on the "lighter" side, 4 on the "heavier" side. Do not hide the 4.
+3. (1:41) The hero number fills the frame in cobalt: **−11% to −17%**. Under it, small: `packaging · median shop · vs. 6 stock sizes · on orders it had not seen`.
+4. (1:46) Text: `25 real shops · 21 to 25 lighter`.
 
 **VO:**
-> "We didn't stop at one number. Design on half the orders, test on the other half: thirteen point seven percent. Split by shop — twenty-five real sellers, each designing on its past and tested on its future — twenty-three come out lighter. Two don't. We show those too."
+> "We didn't stop at one number. Shop by shop: twenty-five real sellers, each choosing sizes on its past orders and tested on its later ones, against six stock sizes. The median shop uses eleven to seventeen percent less packaging. In the harder comparison, twenty-one come out lighter. Four don't. We show those too."
 
-**繁中字幕：** 「我們不只給一個數字。用一半訂單設計、另一半測試：13.7%。再按店家拆開——25 個真實賣家，各自用過去的訂單設計、用之後的訂單檢驗——23 家變輕。有 2 家沒有，我們也照樣列出來。」
+**繁中字幕：** 「我們不只給一個數字。按店家拆開：25 個真實賣家，各自用過去的訂單選箱、用之後的訂單檢驗，對照 6 款現貨箱。中位數店家少用 11% 到 17% 的包材。在比較嚴格的那組對照裡，21 家變輕，4 家沒有，我們也照樣列出來。」
 
-**Sound:** each dot is a soft wooden tick; the two heavier dots get a lower tick.
+**Sound:** each dot is a soft wooden tick; the four heavier dots get a lower tick.
 
-**Production note:** the per-shop numbers are the US-mode, vs.-4-stock-sizes row, later half of each shop's orders (median −25.7%, 23 of 25 lighter).
+**Production note:** the per-shop numbers are US mode, 6 sizes vs. 6 stock sizes, later half of each shop's orders: median −17.3% against stock sizes set by a rule before we saw results (25 of 25 shops lighter) and −11.3% against the sizes a reviewer picked afterwards (21 of 25). The dots show the reviewer's sizes, the harder case. This is the headline of the write-up; say the range, not one end of it.
 
 ---
 
@@ -250,13 +250,13 @@ The script never depends on where a button sits, only on what changes on screen.
 
 > The average box we ship is mostly air.
 >
-> Replay ten thousand real orders through four stock box sizes, and every thousand parcels ship sixty-five kilos of plastic film. From 2030, Europe caps empty space at fifty percent. Seven percent of these orders pass.
+> Replay ten thousand real orders through four stock box sizes, and every thousand parcels ship sixty-five kilos of plastic film. From 2030 at the earliest, Europe caps empty space at fifty percent. Seven percent of these orders pass.
 >
-> BoxSuite reads the orders a shop already has — a spreadsheet, or a Shopify export. It packs every order in 3D, item by item. No sizes in your export? A small model trained on eighty-five hundred real products estimates them, and a box set planned from those estimates keeps about ninety percent of the saving.
+> BoxSuite reads the orders a shop already has — a spreadsheet, or a Shopify export. It packs every order in 3D, item by item. No sizes in your export? Measure your five best sellers; a small model trained on eighty-five hundred real products estimates the rest, and you keep about ninety-six percent of the saving.
 >
-> Then it searches for the six sizes that waste the least — scoring every candidate by actually packing the orders. Against the same four stock boxes, with the same paper mailers, total packaging falls thirteen and a half percent. In EU mode, seven percent, and four times as many orders meet the cap.
+> Then it searches for the six sizes that waste the least — scoring every candidate by actually packing the orders. Against the same four stock boxes, with the same paper mailers, total packaging falls thirteen and a half percent. In EU mode, eleven percent, and nearly four times as many orders meet the cap.
 >
-> We didn't stop at one number. Design on half the orders, test on the other half: thirteen point seven percent. Split by shop — twenty-five real sellers, each designing on its past and tested on its future — twenty-three come out lighter. Two don't. We show those too.
+> We didn't stop at one number. Shop by shop: twenty-five real sellers, each choosing sizes on its past orders and tested on its later ones, against six stock sizes. The median shop uses eleven to seventeen percent less packaging. In the harder comparison, twenty-one come out lighter. Four don't. We show those too.
 >
 > What you get is a list of boxes to order, and one-to-one cut files a box maker can use as they are. No cutting die, no machine. Add the real price of pre-scored boxes and the time to cut them down, and the median US parcel still saves five dollars thirty-two.
 >
@@ -270,12 +270,11 @@ About 320 words: roughly 2:15 at 140 words a minute, which leaves room for the s
 
 | On screen / in VO | Value | Source |
 |---|---|---|
-| 75% air | 75.1% average empty space, 4 stock sizes, same mailers | `npm run benchmark`, US headline |
+| 75% air | 75.1% average empty space, 4 stock sizes, same mailers | `npm run benchmark`, US pooled benchmark |
 | 65 kg plastic film per 1,000 | 65.5 kg | same |
 | 7% pass the cap | 7.2% | same |
-| 8,500 products, about 90% of the saving | 8,525 SKUs; 92.0% (listing features), 91.0% (weight only) | `npm run train:dims` |
-| −13.5% · −7.2% · cap 7% → 30% (×4.2) | US and EU headline | `npm run benchmark` |
-| −13.7% on unseen orders | US like-for-like, designed on even orders, scored on odd | `npm run benchmark`, out of sample |
-| 25 shops, 23 lighter | US vs. 4 stock sizes, later half of each shop's orders | `npm run benchmark`, per shop |
+| 8,500 products; measure 5, keep about 96% | 8,525 SKUs; 96.3% kept per shop with the top 5 measured (one median size for the rest: 77.5%) | `npm run train:dims`, `measureFirst` |
+| −13.5% · −11.1% · cap 7% → 27% (×3.8) | US and EU pooled benchmark (10,000 orders, vs. 4 stock sizes) | `npm run benchmark` |
+| 25 shops · median −11% to −17% · 21 to 25 lighter | US, 6 sizes vs. 6 stock sizes, later half of each shop's orders, two ways of choosing the stock sizes | `npm run benchmark`, stock ladders (`docs/charts/stock-ladder.json`) |
 | $5.32 median saving | with +$0.51 multi-depth premium and 20 s cut-down at $17.44/h | `npm run benchmark`, US switching costs |
-| 74.6% still over the cap | US headline | `npm run benchmark` |
+| 74.6% still over the cap | US pooled benchmark | `npm run benchmark` |

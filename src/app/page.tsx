@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import {
   Activity,
@@ -15,6 +15,7 @@ import {
   Eye,
   Layers,
   PackageOpen,
+  PanelRightOpen,
   Play,
   Printer,
   RotateCcw,
@@ -34,6 +35,7 @@ import {
   OrderItem,
   PackingOptions,
   DEFAULT_LDPE_GRAMS_PER_LITER,
+  type DimensionsIn,
 } from "@/engine/types";
 import {
   DIAGONAL_SHOWCASE_ORDER,
@@ -46,6 +48,7 @@ import { packOrderWithSuite } from "@/engine/packer3d";
 import { verifyCartonGeometry } from "@/engine/geometryVerifier";
 import { importOrderFiles, type ShopifyNotes } from "@/lib/orderImport";
 import { MarketContext, type Market } from "@/lib/market";
+import { usePrefersReducedMotion } from "@/lib/motion";
 import { ShopifyImportNotes } from "@/components/ShopifyImportNotes";
 import type { DimModel } from "@/engine/dimensionPredictor";
 import { computeImpactDelta } from "@/engine/impactCalculator";
@@ -142,8 +145,50 @@ const SAMPLE_CSV_CONTENT_METRIC = [
 export default function BoxSuiteStudioPage() {
   const [locale, setLocale] = useState<Locale>("en");
   const [activeTab, setActiveTab] = useState<StudioTab>("step1");
+  // Every tab change starts at the top of the new page (the header stays sticky)
+  const goToTab = useCallback((tab: StudioTab) => {
+    setActiveTab(tab);
+    window.scrollTo({ top: 0 });
+    // One history entry per step, so Back returns to the previous step instead of leaving the app
+    if (window.location.hash !== `#${tab}`) window.history.pushState(null, "", `#${tab}`);
+    window.sessionStorage.setItem("boxsuite_tab_v1", tab);
+  }, []);
+  useEffect(() => {
+    const isTab = (v: string | null): v is StudioTab =>
+      v === "step1" || v === "step2" || v === "step3" || v === "method";
+    const fromHash = () => window.location.hash.slice(1);
+    // A reload keeps the step: the address first, then this tab's last step (an in-page link such
+    // as #step2-settings replaces the step in the address)
+    const first = isTab(fromHash()) ? fromHash() : window.sessionStorage.getItem("boxsuite_tab_v1");
+    if (isTab(first) && first !== "step1") setActiveTab(first);
+    const onPop = () => {
+      const h = fromHash();
+      if (isTab(h)) setActiveTab(h);
+      else if (h === "") setActiveTab("step1");
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+  // The language is the saved choice, else Chinese for a Chinese-language browser
+  useEffect(() => {
+    const saved = window.localStorage.getItem("boxsuite_locale_v1");
+    if (saved === "en" || saved === "zh-TW") setLocale(saved);
+    else if (navigator.language.toLowerCase().startsWith("zh")) setLocale("zh-TW");
+  }, []);
+  const chooseLocale = useCallback((next: Locale) => {
+    setLocale(next);
+    window.localStorage.setItem("boxsuite_locale_v1", next);
+  }, []);
   const t = TRANSLATIONS[locale];
   const isZh = locale === "zh-TW";
+  // Screen readers pick the voice from <html lang>; layout.tsx renders "en", so follow the toggle
+  useEffect(() => {
+    document.documentElement.lang = isZh ? "zh-Hant-TW" : "en";
+  }, [isZh]);
+  // Short phones: start with the story card folded, so the 3D boxes are on screen
+  useEffect(() => {
+    if (window.innerWidth < 768 && window.innerHeight < 720) setHeroCollapsed(true);
+  }, []);
 
   // Step 1: Full-Bleed 3D Studio Controls
   const [presetKey, setPresetKey] = useState<
@@ -152,7 +197,8 @@ export default function BoxSuiteStudioPage() {
   const [customOrder, setCustomOrder] = useState<Order>(HERO_SHOWCASE_ORDER);
   const [showVoidFill, setShowVoidFill] = useState<boolean>(true);
   const [xrayMode, setXrayMode] = useState<boolean>(true);
-  const [flapsOpen, setFlapsOpen] = useState<boolean>(true);
+  const [flapsOpen, setFlapsOpen] = useState<boolean>(false);
+  const [moreToolsOpen, setMoreToolsOpen] = useState<boolean>(false);
   const [showCogStress, setShowCogStress] = useState<boolean>(false);
   const [dropTrigger, setDropTrigger] = useState<number>(0);
   const [dropHeightIn, setDropHeightIn] = useState<number>(36);
@@ -161,6 +207,15 @@ export default function BoxSuiteStudioPage() {
   const [visibleStep, setVisibleStep] = useState<number>(99);
   const [highlightedIndex, setHighlightedIndex] = useState<number | null>(null);
   const [inspectorOpen, setInspectorOpen] = useState<boolean>(false);
+  // Phones: the story card can fold down to its headline and one number, so the 3D boxes get room
+  const [heroCollapsed, setHeroCollapsed] = useState<boolean>(false);
+  // Order opened from a Step 2 row: Step 1 then shows that row's own cartons (the Step 2 box
+  // set), not a fresh pack against the whole catalog
+  const [inspectedOrderId, setInspectedOrderId] = useState<string | null>(null);
+  // Phones show results above the settings: when a change re-runs them out of sight, say so
+  const [resultsUpdatedBelowFold, setResultsUpdatedBelowFold] = useState(false);
+  const wasOptimizingRef = useRef(false);
+  const reducedMotion = usePrefersReducedMotion();
   const [tourOpen, setTourOpen] = useState<boolean>(false);
   const inspectorRef = useRef<HTMLElement | null>(null);
   const olistDrawIdxRef = useRef<number>(0);
@@ -189,9 +244,11 @@ export default function BoxSuiteStudioPage() {
         requestAnimationFrame(() => {
           setTimeout(() => {
             inspectorRef.current?.scrollIntoView({
-              behavior: "smooth",
+              behavior: reducedMotion ? "auto" : "smooth",
               block: "start",
             });
+            // Keyboard and screen-reader users land in the panel they just opened
+            inspectorRef.current?.focus({ preventScroll: true });
           }, 60);
         });
       }
@@ -232,6 +289,10 @@ export default function BoxSuiteStudioPage() {
   const [datasetMode, setDatasetMode] = useState<DatasetMode>("olist-10k"); // mixed single + multi-item orders: the representative default
   const [customCsvInfo, setCustomCsvInfo] = useState<string | null>(null);
   const [shopifyNotes, setShopifyNotes] = useState<ShopifyNotes | null>(null);
+  // Shopify: the merchant's measured best sellers (inches, by SKU) and the files to re-run them on
+  const [measuredDims, setMeasuredDims] = useState<Record<string, DimensionsIn>>({});
+  const [measuredApplying, setMeasuredApplying] = useState(false);
+  const lastImportFilesRef = useRef<Array<{ name: string; text: string }> | null>(null);
   const [csvError, setCsvError] = useState<string | null>(null);
   const [importWarnings, setImportWarnings] = useState<string[]>([]);
   const [cleaningReport, setCleaningReport] = useState<CleaningReport | null>(
@@ -303,6 +364,22 @@ export default function BoxSuiteStudioPage() {
   });
 
   const heroComparison = useMemo(() => {
+    if (presetKey === "custom" && inspectedOrderId && optOutput) {
+      const base = optOutput.sampleResultsBaseline.find((r) => r.orderId === inspectedOrderId);
+      const opt = optOutput.sampleResultsOptimized.find((r) => r.orderId === inspectedOrderId);
+      if (base?.success && opt?.success && base.cartons[0] && opt.cartons[0]) {
+        return {
+          order: customOrder,
+          baselineCarton: base.cartons[0],
+          optimizedCarton: opt.cartons[0],
+          fromStep2: {
+            savedUsd: base.totalCostUsd - opt.totalCostUsd,
+            baseCartons: base.cartons.length,
+            optCartons: opt.cartons.length,
+          },
+        };
+      }
+    }
     const activeOrder =
       presetKey === "custom"
         ? customOrder
@@ -348,23 +425,35 @@ export default function BoxSuiteStudioPage() {
                 },
           ]
         : presetKey === "diagonal"
-          ? [
-              isEu
-                ? {
-                    id: "EU-350x250x100",
-                    name: "350×250×100 mm Diagonal Fit",
-                    innerDims: { l: mm(350), w: mm(250), h: mm(100) },
-                    boardGrade,
-                    maxWeightLb: 40,
-                  }
-                : {
-                    id: "OPT-14x10x4",
-                    name: '14×10×4" Diagonal Fit',
-                    innerDims: { l: 14, w: 10, h: 4 },
-                    boardGrade,
-                    maxWeightLb: 40,
-                  },
-            ]
+          ? // A few flat sizes: the packer takes the smallest the tripod fits in diagonally at the
+            // current padding (one fixed size only fitted with no padding at all)
+            (isEu
+              ? [
+                  [350, 250, 100],
+                  [380, 280, 100],
+                  [400, 300, 100],
+                  [450, 300, 100],
+                  [450, 350, 100],
+                ].map(([l, w, h]) => ({
+                  id: `EU-${l}x${w}x${h}`,
+                  name: `${l}×${w}×${h} mm Diagonal Fit`,
+                  innerDims: { l: mm(l), w: mm(w), h: mm(h) },
+                  boardGrade,
+                  maxWeightLb: 40,
+                }))
+              : [
+                  [14, 10, 4],
+                  [14, 11, 4],
+                  [15, 11, 4],
+                  [16, 12, 4],
+                  [18, 12, 4],
+                ].map(([l, w, h]) => ({
+                  id: `OPT-${l}x${w}x${h}`,
+                  name: `${l}×${w}×${h}" Diagonal Fit`,
+                  innerDims: { l, w, h },
+                  boardGrade,
+                  maxWeightLb: 40,
+                })))
           : getCandidateCatalog({
               grade: boardGrade,
               dimSafe: isEu ? false : enableDimSafe,
@@ -382,10 +471,13 @@ export default function BoxSuiteStudioPage() {
       order: activeOrder,
       baselineCarton: baselineRes.cartons[0],
       optimizedCarton: optRes.cartons[0],
+      fromStep2: null,
     };
   }, [
     presetKey,
     customOrder,
+    inspectedOrderId,
+    optOutput,
     boardGrade,
     options,
     enableDimSafe,
@@ -407,6 +499,7 @@ export default function BoxSuiteStudioPage() {
         presetKey === "custom" ? customOrder.orderId : "CUSTOM-SANDBOX-01",
       items,
     });
+    setInspectedOrderId(null); // edited by hand: pack it afresh
     setPresetKey("custom");
     setVisibleStep(items.length);
     setHighlightedIndex(null);
@@ -420,6 +513,7 @@ export default function BoxSuiteStudioPage() {
     const pool = multiPool.length > 0 ? multiPool : orders;
     if (pool.length === 0) return;
     const picked = pool[olistDrawIdxRef.current % pool.length];
+    setInspectedOrderId(null);
     olistDrawIdxRef.current += 7;
     setCustomOrder({
       orderId: `OLIST-${picked.orderId}`,
@@ -434,6 +528,7 @@ export default function BoxSuiteStudioPage() {
   const handleInspectOrderIn3D = (orderId: string) => {
     const found = orders.find((o) => o.orderId === orderId);
     if (!found) return;
+    setInspectedOrderId(orderId);
     setCustomOrder({
       orderId: `OLIST-${found.orderId}`,
       items: found.items,
@@ -442,8 +537,7 @@ export default function BoxSuiteStudioPage() {
     setVisibleStep(found.items.length);
     setHighlightedIndex(null);
     setAnimSeed((s) => s + 1);
-    setActiveTab("step1");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    goToTab("step1");
   };
 
   const impact = useMemo(() => {
@@ -455,6 +549,17 @@ export default function BoxSuiteStudioPage() {
       isEu ? "eu-lca" : "us-epa-warm"
     );
   }, [optOutput, annualVolume, isEu]);
+
+  useEffect(() => {
+    if (wasOptimizingRef.current && !isOptimizing && activeTab === "step2") {
+      const results = document.getElementById("step2-results");
+      // Only when the results are scrolled out of view above (phones, settings at the page end)
+      if (results && window.innerWidth < 1024 && results.getBoundingClientRect().top < -200) {
+        setResultsUpdatedBelowFold(true);
+      }
+    }
+    wasOptimizingRef.current = isOptimizing;
+  }, [isOptimizing, activeTab]);
 
   const datasetLabel =
     datasetMode === "custom" && customCsvInfo
@@ -508,17 +613,22 @@ export default function BoxSuiteStudioPage() {
     }
   };
 
-  const runImport = async (readFiles: () => Promise<Array<{ name: string; text: string }>>) => {
+  const runImport = async (
+    readFiles: () => Promise<Array<{ name: string; text: string }>>,
+    measured: Record<string, DimensionsIn> = {}
+  ) => {
     setCsvError(null);
     setImportWarnings([]);
     try {
       const files = await readFiles();
-      const res = await importOrderFiles(files, loadDimModel, isZh);
+      const res = await importOrderFiles(files, loadDimModel, isZh, measured);
       if (!res.ok) {
         setCsvError(res.error);
         return;
       }
       applyImportedOrders(res.orders, res.summary);
+      lastImportFilesRef.current = files;
+      setMeasuredDims(measured);
       setShopifyNotes(res.shopifyNotes);
       setImportWarnings(res.warnings);
       // Items the shop marked to ship in their own packaging only count when the option is on
@@ -530,6 +640,18 @@ export default function BoxSuiteStudioPage() {
           ? `匯入失敗：${err instanceof Error ? err.message : String(err)}`
           : `Import failed: ${err instanceof Error ? err.message : String(err)}`
       );
+    }
+  };
+
+  // Re-run the last Shopify import with the merchant's measured sizes for its best sellers
+  const handleApplyMeasured = async (measured: Record<string, DimensionsIn>) => {
+    const files = lastImportFilesRef.current;
+    if (!files) return;
+    setMeasuredApplying(true);
+    try {
+      await runImport(async () => files, measured);
+    } finally {
+      setMeasuredApplying(false);
     }
   };
 
@@ -627,6 +749,22 @@ export default function BoxSuiteStudioPage() {
   const optAirPct = heroComparison.optimizedCarton
     ? Math.round(heroComparison.optimizedCarton.voidFill.emptySpaceRatio * 100)
     : 27;
+  // Step-1 hero figure: this order's packaging mass (board tare + plastic fill), baseline -> BoxSuite
+  const heroPack = (() => {
+    const b = heroComparison.baselineCarton;
+    const o = heroComparison.optimizedCarton;
+    if (!b || !o) return null;
+    const baseG = Math.round((b.board.tareWeightKg + b.voidFill.ldpeMassKg) * 1000);
+    const optG = Math.round((o.board.tareWeightKg + o.voidFill.ldpeMassKg) * 1000);
+    return {
+      baseG,
+      optG,
+      changePct: baseG > 0 ? Math.round((optG / baseG - 1) * 100) : 0,
+      basePlasticG: Math.round(b.voidFill.ldpeMassKg * 1000),
+      optPlasticG: Math.round(o.voidFill.ldpeMassKg * 1000),
+      capPass: o.voidFill.ppwrCompliant,
+    };
+  })();
   const parcelSaveUsd =
     heroComparison.baselineCarton && heroComparison.optimizedCarton
       ? Math.max(
@@ -669,18 +807,24 @@ export default function BoxSuiteStudioPage() {
   return (
     <MarketContext.Provider value={market}>
     <div className="min-h-[100dvh] bg-mist text-ink">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:rounded-xl focus:bg-ink focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white"
+      >
+        {isZh ? "跳到主要內容" : "Skip to main content"}
+      </a>
       <HeaderBar
         activeTab={activeTab}
-        onSelectTab={setActiveTab}
+        onSelectTab={goToTab}
         onStartTour={() => setTourOpen(true)}
         locale={locale}
-        onToggleLocale={setLocale}
+        onToggleLocale={chooseLocale}
         t={t}
       />
 
       {/* ================= STEP 1: FULL-BLEED 3D STUDIO + FLOATING HUD ================= */}
       {activeTab === "step1" && (
-        <div className="relative flex flex-col">
+        <main id="main-content" tabIndex={-1} className="relative flex flex-col">
           {/* Full-Viewport 3D Stage */}
           <div className="relative h-[calc(100dvh-108px)] min-h-[520px] w-full overflow-hidden bg-stage xl:h-[calc(100dvh-64px)]">
             <Safe3D
@@ -709,69 +853,105 @@ export default function BoxSuiteStudioPage() {
                   />
                 )}
             </Safe3D>
+            {(!heroComparison.baselineCarton || !heroComparison.optimizedCarton) && (
+              <div className="absolute inset-0 z-[5] flex items-center justify-center px-6" data-testid="stage-empty">
+                <div role="status" className="max-w-sm rounded-2xl border border-hairline bg-sheet p-5 text-center shadow-sm">
+                  <p className="text-sm font-semibold text-ink">
+                    {isZh ? "這筆訂單在目前的設定下裝不進箱子" : "This order does not fit a box with the current settings"}
+                  </p>
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate">
+                    {isZh
+                      ? `緩衝厚度目前是 ${bufferPaddingCm.toFixed(1)} cm。請到步驟 2 的進階選項調低緩衝，或改選另一個範例。`
+                      : `Padding is set to ${bufferPaddingCm.toFixed(1)} cm. Lower it under Advanced options in Step 2, or pick another example.`}
+                  </p>
+                </div>
+              </div>
+            )}
 
             {/* TOP-LEFT: Editorial Story Floating Card */}
             <div className="pointer-events-none absolute top-3 left-3 right-3 z-10 flex flex-col justify-between gap-2.5 sm:top-5 sm:left-5 sm:right-5 md:flex-row md:items-start">
               <div
                 data-tour="studio-hero"
-                className="pointer-events-auto max-w-md rounded-2xl border border-white/80 bg-sheet/88 p-3.5 shadow-[0_10px_34px_rgba(15,23,42,0.08)] backdrop-blur-md sm:p-4.5"
+                className="pointer-events-auto max-w-md rounded-2xl border border-white/80 bg-sheet/95 p-3.5 shadow-[0_10px_34px_rgba(15,23,42,0.08)] backdrop-blur-md sm:p-4.5"
               >
+                <div className="flex items-start justify-between gap-2">
                 <h1 className="text-lg font-bold tracking-tight text-ink sm:text-2xl">
-                  {isZh
-                    ? `這個箱子有 ${baseAirPct}% 是空氣，塞的是塑膠。`
-                    : `This box is ${baseAirPct}% air, filled with plastic.`}
+                  {baseAirPct > 50
+                    ? isZh
+                      ? `這個箱子有 ${baseAirPct}% 是空氣，靠塑膠氣泡袋填滿。`
+                      : `This box is ${baseAirPct}% air, padded with plastic pillows.`
+                    : isZh
+                      ? `這個箱子有 ${baseAirPct}% 是空氣，在歐盟 50% 上限以內。`
+                      : `This box is ${baseAirPct}% air, within the EU 50% cap.`}
                 </h1>
+                <button
+                  type="button"
+                  onClick={() => setHeroCollapsed((v) => !v)}
+                  aria-expanded={!heroCollapsed}
+                  aria-controls="hero-details"
+                  aria-label={
+                    heroCollapsed
+                      ? isZh
+                        ? "展開說明與範例"
+                        : "Show details and examples"
+                      : isZh
+                        ? "收起說明，讓出 3D 畫面"
+                        : "Hide details to see the boxes"
+                  }
+                  className="-mt-1 -mr-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate hover:bg-stone hover:text-ink md:hidden"
+                >
+                  {heroCollapsed ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
+                </button>
+                </div>
                 <p className="mt-1 hidden text-xs leading-relaxed text-slate lg:block">
                   {t.step1.subhead}
                 </p>
 
-                {/* Live Delta Pill Row */}
-                <div className="mt-2.5 flex flex-wrap items-center gap-1.5 font-mono text-[11px] sm:mt-3 sm:gap-2">
-                  <span className="rounded-full border border-sage-border bg-sage-soft px-2.5 py-1 font-semibold text-sage tabular-nums">
-                    {baseAirPct}% → {optAirPct}% {isZh ? "空箱率" : "air"}
-                  </span>
-                  {heroComparison.baselineCarton && heroComparison.optimizedCarton && (
-                    <span className="rounded-full border border-sage-border bg-sage-soft px-2.5 py-1 font-semibold text-sage tabular-nums">
-                      {isZh ? "塑膠 " : "plastic "}
-                      {Math.round(heroComparison.baselineCarton.voidFill.ldpeMassKg * 1000)}
-                      {" → "}
-                      {Math.round(heroComparison.optimizedCarton.voidFill.ldpeMassKg * 1000)} g
-                    </span>
-                  )}
-                  {heroComparison.optimizedCarton && (
-                    <span
-                      className={`rounded-full border px-2.5 py-1 font-semibold ${
-                        heroComparison.optimizedCarton.voidFill.ppwrCompliant
-                          ? "border-sage-border bg-sage-soft text-sage"
-                          : "border-coral-border bg-coral-soft text-coral"
-                      }`}
-                    >
-                      {heroComparison.optimizedCarton.voidFill.ppwrCompliant
+                {/* One number: this order's packaging (board + plastic) before -> after, then the details small */}
+                {heroPack && (
+                  <div className="mt-2.5 border-t border-hairline pt-2.5" data-testid="hero-packaging">
+                    <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                      <span className="font-mono text-2xl font-bold tracking-tight text-ink tabular-nums sm:text-3xl">
+                        <span className="text-lg font-semibold text-slate line-through decoration-coral/50 sm:text-xl">{heroPack.baseG}</span>
+                        <span className="mx-1.5 text-lg text-steel">→</span>
+                        {heroPack.optG}
+                        <span className="ml-1 text-base font-semibold text-slate">g</span>
+                      </span>
+                      <span className={`font-mono text-lg font-bold tabular-nums ${heroPack.changePct < 0 ? "text-sage" : "text-slate"}`}>
+                        {heroPack.changePct > 0 ? "+" : heroPack.changePct < 0 ? "−" : ""}
+                        {Math.abs(heroPack.changePct)}%
+                      </span>
+                    </div>
+                    <p className={`mt-0.5 text-sm text-slate ${heroCollapsed ? "hidden md:block" : ""}`}>
+                      {heroComparison.fromStep2
                         ? isZh
-                          ? "空箱率 ≤50%"
-                          : "≤50% EMPTY SPACE"
+                          ? `這筆訂單的包材（紙板＋塑膠），用步驟 2 選出的 ${heroComparison.optimizedCarton?.boxSpec.id}`
+                          : `Packaging for this order (cardboard + plastic) in your Step 2 box ${heroComparison.optimizedCarton?.boxSpec.id}`
                         : isZh
-                          ? "空箱率 >50%"
-                          : ">50% EMPTY SPACE"}
-                    </span>
-                  )}
-                  {market === "us" && (
-                    <span className="rounded-full border border-hairline bg-stone px-2.5 py-1 text-slate tabular-nums">
-                      -${parcelSaveUsd.toFixed(2)}/{isZh ? "單運費" : "box shipping"}
-                    </span>
-                  )}
-                </div>
-                {heroComparison.optimizedCarton &&
-                  !heroComparison.optimizedCarton.voidFill.ppwrCompliant && (
-                    <p className="mt-2 text-[11px] leading-relaxed text-slate">
-                      {isZh
-                        ? `合身箱把空間從 ${baseAirPct}% 降到 ${optAirPct}%，但這筆仍超過 50%——很多訂單都是這樣。全部訂單的比例看第 2 步。`
-                        : `Right-sizing cuts the air from ${baseAirPct}% to ${optAirPct}%, yet this order is still over 50% — many are. Step 2 shows the share across all orders.`}
+                          ? "這一筆訂單的包材（紙板＋塑膠），改用目錄裡最合身的箱子。1 萬筆訂單的平均在步驟 2。"
+                          : "Packaging for this one order (cardboard + plastic) in the best-fitting catalog box. The average over 10,000 orders is in Step 2."}
+                      {heroComparison.fromStep2 && heroComparison.fromStep2.optCartons > 1 && (
+                        <> {isZh ? `（這筆訂單分 ${heroComparison.fromStep2.optCartons} 箱，圖為第 1 箱）` : `(this order ships in ${heroComparison.fromStep2.optCartons} boxes; box 1 shown)`}</>
+                      )}
                     </p>
-                  )}
+                    <p className={`mt-1 font-mono text-xs text-slate tabular-nums ${heroCollapsed ? "hidden md:block" : ""}`}>
+                      <span className="whitespace-nowrap">{isZh ? "空氣" : "Air"} {baseAirPct}% → {optAirPct}%</span>
+                      {" · "}
+                      <span className="whitespace-nowrap">{isZh ? "塑膠" : "plastic"} {heroPack.basePlasticG} → {heroPack.optPlasticG} g</span>
+                      {market === "us" && heroComparison.fromStep2 ? (
+                        <> · <span className="whitespace-nowrap">{isZh ? "運費＋包材" : "shipping + packaging"} {heroComparison.fromStep2.savedUsd >= 0 ? "−" : "+"}${Math.abs(heroComparison.fromStep2.savedUsd).toFixed(2)}</span></>
+                      ) : (
+                        market === "us" && parcelSaveUsd > 0 && (
+                          <> · <span className="whitespace-nowrap">{isZh ? "運費" : "shipping"} −${parcelSaveUsd.toFixed(2)}</span></>
+                        )
+                      )}
+                      {heroPack.capPass && <> · <span className="whitespace-nowrap">{isZh ? "空箱率 ≤50%" : "≤50% empty"}</span></>}
+                    </p>
+                  </div>
+                )}
 
                 {/* Preset Switcher */}
-                <div className="mt-3.5 flex flex-wrap gap-1.5">
+                <div id="hero-details" className={`mt-3.5 flex-wrap gap-1.5 ${heroCollapsed ? "hidden md:flex" : "flex"}`}>
                   {(
                     [
                       { id: "hero", label: isZh ? "3 件多品項" : "3-Item Order" },
@@ -797,7 +977,7 @@ export default function BoxSuiteStudioPage() {
                         setHighlightedIndex(null);
                         setAnimSeed((s) => s + 1);
                       }}
-                      className={`min-h-[30px] rounded-lg border px-2.5 text-[11px] font-medium transition-all ${
+                      className={`min-h-[30px] rounded-lg border px-2.5 text-xs font-medium transition-all ${
                         presetKey === p.id
                           ? "border-cobalt-border bg-cobalt-soft text-cobalt"
                           : "border-hairline bg-sheet text-slate hover:text-ink"
@@ -810,7 +990,7 @@ export default function BoxSuiteStudioPage() {
                     type="button"
                     disabled={orders.length === 0}
                     onClick={handleDrawRealOlistOrder}
-                    className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-hairline bg-sheet px-2.5 text-[11px] font-medium text-ink hover:border-cobalt-border hover:bg-cobalt-soft hover:text-cobalt disabled:opacity-40"
+                    className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-hairline bg-sheet px-2.5 text-xs font-medium text-ink hover:border-cobalt-border hover:bg-cobalt-soft hover:text-cobalt disabled:opacity-40"
                   >
                     <Shuffle className="h-3 w-3 text-cobalt" />
                     <span>{isZh ? "抽真實訂單" : "Real Olist"}</span>
@@ -818,32 +998,14 @@ export default function BoxSuiteStudioPage() {
                 </div>
               </div>
 
-              {/* TOP-RIGHT: Geometry Stamp + Slide-Over Inspector Toggle */}
-              <div className="pointer-events-auto flex flex-wrap items-center gap-2">
-                {geoCheck && (
-                  <div
-                    className={`hidden items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-[11px] font-medium shadow-sm backdrop-blur-md sm:inline-flex ${
-                      geoCheck.valid
-                        ? "border-white/80 bg-sheet/88 text-sage"
-                        : "border-coral-border bg-coral-soft text-coral"
-                    }`}
-                  >
-                    {geoCheck.valid ? <CheckCircle2 className="h-3.5 w-3.5" /> : <AlertCircle className="h-3.5 w-3.5" />}
-                    <span>
-                      {geoCheck.valid
-                        ? isZh
-                          ? "0 穿模 · 底面支撐皆 ≥60%"
-                          : "0 overlaps · all items ≥60% supported"
-                        : isZh
-                          ? `檢查：${geoCheck.overlapErrors.length} 穿模 · ${geoCheck.outOfBoundsErrors.length} 越界 · ${geoCheck.supportErrors.length} 支撐不足`
-                          : `CHECK: ${geoCheck.overlapErrors.length} overlaps · ${geoCheck.outOfBoundsErrors.length} out of bounds · ${geoCheck.supportErrors.length} under-supported`}
-                    </span>
-                  </div>
-                )}
-
+              {/* TOP-RIGHT: Slide-Over Inspector Toggle. Below md it would sit on the boxes, so
+                  phones get the same toggle in the bottom dock instead */}
+              <div className="pointer-events-auto hidden flex-wrap items-center gap-2 md:flex">
                 <button
                   type="button"
                   onClick={handleToggleInspector}
+                  aria-expanded={inspectorOpen}
+                  aria-controls="studio-inspector"
                   className={`flex min-h-[38px] items-center gap-1.5 rounded-full border px-4 text-xs font-semibold shadow-sm backdrop-blur-md transition-all ${
                     inspectorOpen
                       ? "border-ink bg-ink text-white"
@@ -886,13 +1048,13 @@ export default function BoxSuiteStudioPage() {
               const threshY = (34 - Math.min(32, (28 / maxG) * 32)).toFixed(1);
 
               return (
-                <div className="pointer-events-none absolute right-3 bottom-20 left-3 z-10 flex justify-center sm:bottom-22 no-print">
+                <div className={`pointer-events-none absolute right-3 left-3 z-10 flex justify-center no-print ${moreToolsOpen ? "bottom-56 sm:bottom-40" : "bottom-36 sm:bottom-24"}`}>
                   <div className="pointer-events-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-hairline bg-sheet/96 px-3.5 py-2.5 shadow-lg backdrop-blur-md">
                     {/* Drop-height selector (common parcel drop heights, in and cm) */}
                     <div className="flex flex-wrap items-center gap-1">
                       <span
                         title={isZh ? "常見包裹摔落高度（英吋換算公分）" : "Common parcel drop heights (inches converted to cm)"}
-                        className="mr-1 font-mono text-[10px] font-bold text-slate uppercase"
+                        className="mr-1 font-mono text-xs font-bold text-slate"
                       >
                         {isZh ? "高度：" : "Height:"}
                       </span>
@@ -905,7 +1067,7 @@ export default function BoxSuiteStudioPage() {
                             setDropHeightIn(p.heightIn);
                             setDropTrigger((d) => d + 1);
                           }}
-                          className={`rounded-lg px-2 py-0.5 font-mono text-[10px] font-semibold transition-all ${
+                          className={`rounded-lg px-2 py-0.5 font-mono text-xs font-semibold transition-all ${
                             dropHeightIn === p.heightIn
                               ? "bg-cobalt text-white shadow-xs"
                               : "bg-stone text-slate hover:text-ink"
@@ -946,7 +1108,7 @@ export default function BoxSuiteStudioPage() {
                           strokeWidth={1.6}
                         />
                       </svg>
-                      <span className="font-mono text-[9px] leading-tight text-steel">
+                      <span className="font-mono text-xs leading-tight text-steel">
                         G(t)
                         <br />
                         0–1.8s
@@ -954,7 +1116,7 @@ export default function BoxSuiteStudioPage() {
                     </div>
 
                     {/* Live Classical Mechanics Telemetry */}
-                    <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] tabular-nums">
+                    <div className="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums">
                       <span className="text-slate">
                         v₀=
                         <strong className="text-ink">
@@ -997,144 +1159,195 @@ export default function BoxSuiteStudioPage() {
               );
             })()}
 
-            {/* BOTTOM-CENTER: Figma-Style Floating Studio Dock */}
-            <div className="pointer-events-none absolute right-2 bottom-3 left-2 z-10 flex justify-center sm:right-4 sm:bottom-5 sm:left-4 no-print">
+            {/* BOTTOM-CENTER: studio dock. First view keeps three view controls and the next step;
+                the specialist tools sit under "More tools" */}
+            <div className="pointer-events-none absolute right-2 bottom-3 left-2 z-10 flex flex-col items-center gap-2 sm:right-4 sm:bottom-5 sm:left-4 no-print">
+              {moreToolsOpen && (
+                <div
+                  id="studio-more-tools"
+                  className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1 rounded-2xl border border-white/85 bg-sheet/95 px-2 py-1.5 shadow-[0_12px_36px_rgba(15,23,42,0.12)] backdrop-blur-md sm:gap-1.5 sm:px-3"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setFlapsOpen((v) => !v)}
+                    aria-pressed={flapsOpen}
+                    className={`flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-xs font-medium transition-colors sm:min-h-[36px] ${
+                      flapsOpen
+                        ? "bg-cobalt-soft text-cobalt"
+                        : "text-slate hover:bg-stone hover:text-ink"
+                    }`}
+                  >
+                    <PackageOpen className="h-3.5 w-3.5" />
+                    <span>{isZh ? "開合上蓋" : "Flaps"}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-tour="drop-test"
+                    title={
+                      isZh
+                        ? "摔落示意：46/76/91/122 cm，v₀=√2gh"
+                        : "Drop illustration: 46/76/91/122 cm, v₀=√2gh"
+                    }
+                    onClick={() => {
+                      setFlapsOpen(false);
+                      setDropTrigger((d) => d + 1);
+                    }}
+                    className="flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-xs font-medium text-slate transition-colors hover:bg-stone hover:text-ink sm:min-h-[36px]"
+                  >
+                    <Activity className="h-3.5 w-3.5 text-coral" />
+                    <span>
+                      {isZh
+                        ? `${Math.round(dropHeightIn * 2.54)}cm 摔落`
+                        : "Drop Test"}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    title={isZh ? "顯示 3D 質心偏移與 BCT 承壓" : "3D Center of Gravity & BCT Stress"}
+                    onClick={() => setShowCogStress((v) => !v)}
+                    aria-pressed={showCogStress}
+                    className={`flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-xs font-medium transition-colors sm:min-h-[36px] ${
+                      showCogStress
+                        ? "bg-sage-soft text-sage"
+                        : "text-slate hover:bg-stone hover:text-ink"
+                    }`}
+                  >
+                    <Crosshair className="h-3.5 w-3.5" />
+                    <span>{isZh ? "重心熱圖 (CoG)" : "Center of gravity (CoG)"}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-tour="vision-scan"
+                    title={isZh ? "把商品放在 A4 紙上拍照，量出長和寬" : "Photograph an item on a sheet of A4 paper to measure its length and width"}
+                    onClick={() => setVisionModalOpen(true)}
+                    className="flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-xs font-medium text-slate transition-colors hover:bg-stone hover:text-ink sm:min-h-[36px]"
+                  >
+                    <Camera className="h-3.5 w-3.5 text-cobalt" />
+                    <span>{isZh ? "用 A4 紙量尺寸 (Scan A4)" : "Measure on A4 paper (Scan A4)"}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setSlipModalOpen(true)}
+                    className="flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-xs font-medium text-slate hover:bg-stone hover:text-ink sm:min-h-[36px]"
+                  >
+                    <Printer className="h-3.5 w-3.5 text-cobalt" />
+                    <span>{isZh ? "打包單 (Slip)" : "Packing slip (Slip)"}</span>
+                  </button>
+
+                  <label className="flex min-h-11 items-center gap-2 px-2 sm:min-h-[36px]">
+                    <span className="text-xs text-slate">{isZh ? "逐件放入" : "Items placed"}</span>
+                    <input
+                      type="range"
+                      min={1}
+                      max={totalItems}
+                      step={1}
+                      value={Math.min(visibleStep, totalItems)}
+                      onChange={(e) => setVisibleStep(Number(e.target.value))}
+                      className="studio-range w-20"
+                    />
+                    <span className="font-mono text-xs text-steel tabular-nums">
+                      {Math.min(visibleStep, totalItems)}/{totalItems}
+                    </span>
+                  </label>
+                </div>
+              )}
+
               <div className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1 rounded-2xl border border-white/85 bg-sheet/92 px-2 py-1.5 shadow-[0_12px_36px_rgba(15,23,42,0.12)] backdrop-blur-md sm:gap-1.5 sm:px-3 sm:py-2">
                 <button
                   type="button"
                   onClick={() => setAnimSeed((s) => s + 1)}
-                  className="flex min-h-[36px] items-center gap-1.5 rounded-xl px-3 text-xs font-medium text-ink hover:bg-stone"
+                  aria-label={t.step1.replay}
+                  className="flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-xl px-2 text-xs font-medium text-ink hover:bg-stone sm:min-h-[36px] sm:flex-row sm:gap-1.5 sm:px-3"
                 >
                   <Play className="h-3.5 w-3.5 text-cobalt" />
+                  <span className="sm:hidden" aria-hidden="true">{isZh ? "重播" : "Replay"}</span>
                   <span className="hidden sm:inline">{t.step1.replay}</span>
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => setFlapsOpen((v) => !v)}
-                  className={`flex min-h-[36px] items-center gap-1.5 rounded-xl px-3 text-xs font-medium transition-colors ${
-                    flapsOpen
-                      ? "bg-cobalt-soft text-cobalt"
-                      : "text-slate hover:bg-stone hover:text-ink"
-                  }`}
-                >
-                  <PackageOpen className="h-3.5 w-3.5" />
-                  <span className="hidden sm:inline">
-                    {isZh ? "開合上蓋" : "Flaps"}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
                   onClick={() => setShowVoidFill((v) => !v)}
-                  className={`flex min-h-[36px] items-center gap-1.5 rounded-xl px-3 text-xs font-medium transition-colors ${
+                  aria-pressed={showVoidFill}
+                  aria-label={t.step1.showBubbles}
+                  className={`flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-xl px-2 text-xs font-medium transition-colors sm:min-h-[36px] sm:flex-row sm:gap-1.5 sm:px-3 ${
                     showVoidFill
                       ? "bg-cobalt-soft text-cobalt"
                       : "text-slate hover:bg-stone hover:text-ink"
                   }`}
                 >
                   <Layers className="h-3.5 w-3.5" />
+                  <span className="sm:hidden" aria-hidden="true">{isZh ? "氣泡袋" : "Pillows"}</span>
                   <span className="hidden sm:inline">{t.step1.showBubbles}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setXrayMode((v) => !v)}
-                  className={`flex min-h-[36px] items-center gap-1.5 rounded-xl px-3 text-xs font-medium transition-colors ${
+                  aria-pressed={xrayMode}
+                  // Phones show the short word "X-ray"; the name carries both so it matches what is on screen
+                  aria-label={isZh ? t.step1.xrayBox : `X-ray: ${t.step1.xrayBox}`}
+                  className={`flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-xl px-2 text-xs font-medium transition-colors sm:min-h-[36px] sm:flex-row sm:gap-1.5 sm:px-3 ${
                     xrayMode
                       ? "bg-cobalt-soft text-cobalt"
                       : "text-slate hover:bg-stone hover:text-ink"
                   }`}
                 >
                   <Eye className="h-3.5 w-3.5" />
+                  <span className="sm:hidden" aria-hidden="true">{isZh ? "透視" : "X-ray"}</span>
                   <span className="hidden sm:inline">{t.step1.xrayBox}</span>
                 </button>
 
+                {/* Phones: the inspector toggle lives here so it never covers the boxes */}
                 <button
                   type="button"
-                  data-tour="drop-test"
-                  title={
-                    isZh
-                      ? "摔落示意：46/76/91/122 cm，v₀=√2gh"
-                      : "Drop illustration: 46/76/91/122 cm, v₀=√2gh"
+                  onClick={handleToggleInspector}
+                  aria-expanded={inspectorOpen}
+                  aria-controls="studio-inspector"
+                  aria-label={
+                    isEu
+                      ? isZh
+                        ? "詳情與自訂"
+                        : "Inspect & Edit"
+                      : isZh
+                        ? "詳情、三家運費與自訂"
+                        : "Inspect, Rates & Edit"
                   }
-                  onClick={() => {
-                    setFlapsOpen(false);
-                    setDropTrigger((d) => d + 1);
-                  }}
-                  className="flex min-h-[36px] items-center gap-1.5 rounded-xl border border-coral-border bg-coral-soft px-3 text-xs font-semibold text-coral transition-colors hover:bg-coral-soft/80"
-                >
-                  <Activity className="h-3.5 w-3.5" />
-                  <span>
-                    {isZh
-                      ? `${Math.round(dropHeightIn * 2.54)}cm 摔落`
-                      : "Drop Test"}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  title={isZh ? "顯示 3D 質心偏移與 BCT 承壓" : "3D Center of Gravity & BCT Stress"}
-                  aria-label={isZh ? "重心熱圖 (CoG)" : "Center of Gravity (CoG)"}
-                  onClick={() => setShowCogStress((v) => !v)}
-                  className={`flex min-h-[36px] items-center gap-1.5 rounded-xl px-2.5 text-xs font-medium transition-colors ${
-                    showCogStress
-                      ? "bg-sage-soft text-sage"
-                      : "text-slate hover:bg-stone hover:text-ink"
+                  className={`flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-xl px-2 text-xs font-medium transition-colors md:hidden ${
+                    inspectorOpen ? "bg-ink text-white" : "text-slate hover:bg-stone hover:text-ink"
                   }`}
                 >
-                  <Crosshair className="h-3.5 w-3.5" />
-                  <span className="hidden md:inline">
-                    {isZh ? "重心熱圖" : "CoG"}
-                  </span>
+                  <PanelRightOpen className="h-3.5 w-3.5" />
+                  <span aria-hidden="true">{isZh ? "詳情" : "Inspect"}</span>
                 </button>
 
                 <button
                   type="button"
-                  data-tour="vision-scan"
-                  title={isZh ? "零 API 電腦視覺：A4 紙單應性量測" : "Zero-API A4 Projective Homography Scanner"}
-                  aria-label={isZh ? "視覺掃描 A4" : "Scan A4 Vision"}
-                  onClick={() => setVisionModalOpen(true)}
-                  className="flex min-h-[36px] items-center gap-1.5 rounded-xl border border-cobalt-border bg-cobalt-soft/70 px-2.5 text-xs font-semibold text-cobalt transition-colors hover:bg-cobalt-soft"
+                  onClick={() => setMoreToolsOpen((v) => !v)}
+                  aria-expanded={moreToolsOpen}
+                  aria-controls="studio-more-tools"
+                  aria-label={isZh ? "更多工具" : "More tools"}
+                  className={`flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-xl px-2 text-xs font-medium transition-colors sm:min-h-[36px] sm:flex-row sm:gap-1.5 sm:px-3 ${
+                    moreToolsOpen ? "bg-stone text-ink" : "text-slate hover:bg-stone hover:text-ink"
+                  }`}
                 >
-                  <Camera className="h-3.5 w-3.5" />
-                  <span className="hidden md:inline">
-                    {isZh ? "視覺掃描" : "Scan A4"}
+                  <SlidersHorizontal className="h-3.5 w-3.5" />
+                  <span className="sm:hidden" aria-hidden="true">{isZh ? "更多" : "More"}</span>
+                  <span className="hidden sm:inline">{isZh ? "更多工具" : "More tools"}</span>
+                  <span className="hidden sm:inline-flex">
+                    {moreToolsOpen ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronUp className="h-3.5 w-3.5" />}
                   </span>
                 </button>
 
                 <div className="mx-1 hidden h-5 w-px bg-hairline sm:block" />
 
-                <div className="hidden items-center gap-2 px-2 sm:flex">
-                  <span className="font-mono text-[11px] text-steel">
-                    {Math.min(visibleStep, totalItems)}/{totalItems}
-                  </span>
-                  <input
-                    type="range"
-                    min={1}
-                    max={totalItems}
-                    step={1}
-                    value={Math.min(visibleStep, totalItems)}
-                    onChange={(e) => setVisibleStep(Number(e.target.value))}
-                    className="studio-range w-20"
-                  />
-                </div>
-
-                <div className="mx-1 hidden h-5 w-px bg-hairline sm:block" />
-
                 <button
                   type="button"
-                  onClick={() => setSlipModalOpen(true)}
-                  className="hidden min-h-[36px] items-center gap-1.5 rounded-xl px-3 text-xs font-medium text-slate hover:bg-stone hover:text-ink md:flex"
-                >
-                  <Printer className="h-3.5 w-3.5 text-cobalt" />
-                  <span>{isZh ? "打包單" : "Slip"}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("step2")}
-                  className="flex min-h-[38px] items-center gap-1.5 rounded-xl bg-ink px-4 text-xs font-semibold text-white shadow-xs transition-all hover:bg-ink/90"
+                  onClick={() => goToTab("step2")}
+                  className="flex min-h-11 items-center gap-1.5 rounded-xl bg-ink px-4 text-xs font-semibold text-white shadow-xs transition-all hover:bg-ink/90 sm:min-h-[38px]"
                 >
                   <span>{t.step1.nextCta}</span>
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -1147,8 +1360,31 @@ export default function BoxSuiteStudioPage() {
           {inspectorOpen && (
             <section
               ref={inspectorRef}
+              id="studio-inspector"
+              tabIndex={-1}
+              aria-label={isZh ? "訂單詳情與自訂" : "Order details and editor"}
               className="mx-auto w-full max-w-[1400px] scroll-mt-20 space-y-5 px-5 py-7 sm:px-8"
             >
+                {geoCheck && (
+                <div
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-xs font-medium ${
+                    geoCheck.valid
+                      ? "border-sage-border bg-sage-soft text-sage"
+                      : "border-coral-border bg-coral-soft text-coral"
+                  }`}
+                >
+                  {geoCheck.valid ? <CheckCircle2 className="h-3.5 w-3.5" /> : <AlertCircle className="h-3.5 w-3.5" />}
+                  <span>
+                    {geoCheck.valid
+                      ? isZh
+                        ? "0 穿模 · 底面支撐皆 ≥60%"
+                        : "0 overlaps · all items ≥60% supported"
+                      : isZh
+                        ? `檢查：${geoCheck.overlapErrors.length} 穿模 · ${geoCheck.outOfBoundsErrors.length} 越界 · ${geoCheck.supportErrors.length} 支撐不足`
+                        : `CHECK: ${geoCheck.overlapErrors.length} overlaps · ${geoCheck.outOfBoundsErrors.length} out of bounds · ${geoCheck.supportErrors.length} under-supported`}
+                  </span>
+                </div>
+              )}
               <OrderSandboxDrawer
                 order={heroComparison.order}
                 optimizedCarton={heroComparison.optimizedCarton}
@@ -1170,12 +1406,12 @@ export default function BoxSuiteStudioPage() {
               )}
             </section>
           )}
-        </div>
+        </main>
       )}
 
       {/* ================= STEP 2, STEP 3, METHOD (Editorial Studio Container) ================= */}
       {activeTab !== "step1" && (
-        <main className="mx-auto max-w-[1400px] px-5 py-8 sm:px-8 sm:py-10">
+        <main id="main-content" tabIndex={-1} className="mx-auto max-w-[1400px] px-5 py-8 sm:px-8 sm:py-10">
           {activeTab === "step2" && (
             <div className="space-y-6">
               <div className="max-w-3xl">
@@ -1183,17 +1419,22 @@ export default function BoxSuiteStudioPage() {
                   {t.step2.title}
                 </h1>
                 <p className="mt-1.5 text-sm text-slate">{t.step2.subtitle}</p>
-                <p className="mt-1 text-xs text-steel" data-testid="benchmark-line">
-                  {isEu ? t.step2.benchmarkLineEu : t.step2.benchmarkLine}
-                </p>
+                {/* Mobile shows results first; this jumps to the data and settings below them */}
+                <a
+                  href="#step2-settings"
+                  className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-hairline bg-sheet px-3.5 text-sm font-medium text-ink shadow-xs lg:hidden"
+                >
+                  <SlidersHorizontal className="h-4 w-4 text-cobalt" />
+                  {isZh ? "換資料或調整設定" : "Change data or settings"}
+                </a>
               </div>
 
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
                 {/* Left Guided Inspector (4 cols): sticky on desktop so the long results column
                     never leaves a tall empty gap beside it */}
-                <aside className="space-y-5 lg:sticky lg:top-20 lg:col-span-4 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto lg:pr-1 no-print">
+                <aside id="step2-settings" className="order-2 scroll-mt-28 space-y-5 lg:order-none lg:sticky lg:top-20 lg:col-span-4 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto lg:pr-1 settings-scroll no-print" aria-label={isZh ? "資料與設定" : "Data and settings"}>
                   <div className="studio-card p-5">
-                    <h2 className="text-xs font-bold tracking-wide text-ink uppercase">
+                    <h2 className="text-sm font-semibold text-ink">
                       {t.step2.section1Title}
                     </h2>
                     <p className="mt-1 text-xs text-slate">
@@ -1210,7 +1451,7 @@ export default function BoxSuiteStudioPage() {
                         }`}
                       >
                         <span>{t.step2.datasetMixed10k}</span>
-                        <span className="font-mono text-[10px] opacity-75">
+                        <span className="font-mono text-xs">
                           Olist
                         </span>
                       </button>
@@ -1235,7 +1476,7 @@ export default function BoxSuiteStudioPage() {
                               ? "Shopify 範例商店（200 單，尺寸由 ML 預估）"
                               : "Sample Shopify Store (200 orders, sizes by ML)"}
                         </span>
-                        <span className="shrink-0 pl-2 font-mono text-[10px] opacity-75">
+                        <span className="shrink-0 pl-2 font-mono text-xs">
                           {isZh ? "合成" : "Synthetic"}
                         </span>
                       </button>
@@ -1249,7 +1490,7 @@ export default function BoxSuiteStudioPage() {
                         }`}
                       >
                         <span>{t.step2.datasetMulti3k}</span>
-                        <span className="font-mono text-[10px] opacity-75">
+                        <span className="font-mono text-xs">
                           Olist
                         </span>
                       </button>
@@ -1280,14 +1521,14 @@ export default function BoxSuiteStudioPage() {
                           <span>{t.step2.downloadTemplate}</span>
                         </button>
                       </div>
-                      <p className="text-[11px] leading-relaxed text-steel">
+                      <p className="text-xs leading-relaxed text-steel">
                         {isZh
                           ? "Shopify 店家：同時選取「訂單匯出」與「商品匯出」CSV，尺寸由 ML 依類型、重量與標題／描述長度、照片數預估。範例："
                           : "Shopify shops: select your orders export and products export together; sizes are estimated by ML from type, weight and title/description length and photo count. Samples: "}
                         <a
                           href="/data/sample-shopify-store-orders.csv"
                           download
-                          className="text-cobalt underline-offset-2 hover:underline"
+                          className="font-medium text-cobalt underline underline-offset-2"
                         >
                           orders.csv (200)
                         </a>
@@ -1295,7 +1536,7 @@ export default function BoxSuiteStudioPage() {
                         <a
                           href="/data/sample-shopify-store-products.csv"
                           download
-                          className="text-cobalt underline-offset-2 hover:underline"
+                          className="font-medium text-cobalt underline underline-offset-2"
                         >
                           products.csv
                         </a>
@@ -1322,7 +1563,7 @@ export default function BoxSuiteStudioPage() {
                         <div
                           role="note"
                           data-testid="import-warnings"
-                          className="space-y-1 rounded-xl border border-coral-border bg-coral-soft p-3 text-[11px] leading-relaxed text-coral"
+                          className="space-y-1 rounded-xl border border-coral-border bg-coral-soft p-3 text-xs leading-relaxed text-coral"
                         >
                           {importWarnings.map((w) => (
                             <p key={w}>{w}</p>
@@ -1331,13 +1572,34 @@ export default function BoxSuiteStudioPage() {
                       )}
 
                       {datasetMode === "custom" && shopifyNotes && (
-                        <ShopifyImportNotes notes={shopifyNotes} isZh={isZh} />
+                        <ShopifyImportNotes
+                          notes={shopifyNotes}
+                          isZh={isZh}
+                          isEu={isEu}
+                          measured={measuredDims}
+                          applying={measuredApplying}
+                          onApplyMeasured={handleApplyMeasured}
+                        />
                       )}
 
                       {csvError && (
-                        <div className="flex items-start gap-2 rounded-xl border border-coral-border bg-coral-soft p-3 text-xs text-coral">
+                        <div role="alert" className="flex items-start gap-2 rounded-xl border border-coral-border bg-coral-soft p-3 text-xs text-coral">
                           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                          <span>{csvError}</span>
+                          <div className="space-y-1.5">
+                            <p>{csvError}</p>
+                            <p data-testid="csv-error-state">
+                              {isZh
+                                ? `你的檔案沒有載入，畫面上仍是「${datasetLabel}」的結果。`
+                                : `Your file was not loaded. The results still show ${datasetLabel}.`}
+                            </p>
+                            <button
+                              type="button"
+                              onClick={handleDownloadSampleCsv}
+                              className="text-left font-semibold underline underline-offset-2"
+                            >
+                              {isZh ? "下載範例 CSV，對照欄位格式" : "Download the sample CSV to compare the columns"}
+                            </button>
+                          </div>
                         </div>
                       )}
 
@@ -1359,7 +1621,7 @@ export default function BoxSuiteStudioPage() {
                   </div>
 
                   <div className="studio-card space-y-5 p-5">
-                    <h2 className="text-xs font-bold tracking-wide text-ink uppercase">
+                    <h2 className="text-sm font-semibold text-ink">
                       {t.step2.section2Title}
                     </h2>
 
@@ -1379,9 +1641,11 @@ export default function BoxSuiteStudioPage() {
                         step={1}
                         value={targetK}
                         onChange={(e) => setTargetK(Number(e.target.value))}
+                        aria-label={t.step2.boxCountLabel}
+                        aria-valuetext={isZh ? `${targetK} 款` : `${targetK} sizes`}
                         className="studio-range"
                       />
-                      <p className="mt-1.5 text-[11px] text-steel">
+                      <p className="mt-1.5 text-xs text-steel">
                         {t.step2.boxCountHint}
                       </p>
                     </div>
@@ -1414,7 +1678,7 @@ export default function BoxSuiteStudioPage() {
                         ))}
                       </div>
                       {market === "eu" && (
-                        <p className="mt-1.5 text-[11px] leading-relaxed text-steel">
+                        <p className="mt-1.5 text-xs leading-relaxed text-steel">
                           {isZh
                             ? "歐盟模式從常見的公制 FEFCO 尺寸（mm）挑箱，每張訂單的箱子也只依紙板＋塑膠重量與 50% 上限決定，不看任何物流商運費；對照組是同樣 4 種箱子的公制版本。"
                             : "EU mode picks from common metric FEFCO sizes (mm); the box set and each order's box are chosen on cardboard + plastic mass and the 50% cap only, with no carrier rates. The baseline is the same four boxes in metric sizes."}
@@ -1448,10 +1712,10 @@ export default function BoxSuiteStudioPage() {
                                   : "text-slate hover:text-ink"
                               }`}
                             >
-                              <span className="font-mono text-[11px] leading-tight">
+                              <span className="font-mono text-xs leading-tight">
                                 {c.label}
                               </span>
-                              <span className="text-[9px] leading-tight text-steel">
+                              <span className="text-xs leading-tight text-steel">
                                 {c.sub}
                               </span>
                             </button>
@@ -1464,7 +1728,7 @@ export default function BoxSuiteStudioPage() {
                     <div>
                       <div className="mb-1.5 flex items-center justify-between text-xs font-medium text-slate">
                         <span>{t.step2.annualOrdersLabel}</span>
-                        <span className="font-mono text-[11px] font-semibold text-cobalt tabular-nums">
+                        <span className="font-mono text-xs font-semibold text-cobalt tabular-nums">
                           {annualVolume.toLocaleString()} {isZh ? "單/年" : "/yr"}
                         </span>
                       </div>
@@ -1485,7 +1749,7 @@ export default function BoxSuiteStudioPage() {
                         ))}
                       </div>
                       <div className="mt-2 flex items-center gap-2">
-                        <span className="text-[11px] text-steel">
+                        <span className="text-xs text-steel">
                           {isZh ? "自訂年單量：" : "Custom:"}
                         </span>
                         <input
@@ -1493,6 +1757,7 @@ export default function BoxSuiteStudioPage() {
                           min={1000}
                           max={5000000}
                           step={1000}
+                          aria-label={isZh ? "自訂每年出貨單量" : "Custom yearly order volume"}
                           value={annualVolume}
                           onChange={(e) => {
                             const v = Math.max(
@@ -1518,7 +1783,7 @@ export default function BoxSuiteStudioPage() {
                         <div className="text-xs font-semibold text-ink">
                           {t.step2.advancedToggle}
                         </div>
-                        <div className="text-[11px] text-steel">
+                        <div className="text-xs text-steel">
                           {isEu ? t.step2.advancedHintEu : t.step2.advancedHint}
                         </div>
                       </div>
@@ -1581,6 +1846,8 @@ export default function BoxSuiteStudioPage() {
                             onChange={(e) =>
                               setBufferPaddingCm(Number(e.target.value))
                             }
+                            aria-label={t.step2.paddingLabel}
+                            aria-valuetext={`${bufferPaddingCm.toFixed(1)} ${t.step2.paddingUnit}`}
                             className="studio-range"
                           />
                         </div>
@@ -1610,10 +1877,10 @@ export default function BoxSuiteStudioPage() {
                                       : "text-slate hover:text-ink"
                                   }`}
                                 >
-                                  <span className="font-mono text-[11px] leading-tight">
+                                  <span className="font-mono text-xs leading-tight">
                                     {g.label}
                                   </span>
-                                  <span className="text-[9px] leading-tight text-steel">
+                                  <span className="text-xs leading-tight text-steel">
                                     {g.sub}
                                   </span>
                                 </button>
@@ -1636,7 +1903,7 @@ export default function BoxSuiteStudioPage() {
                                   key={m.id}
                                   type="button"
                                   onClick={() => setMailerPolicy(m.id)}
-                                  className={`flex min-h-[34px] items-center justify-center rounded-lg px-2 text-[11px] font-medium transition-all ${
+                                  className={`flex min-h-[34px] items-center justify-center rounded-lg px-2 text-xs font-medium transition-all ${
                                     mailerPolicy === m.id
                                       ? "bg-sheet font-semibold text-cobalt shadow-xs ring-1 ring-cobalt-border"
                                       : "text-slate hover:text-ink"
@@ -1718,7 +1985,7 @@ export default function BoxSuiteStudioPage() {
                                     : getSmbBaselineSuite(boardGrade)
                                 )
                               }
-                              className="font-mono text-[10px] text-cobalt hover:underline"
+                              className="font-mono text-xs text-cobalt underline underline-offset-2"
                             >
                               {isZh ? "還原預設" : "Reset"}
                             </button>
@@ -1727,7 +1994,7 @@ export default function BoxSuiteStudioPage() {
                             {customBaseline.slice(0, 3).map((box, bIdx) => (
                               <div
                                 key={box.id}
-                                className="grid grid-cols-3 gap-1.5 font-mono text-[11px]"
+                                className="grid grid-cols-3 gap-1.5 font-mono text-xs"
                               >
                                 {(["l", "w", "h"] as const).map((axis) => (
                                   <input
@@ -1772,11 +2039,14 @@ export default function BoxSuiteStudioPage() {
                       </div>
                     )}
                   </div>
+                  {/* Sticks to the bottom edge while more settings are below it; scrolls away at the end */}
+                  <div aria-hidden="true" className="pointer-events-none sticky bottom-0 -mt-5 hidden h-12 bg-gradient-to-t from-mist to-transparent lg:block" />
                 </aside>
 
                 {/* Right Main Results Stage (8 cols) */}
-                <div className="space-y-6 lg:col-span-8">
+                <div id="step2-results" className="order-1 scroll-mt-28 space-y-6 lg:order-none lg:col-span-8">
                   <BenchmarkDashboard
+                    isReferenceBenchmark={datasetMode !== "olist-10k"}
                     output={optOutput}
                     impact={impact}
                     options={options}
@@ -1785,17 +2055,40 @@ export default function BoxSuiteStudioPage() {
                     isLoading={isOptimizing}
                     onSelectPadding={setBufferPaddingCm}
                     onInspectOrderIn3D={handleInspectOrderIn3D}
-                    onGoStep3={() => setActiveTab("step3")}
+                    onGoStep3={() => goToTab("step3")}
+                    searchComparison={
+                      <SolverArenaCard
+                        orders={orders}
+                        targetK={targetK}
+                        options={options}
+                        isZh={isZh}
+                      />
+                    }
                     locale={locale}
                     t={t}
                   />
-                  <SolverArenaCard
-                    orders={orders}
-                    targetK={targetK}
-                    options={options}
-                    isZh={isZh}
-                  />
                 </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === "step2" && resultsUpdatedBelowFold && (
+            <div className="fixed inset-x-3 bottom-3 z-30 flex justify-center lg:hidden no-print">
+              <div role="status" className="flex items-center gap-3 rounded-2xl border border-hairline bg-ink px-4 py-2 text-sm text-white shadow-lg">
+                <span>{isZh ? "結果已依新設定重算" : "Results updated for the new settings"}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setResultsUpdatedBelowFold(false);
+                    document.getElementById("step2-results")?.scrollIntoView({
+                      behavior: reducedMotion ? "auto" : "smooth",
+                      block: "start",
+                    });
+                  }}
+                  className="rounded-xl bg-white px-3 text-sm font-semibold text-ink"
+                >
+                  {isZh ? "回到結果" : "See results"}
+                </button>
               </div>
             </div>
           )}
@@ -1809,7 +2102,8 @@ export default function BoxSuiteStudioPage() {
               onOpenPackingSlip={() => setSlipModalOpen(true)}
               hasAuditData={Boolean(optOutput && impact)}
               geometrySummary={geometrySummary}
-              onBackToStep2={() => setActiveTab("step2")}
+              recommendedBoxes={optOutput?.optimizedSuite ?? []}
+              onBackToStep2={() => goToTab("step2")}
               t={t}
             />
           )}
@@ -1847,8 +2141,9 @@ export default function BoxSuiteStudioPage() {
       <SpotlightTour
         open={tourOpen}
         onClose={handleCloseTour}
-        onJumpTab={setActiveTab}
+        onJumpTab={goToTab}
         isZh={isZh}
+        onToggleLocale={() => chooseLocale(isZh ? "en" : "zh-TW")}
       />
     </div>
     </MarketContext.Provider>

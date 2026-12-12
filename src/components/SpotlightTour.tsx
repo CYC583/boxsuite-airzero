@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, X } from "lucide-react";
 import { StudioTab } from "@/i18n/translations";
 
@@ -9,6 +9,8 @@ interface SpotlightTourProps {
   onClose: () => void;
   onJumpTab: (tab: StudioTab) => void;
   isZh: boolean;
+  /** Switches the language from inside the tour (the header toggle sits under the dimmed layer) */
+  onToggleLocale?: () => void;
 }
 
 interface TourStepDef {
@@ -45,9 +47,9 @@ const TOUR_STEPS: TourStepDef[] = [
     titleEn: "Find the box sizes that waste least",
     titleZh: "找出最少浪費的 K 種紙箱",
     bodyEn:
-      "Replays 10,000 real orders: the green strip shows kg of cardboard and plastic per 1,000 orders and the share within the EU 2030 50% empty-space cap, before → after.",
+      "Replays 10,000 real orders: the top row shows kg of cardboard and plastic per 1,000 orders and the share within the EU 2030 50% empty-space cap, before → after.",
     bodyZh:
-      "重跑 1 萬筆真實訂單：綠色結果列顯示每千單用了幾公斤紙板和塑膠，以及空箱率在歐盟 2030 年 50% 上限以內的比例（前 → 後）。",
+      "重跑 1 萬筆真實訂單：最上面那一列顯示每千單用了幾公斤紙板和塑膠，以及空箱率在歐盟 2030 年 50% 上限以內的比例（前 → 後）。",
   },
   {
     selector: '[data-tour="shopify-sample"]',
@@ -87,10 +89,30 @@ export function SpotlightTour({
   onClose,
   onJumpTab,
   isZh,
+  onToggleLocale,
 }: SpotlightTourProps) {
   const [stepIdx, setStepIdx] = useState(0);
   const [targetRect, setTargetRect] = useState<RectBox | null>(null);
   const [viewport, setViewport] = useState({ w: 1280, h: 800 });
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  // The card stays hidden until its target has been measured, so it does not appear in the
+  // middle of the screen and then move into place (each frame of that move is a layout shift)
+  const [measured, setMeasured] = useState(false);
+  // Focus moves into the card once it is shown (a hidden element cannot take focus)
+  useEffect(() => {
+    if (open && measured) cardRef.current?.focus({ preventScroll: true });
+  }, [open, stepIdx, measured]);
+  useEffect(() => {
+    if (!open) setMeasured(false);
+  }, [open]);
+
+  // Opening moves focus into the tour card; closing hands it back to where it was
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    return () => previous?.focus();
+  }, [open]);
+
 
   const current = TOUR_STEPS[stepIdx];
 
@@ -115,8 +137,19 @@ export function SpotlightTour({
   useEffect(() => {
     if (!open) return;
     onJumpTab(current.tab);
-    const t1 = setTimeout(measureTarget, 80);
-    const t2 = setTimeout(measureTarget, 260);
+    const bringIntoView = () => {
+      const el = document.querySelector(current.selector);
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      if (r.top < 0 || r.bottom > window.innerHeight) el.scrollIntoView({ block: "center" });
+      measureTarget();
+    };
+    const t1 = setTimeout(bringIntoView, 80);
+    // Shown after the second measurement: by then the step's page has settled
+    const t2 = setTimeout(() => {
+      bringIntoView();
+      setMeasured(true);
+    }, 260);
     window.addEventListener("resize", measureTarget);
     window.addEventListener("scroll", measureTarget, true);
     return () => {
@@ -125,7 +158,7 @@ export function SpotlightTour({
       window.removeEventListener("resize", measureTarget);
       window.removeEventListener("scroll", measureTarget, true);
     };
-  }, [open, current.tab, measureTarget, onJumpTab]);
+  }, [open, current.tab, current.selector, measureTarget, onJumpTab]);
 
   useEffect(() => {
     if (!open) return;
@@ -157,7 +190,13 @@ export function SpotlightTour({
     transform: "translateY(-50%)",
   };
 
-  if (targetRect) {
+  const narrow = viewport.w < 640;
+  if (narrow) {
+    const targetInLowerHalf = targetRect ? targetRect.top + targetRect.height / 2 > viewport.h / 2 : false;
+    cardStyle = targetInLowerHalf
+      ? { top: "12px", left: "12px", width: `${viewport.w - 24}px` }
+      : { bottom: "12px", left: "12px", width: `${viewport.w - 24}px` };
+  } else if (targetRect) {
     const spaceBelow = viewport.h - (targetRect.top + targetRect.height);
     const spaceAbove = targetRect.top;
     const clampedLeft = Math.min(
@@ -247,17 +286,19 @@ export function SpotlightTour({
 
       {/* Anchored Popover Tooltip Card (never covers the spotlighted target!) */}
       <div
-        style={cardStyle}
-        className="fixed z-[51] max-h-[calc(100vh-28px)] overflow-y-auto rounded-2xl border border-cobalt-border bg-sheet shadow-[0_20px_50px_rgba(15,23,42,0.28)] transition-all duration-300"
+        ref={cardRef}
+        tabIndex={-1}
+        style={{ ...cardStyle, visibility: measured ? "visible" : "hidden" }}
+        className="fixed z-[51] max-h-[calc(100vh-28px)] overflow-y-auto rounded-2xl border border-cobalt-border bg-sheet shadow-[0_20px_50px_rgba(15,23,42,0.28)]"
       >
         <div className="flex items-center justify-between border-b border-hairline bg-canvas/80 px-4 py-2.5">
-          <span className="font-mono text-[11px] font-bold text-cobalt">
+          <span className="font-mono text-xs font-bold text-cobalt">
             {isZh ? current.badgeZh : current.badgeEn}
           </span>
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-medium text-slate hover:bg-stone hover:text-ink"
+            className="inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-medium text-slate hover:bg-stone hover:text-ink"
           >
             <span>{isZh ? "略過" : "Skip"}</span>
             <X className="h-3.5 w-3.5" />
@@ -273,18 +314,26 @@ export function SpotlightTour({
           </p>
 
           <div className="mt-4 flex items-center justify-between border-t border-hairline pt-3">
-            <div className="flex items-center gap-1">
-              {TOUR_STEPS.map((_, i) => (
+            <div className="flex items-center gap-2">
+              <span className="flex items-center gap-1" aria-hidden="true">
+                {TOUR_STEPS.map((_, i) => (
+                  <span
+                    key={i}
+                    className={`h-1.5 rounded-full transition-all ${
+                      i === stepIdx ? "w-5 bg-cobalt" : "w-1.5 bg-hairline-strong"
+                    }`}
+                  />
+                ))}
+              </span>
+              {onToggleLocale && (
                 <button
-                  key={i}
                   type="button"
-                  aria-label={`Tour step ${i + 1}`}
-                  onClick={() => setStepIdx(i)}
-                  className={`h-1.5 rounded-full transition-all ${
-                    i === stepIdx ? "w-5 bg-cobalt" : "w-1.5 bg-hairline-strong"
-                  }`}
-                />
-              ))}
+                  onClick={onToggleLocale}
+                  className="rounded-lg px-1.5 text-xs font-medium text-cobalt underline underline-offset-2"
+                >
+                  {isZh ? "English" : "繁體中文"}
+                </button>
+              )}
             </div>
 
             <div className="flex items-center gap-1.5">
@@ -292,7 +341,7 @@ export function SpotlightTour({
                 <button
                   type="button"
                   onClick={() => setStepIdx((s) => s - 1)}
-                  className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-hairline bg-sheet px-2.5 text-[11px] font-medium text-ink hover:bg-stone"
+                  className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-hairline bg-sheet px-2.5 text-xs font-medium text-ink hover:bg-stone"
                 >
                   <ArrowLeft className="h-3 w-3" />
                   <span>{isZh ? "上一步" : "Back"}</span>
@@ -305,7 +354,7 @@ export function SpotlightTour({
                     onJumpTab("step1");
                     onClose();
                   }}
-                  className="inline-flex min-h-[32px] items-center gap-1 rounded-lg bg-cobalt px-3 text-[11px] font-semibold text-white hover:bg-cobalt-hover"
+                  className="inline-flex min-h-[32px] items-center gap-1 rounded-lg bg-cobalt px-3 text-xs font-semibold text-white hover:bg-cobalt-hover"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   <span>{isZh ? "開始使用" : "Done"}</span>
@@ -314,7 +363,7 @@ export function SpotlightTour({
                 <button
                   type="button"
                   onClick={() => setStepIdx((s) => s + 1)}
-                  className="inline-flex min-h-[32px] items-center gap-1 rounded-lg bg-ink px-3 text-[11px] font-semibold text-white hover:bg-ink/90"
+                  className="inline-flex min-h-[32px] items-center gap-1 rounded-lg bg-ink px-3 text-xs font-semibold text-white hover:bg-ink/90"
                 >
                   <span>{isZh ? "下一步" : "Next"}</span>
                   <ArrowRight className="h-3 w-3" />

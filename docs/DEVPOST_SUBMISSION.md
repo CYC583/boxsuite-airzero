@@ -4,80 +4,88 @@
 **Live demo:** https://boxsuite-airzero.vercel.app · **Code:** https://github.com/CYC583/boxsuite-airzero
 **Tagline:** Pick the right box sizes from your real orders — and stop filling boxes with plastic.
 
-**In plain terms:** for every 1,000 parcels, a small US shop using BoxSuite's box sizes ships about **33 kg less plastic film and 63 kg less cardboard**, and **3–4× as many** of its parcels meet the EU's 2030 empty-space rule (simulated on 10,000 real orders).
+## TL;DR
 
-**TL;DR** — Small online shops ship mostly air and fill it with plastic. BoxSuite reads a shop's own orders (any CSV, or a Shopify export even without product sizes) and picks the box sizes that waste the least, in the browser.
-- **Total packaging mass: −13.5% (US mode), −7.2% (EU mode)**, against the same 10,000 orders in 4 stock box sizes with the same paper mailers and diagonal placement. It holds on orders the design never saw (−13.7% / −7.5%), and orders within the EU's 2030 50% empty-space cap go from 7% to 25% / 30%.
-- **Against pre-scored stock boxes** (the cheapest alternative, and where most of the plastic cut comes from): still −10.5% (US) / −3.2% (EU) packaging, and nearly twice the orders within the cap. Plastic film falls 50% / 44% against plain stock boxes, mostly (in EU mode, entirely) from pre-scoring.
-- **Switching costs, US:** with Uline's premium for pre-scored boxes and cut-down labour at the BLS wage, the median order saves $5.32 in shipping and packaging. Custom sizes are the open cost: at the only public custom price we found, $2.06, with 32% of orders costing more. Off-the-shelf sizes only: −11.3% packaging, $4.84.
-- *A simulation on public order data (Olist); no live shop pilot yet.* Against a shop that already stocks 10 sizes, the saving is −6.6% (US) and about zero (EU).
+- BoxSuite picks a small shop's box sizes from its own orders. Tested shop by shop on orders it had not seen, the median shop uses **11% to 17% less packaging** than with 6 stock sizes (standard off-the-shelf boxes) packed the same way: 17% against stock sizes set by a rule beforehand, 11% against sizes a reviewer picked afterwards to be harder.
+- On 10,000 pooled orders its 6 sizes use 13.5% less than 4 stock sizes. Against stock sets with as many sizes the pooled gain is about 4% to 12%, depending on how the stock sizes are chosen.
+- It is a simulation on public order data, with no shop pilot yet.
 
-**Who it's for:** small shops (e.g. on Shopify) that pack their own parcels — PPWR Art. 24(1) puts the 50% cap on whoever *fills* the parcel. **EU mode** uses metric sizes and materials only, with no dollar figures.
+![Step 2: packaging per 1,000 orders on 10,000 real orders](https://raw.githubusercontent.com/CYC583/boxsuite-airzero/main/docs/screenshots/step2-per-1000-orders.png)
 
----
+## Inspiration
 
-## Theme Track paragraph: the waste problem and how we measure it
-
-Replaying 10,000 real orders from the public Olist dataset through a 4-box stock set, the average box is **75% empty** and only **7%** of orders are within the 50% empty-space cap of the EU Packaging Regulation (Reg. (EU) 2025/40, Art. 24; all void fill counts as empty space; applies from 2030 at the earliest). BoxSuite cuts **corrugated board and LDPE void fill at the source** by choosing box sizes from a shop's own orders. We measure **kg of packaging per 1,000 orders** and the **share of orders within the cap**, on the *same* orders for the shop's boxes and BoxSuite's. The empty-space ratio follows Art. 24(3)'s definition; the Commission's official calculation method is due by 12 February 2028 and may differ in detail.
-
-## Measured results
-
-One metric, one baseline, both modes: **total packaging mass per 1,000 orders**, BoxSuite's 6 sizes vs. 4 stock sizes that get the same paper mailers and diagonal placement, on the orders both sets can pack. Only BoxSuite's sizes are pre-scored to cut down to the item's height, and that is where most of the plastic cut comes from (pre-scored stock boxes alone: 40.4 / 36.0 kg). Every number is reprinted by `npm run benchmark` and locked by [`tests/slow/headlineSnapshot.test.ts`](https://github.com/CYC583/boxsuite-airzero/blob/main/tests/slow/headlineSnapshot.test.ts).
-
-| Per 1,000 orders | US mode | EU mode |
-|---|---|---|
-| **Total packaging (headline)** | **713.6 → 617.6 kg (−13.5%)** | **707.5 → 656.3 kg (−7.2%)** |
-| Plastic film (air pillows) | 65.5 → 32.7 kg (−50%) | 65.1 → 36.5 kg (−44%) |
-| Orders within the 50% cap | 7.2% → 25.4% | 7.2% → 30.3% |
-| Per 50,000 orders a year | ≈4.8 t packaging, ≈11.8 t CO₂e | ≈2.6 t packaging, ≈3.6 t CO₂e |
-| Against 10 stock sizes instead of 4 | −6.6% | −0.1% |
-
-![Packaging per 1,000 orders vs. number of box sizes: BoxSuite search, the most-used-sizes rule, and 4 stock sizes with and without multi-depth](https://raw.githubusercontent.com/CYC583/boxsuite-airzero/main/docs/charts/search-vs-rules.png)
-
-- **Setup:** 4 stock boxes 12×10×8 to 30×24×18 in (metric equivalents in EU mode), our assumption of a typical small shop; 0.5 cm padding; plastic film from the void at 1.5 g/L (air pillows); CO₂e from materials only.
-- **Where the gain comes from, honestly:** in US mode the "most-used sizes" rule gets within 4% of the search at 6 sizes and 4 sizes vs. 4 save only 3.2%, so most of the US gain is stocking two more, well-chosen sizes; pre-scored (multi-depth) stock boxes alone cut most of the plastic. The search matters most in EU mode (5–20% lighter than the rule at every count). A second rule, sizing boxes to order-volume quantiles, is heavier than the 4 stock boxes in both modes. The strongest cheap alternative is buying the 4 stock boxes pre-scored: BoxSuite is 10.5% (US) / 3.2% (EU) lighter than that.
-- **What the search is:** greedy forward selection on every candidate's 3D-packed cost does the work. Switching the simulated-annealing step off gives the same 6 sizes in both modes; it only helps at 3 sizes (US, −8.6%).
-- **Is the 4-box baseline realistic? Probably wasteful:** its 75% empty space is above every category average (18–64%) in DS Smith's measured study of 190 deliveries, so −13.5% is the upper end; −8.2% to −6.6% (vs. 6 or 10 stock sizes) is the safer US claim, and per shop the median against 10 stock sizes is −10.4% (US) / −13.6% (EU).
-
-**Per shop.** The 10,000 orders mix about 3,000 sellers, so we also treated each of the 25 largest Olist sellers (499–1,823 orders each) as its own shop: sizes chosen from its earlier orders by date, measured on its later orders. Most sell one main category, so 6 sizes fit them better than they fit the pooled mix; the pooled figure above is the conservative one. Not every shop gains: against 10 stock sizes, 7 of 25 are heavier in US mode (up to +11.4%).
-
-![Per shop: packaging mass saved on each of 25 Olist sellers' later orders, against 4 and 10 stock sizes, US and EU mode](https://raw.githubusercontent.com/CYC583/boxsuite-airzero/main/docs/charts/per-seller.png)
-
-Out-of-sample, off-the-shelf-only, attribution, padding, void-fill and switching-cost details: [RESULTS_DETAIL.md](https://github.com/CYC583/boxsuite-airzero/blob/main/docs/RESULTS_DETAIL.md).
-
-**What it does not solve:**
-- **74.6% of orders are still over the 2030 cap.** 90% are single items, where a fixed box set has a ceiling; shipping sturdy items in their own packaging is the main remaining lever ([numbers](https://github.com/CYC583/boxsuite-airzero/blob/main/docs/RESULTS_DETAIL.md#robustness)).
-- **Money** is the adoption incentive, not the goal. In our US rate model the median order saves $5.83; with the Uline price premium for pre-scored boxes (up to +$0.51 each) and 20 s of cut-down labour at the BLS median packer wage ($17.44/h) it saves $5.32, and 6.8% of orders cost more. Custom sizes are the open cost: the only public custom price we found (a printed box, +$3.26 over stock) leaves $2.06 and 32% of orders costing more, and the median order stops saving at +$5.31 a box ([details](https://github.com/CYC583/boxsuite-airzero/blob/main/docs/RESULTS_DETAIL.md#switching-costs-us)).
-
-## Machine learning: "Never measured your products?"
-
-Shopify exports have weights and listing text but **no dimensions**. BoxSuite ships a category-conditioned **k-nearest-neighbour regressor** trained on 8,525 real Olist products, on log weight plus three listing features a Shopify export also has (**name length, description length, photo count**).
-
-- **Result:** a box set designed from *estimated* sizes, scored on the *true* sizes of orders whose products the model never saw, keeps **92.0% of the waste saving** (95% CI 85.5–98.4%, 25 folds); a category-median baseline keeps 45.5%. Splits are by *product group*, so no variant listing has an identical twin in training.
-- **Honest limits:** not measurably better than weight-only k-NN (91.0% kept); about half of single-item estimates still pick too small a box, so estimates *plan* the box set and the app lists which products to measure first. Olist's Portuguese listings are a domain shift for an English-language shop.
-- Protocol and per-fold results: [RESULTS_DETAIL.md](https://github.com/CYC583/boxsuite-airzero/blob/main/docs/RESULTS_DETAIL.md#size-estimator-ml-details); a test asserts the published metrics.
-
-## How it differs from existing tools
-
-Enterprise cartonization (e.g. Paccurate's packing API, Packsize's on-demand box machines) targets warehouses with integrations or capital equipment. BoxSuite is for a small shop deciding which boxes to *buy*: free, in the browser with no data upload, works from a Shopify export without dimensions, reports waste and the EU cap rather than only cost, and outputs supplier-ready sizes and dielines. Adoption can be phased: off-the-shelf sizes first, pre-scored versions after a pilot ([saving and cost per phase](https://github.com/CYC583/boxsuite-airzero/blob/main/docs/RESULTS_DETAIL.md#switching-costs-us)); no cutting die, so no up-front tooling.
+Replaying 10,000 real orders from the public Olist dataset through 4 stock sizes, the average box is **75% empty** and only **7%** of orders meet the 50% empty-space cap of the EU Packaging Regulation (Reg. (EU) 2025/40, Art. 24). The cap applies from 1 January 2030, or three years after the Commission's calculation method takes effect if that is later. The method is due by 12 February 2028, so our ratio follows Art. 24(3)'s definition and may differ from it in detail. Big warehouses buy cartonization software; a small shop just reorders the boxes it already has.
 
 ## What it does
 
-1. **See the waste (3D):** a real order in a stock box vs. a right-sized one, plastic void fill included.
-2. **Import orders:** any CSV or a **Shopify export**; flag products as **fragile** (≥2 cm padding) or **ships in own packaging**.
-3. **Find the box set:** kg per 1,000 orders, share within the cap, a 3–12 size trade-off curve and a procurement CSV.
-4. **Order the boxes:** 1:1 FEFCO 0201 `.DXF` dielines (CUT, CREASE, multi-depth SCORE).
+BoxSuite is for small shops that pack their own parcels. It is free, runs in the browser and uploads no data.
+
+1. **See the waste (3D):** an example order in a stock box next to a right-sized one. One click draws a real Olist order instead.
+2. **Best boxes:** from a CSV or a Shopify export, kg of packaging per 1,000 orders, the share of orders within the cap, a curve for 3 to 12 sizes and a purchase list.
+3. **Check & cut:** 1:1 `.DXF` cutting drawings for a box maker.
+
+EU mode uses metric sizes and no dollar figures.
+
+## Measured results
+
+One metric: **total packaging mass (board + plastic film)**. Both sides get the same paper mailers and diagonal placement on the same orders. Only BoxSuite's boxes are pre-scored: fold lines let the packer cut a box down to the item's height.
+
+The headline is per shop, because one shop is how the tool is used. For each of the 25 largest Olist sellers (499 to 1,823 orders each), 6 sizes were chosen from its earlier orders and scored on its later ones. Against 6 stock sizes, 21 to 25 of the 25 shops use less packaging.
+
+| | US mode | EU mode |
+|---|---|---|
+| **Per shop, later orders: 6 sizes vs. 6 stock sizes, median of 25 shops (headline)¹** | **−11.3% to −17.3%** | **−15.2% to −15.5%** |
+| 10,000 pooled orders: 6 sizes vs. 4 stock sizes, kg per 1,000 orders | 713.6 → 617.6 (−13.5%) | 707.5 → 629.2 (−11.1%) |
+| 10,000 pooled orders: orders within the cap | 7.2% → 25.4% | 7.2% → 27.3% |
+
+¹ The 6 stock sizes chosen two ways: by a rule fixed before we saw results (the larger figure), and by a reviewer after seeing them (the smaller).
+
+- **Where the gain comes from.** Choosing sizes by packing the shop's own orders in 3D. The best simple rule gets within 1.3% (US) / 6.1% (EU) at 6 sizes, where the search is the exact optimum of its objective.
+- **What it does not solve.** 74.6% of orders are still over the cap. Most are single items, where a fixed box set has a ceiling.
+- **Money (US).** The median order saves $5.83 before switching costs, $5.32 after the pre-scored-box premium and cut-down labour, and $2.06 if the sizes must be bought as custom boxes.
+
+![At 6 sizes: packaging mass against the share of orders within the cap](https://raw.githubusercontent.com/CYC583/boxsuite-airzero/main/docs/charts/mass-vs-cap.png)
+
+Details: [RESULTS_DETAIL.md](https://github.com/CYC583/boxsuite-airzero/blob/main/docs/RESULTS_DETAIL.md).
+
+## Machine learning
+
+Shopify exports have weights but no dimensions. So: measure your 5 best sellers, and a k-nearest-neighbour model trained on 8,525 Olist products estimates the rest. Tested per shop on products the model never saw, that keeps 96.3% of the saving of measuring everything. Two rules with no model do about as well (91.3% and 97.5%), and the model is not significantly better than either. Its listing features only help for near-duplicate listings ([details](https://github.com/CYC583/boxsuite-airzero/blob/main/docs/RESULTS_DETAIL.md#size-estimator-ml-details)).
 
 ## How we built it
 
-- **Engine (TypeScript, Web Worker):** extreme-point 3D packer with a geometry and item-conservation verifier (0 invalid cartons on 10,000 orders); box-set search by greedy forward selection on each order's 3D-packed cost, plus a seeded simulated-annealing swap step (ablation: same 6 sizes without it); matched-order comparison so neither side gains by dropping hard orders.
-- **Frontend:** Next.js 15, React 19, Tailwind CSS v4, Three.js (react-three-fiber); English / 繁體中文. No backend; no data leaves the browser.
-- **Quality:** strict TypeScript, ESLint, Vitest unit and snapshot tests that lock every published number, Playwright end-to-end tests, GitHub Actions CI.
+- **Engine (TypeScript, Web Worker):** a 3D packer whose every carton is checked for overlap, bounds, support and item count.
+- **Search:** greedy selection plus swaps on one weighted cost per order, exact for up to 4 sizes. At 6 sizes an exhaustive check confirms the optimum.
+- **Frontend and quality:** Next.js 15, React 19, Three.js; no backend. Snapshot tests lock every published number.
+
+## Challenges we ran into
+
+- **A fair baseline.** Early comparisons gave BoxSuite packing features the stock boxes did not get. Now both sides get them.
+- **Checks that could not fail.** A random-fold ML test rated every estimate as nearly perfect, so we now test per shop on products the model never saw.
+
+## Accomplishments that we're proud of
+
+- One number a shop can act on, kg of packaging per 1,000 orders, reprinted from raw data by `npm run benchmark`.
+- Output a supplier can use: a purchase list and 1:1 cutting drawings.
+
+## What we learned
+
+A simple rule gets close to the search at 6 or more sizes, and the gain depends on the stock sizes it is compared with. So we report a range.
+
+## Honest limits
+
+- **A simulation, not a pilot,** on Brazilian marketplace orders.
+- **25 shops, none of them tiny.** They are Olist's largest sellers. The 12 smaller ones (499 to 735 orders) gain about as much as the rest; shops under about 500 orders are untested.
+- **The pooled 4-box baseline is probably wasteful,** so 13.5% is an upper end. With 4 sizes against 4 the pooled gain is under 4%.
+- **Against 10 stock sizes the gain shrinks.** Pooled, 6 of ours run from 6.6% lighter to slightly heavier, and 2 to 8 of the 25 shops are heavier on later orders.
+- **The size estimator needs the top 5 measured.** With nothing measured it is no better than a generic box set.
+
+Details: [RESULTS_DETAIL.md](https://github.com/CYC583/boxsuite-airzero/blob/main/docs/RESULTS_DETAIL.md).
 
 ## What's next
 
-- A 30-day before/after merchant pilot: board bought, void-fill rolls used and parcels within the cap per 1,000 orders, plus multi-depth packing time and drop tests.
-- Validate the size estimator on an English-language Shopify catalog with measured dimensions.
+- A 30-day before/after pilot with a shop: board bought, fill used and parcels within the cap.
+- Test the size estimator on an English-language Shopify catalog with measured dimensions.
 
 ## Sources
 

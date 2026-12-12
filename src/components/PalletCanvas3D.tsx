@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls, Edges, ContactShadows } from "@react-three/drei";
 import { DimensionsIn } from "@/engine/types";
@@ -165,6 +165,26 @@ export function PalletCanvas3D({
   const optPallets = pallets(optimizedFt3PerOrder);
   const baseLoad = useMemo(() => computePalletLoad(baselineBoxIn, pallet), [baselineBoxIn, pallet]);
   const optLoad = useMemo(() => computePalletLoad(optimizedBoxIn, pallet), [optimizedBoxIn, pallet]);
+  // The WebGL scene starts only when the card scrolls near the screen: it sits far down Step 2,
+  // and starting it on entry costs seconds on machines without a GPU
+  const hostRef = useRef<HTMLDivElement | null>(null);
+  const [nearScreen, setNearScreen] = useState(false);
+  useEffect(() => {
+    const el = hostRef.current;
+    if (nearScreen || !el) return;
+    if (!("IntersectionObserver" in window)) {
+      setNearScreen(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) setNearScreen(true);
+      },
+      { rootMargin: "300px" }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [nearScreen]);
   const gainPct =
     baseLoad.totalBoxes > 0
       ? Math.round(((optLoad.totalBoxes - baseLoad.totalBoxes) / baseLoad.totalBoxes) * 100)
@@ -192,7 +212,7 @@ export function PalletCanvas3D({
         {basePallets !== null && optPallets !== null ? (
           <div className="flex flex-col items-end gap-1">
             <div className="flex items-center gap-2 font-mono text-xs">
-              <span className="text-[11px] text-steel">
+              <span className="text-xs text-steel">
                 {isZh ? "每 1,000 單佔用棧板" : "Pallets per 1,000 orders"}
               </span>
               <span className="rounded-full border border-coral-border bg-coral-soft px-2.5 py-1 font-semibold text-coral tabular-nums">
@@ -206,11 +226,6 @@ export function PalletCanvas3D({
                   : ""}
               </span>
             </div>
-            <span className="font-mono text-[10px] text-steel">
-              {isZh
-                ? `下圖僅示意最常用箱型：${baseLoad.totalBoxes} → ${optLoad.totalBoxes} 箱／板（箱內商品不同，不可直接相比）`
-                : `Below: most-used box only, ${baseLoad.totalBoxes} → ${optLoad.totalBoxes} per pallet (different contents, illustrative)`}
-            </span>
           </div>
         ) : (
           <div className="flex items-center gap-2 font-mono text-xs">
@@ -226,10 +241,12 @@ export function PalletCanvas3D({
         )}
       </div>
 
+      <div ref={hostRef}>
       <Safe3D
         labels={TRANSLATIONS[isZh ? "zh-TW" : "en"].fallback3d}
         className="h-[290px] w-full bg-stage"
       >
+        {nearScreen && (
         <Canvas
           shadows
           camera={{ position: [0, 8.2, 13.5], fov: 36 }}
@@ -261,7 +278,16 @@ export function PalletCanvas3D({
             target={[0, 2.2, 0]}
           />
         </Canvas>
+        )}
       </Safe3D>
+      </div>
+      {basePallets !== null && optPallets !== null && (
+        <p className="border-t border-hairline px-6 py-2.5 text-xs leading-relaxed text-slate" data-testid="pallet-caption">
+          {isZh
+            ? `圖示：兩邊各自最常用的箱型疊滿一板（${baseLoad.totalBoxes} 箱與 ${optLoad.totalBoxes} 箱）。兩種箱子裝的訂單不同，要比較請看上方的「每 1,000 單佔用棧板」，不要直接比每板箱數。`
+            : `Picture: one pallet of each side's most-used box (${baseLoad.totalBoxes} and ${optLoad.totalBoxes} boxes). The two boxes hold different orders, so compare pallets per 1,000 orders above, not boxes per pallet.`}
+        </p>
+      )}
     </div>
   );
 }

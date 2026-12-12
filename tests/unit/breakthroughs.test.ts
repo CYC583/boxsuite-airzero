@@ -138,8 +138,8 @@ describe("A4 homography scanner (footprint only)", () => {
   });
 });
 
-describe("Solver comparison: evenly spaced vs volume-quantile vs simulated annealing", () => {
-  it("runs deterministic evenly-spaced vs volume-quantile vs BoxSuite SA and produces 64-step convergence trace", () => {
+describe("Solver comparison: evenly spaced vs most-used sizes vs BoxSuite's search", () => {
+  it("runs the optimizer's own search against two simple rules on the same objective", () => {
     const sampleOrders = Array.from({ length: 18 }, (_, i) => ({
       orderId: `ARENA-${i}`,
       items: HERO_SHOWCASE_ORDER.items.map((it, j) => ({
@@ -148,18 +148,37 @@ describe("Solver comparison: evenly spaced vs volume-quantile vs simulated annea
       })),
     }));
 
-    const arena = runSolverArena({
-      orders: sampleOrders,
-      targetK: 6,
-      options: DEFAULT_PACKING_OPTIONS,
-      seed: 20261221,
-      iterations: 64,
-    });
+    const run = () => runSolverArena({ orders: sampleOrders, targetK: 6, options: DEFAULT_PACKING_OPTIONS });
+    const arena = run();
 
-    expect(arena.competitors.length).toBe(3);
-    expect(arena.convergenceTrace.length).toBe(64);
-    const last = arena.convergenceTrace[arena.convergenceTrace.length - 1];
-    expect(last.saBestAvgCost).toBeLessThanOrEqual(last.greedyAvgCost);
-    expect(last.saBestAvgCost).toBeLessThanOrEqual(last.volQuantileAvgCost);
+    expect(arena.competitors.map((c) => c.id)).toEqual(["evenly_spaced", "most_used", "boxsuite_search"]);
+    expect(arena.trace.length).toBeGreaterThanOrEqual(1);
+    // The trace ends at the set the search returns
+    const last = arena.trace[arena.trace.length - 1];
+    expect(last.searchAvgCost).toBeCloseTo(arena.competitors[2].avgObjective, 2);
+    expect(last.searchAvgCost).toBeLessThanOrEqual(last.evenlySpacedAvgCost);
+    expect(last.searchAvgCost).toBeLessThanOrEqual(last.mostUsedAvgCost);
+    // Deterministic: no random moves
+    expect(run().trace).toEqual(arena.trace);
+  });
+
+  it("at K ≤ 4 (every combination checked) the trace still ends at the returned set, in the card's two step labels", () => {
+    const sampleOrders = Array.from({ length: 24 }, (_, i) => ({
+      orderId: `ARENA-S-${i}`,
+      items: HERO_SHOWCASE_ORDER.items.slice(0, 1 + (i % 3)).map((it, j) => ({
+        ...it,
+        lIn: Number((it.lIn * (0.7 + ((i * 3 + j) % 7) * 0.25)).toFixed(1)),
+        wIn: Number((it.wIn * (0.8 + ((i + 2 * j) % 5) * 0.3)).toFixed(1)),
+      })),
+    }));
+    for (const targetK of [3, 4]) {
+      const arena = runSolverArena({ orders: sampleOrders, targetK, options: DEFAULT_PACKING_OPTIONS });
+      expect(arena.trace.every((p) => p.move === "add" || p.move === "swap")).toBe(true);
+      expect(arena.trace.filter((p) => p.move === "add").length).toBe(targetK - 1);
+      const last = arena.trace[arena.trace.length - 1];
+      expect(last.searchAvgCost).toBeCloseTo(arena.competitors[2].avgObjective, 2);
+      expect(last.searchAvgCost).toBeLessThanOrEqual(last.mostUsedAvgCost);
+      expect(last.searchAvgCost).toBeLessThanOrEqual(last.evenlySpacedAvgCost);
+    }
   });
 });

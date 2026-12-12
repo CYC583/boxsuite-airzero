@@ -6,18 +6,37 @@
  * Headline (first two sections): like-for-like against 4 stock sizes — the stock boxes get the
  * same mailers and diagonal placement, only the sizes differ — in US mode (UPS, 0.5 cm padding,
  * K = 6) and EU mode (metric sizes, materials objective). Then the status-quo baseline (stock
- * boxes only), other stock sets, simple rules and a greedy-only ablation, out-of-sample and
- * sensitivity checks; the geometry verifier
- * runs on every carton.
+ * boxes only), other stock sets, simple rules and a greedy-only ablation, the search checked
+ * against every combination, stock ladders of 6 and 10 sizes, out-of-sample and sensitivity
+ * checks; the geometry verifier runs on every carton.
  */
 import fs from "fs";
 import path from "path";
-import { APP_DEFAULT_OPTIONS, EU_MODE_OPTIONS, computeHeadline, savingAfterSwitchingCosts } from "../src/engine/benchmarkHeadline";
+import {
+  APP_DEFAULT_OPTIONS,
+  EU_MODE_OPTIONS,
+  compareWithStockSets,
+  computeHeadline,
+  savingAfterSwitchingCosts,
+} from "../src/engine/benchmarkHeadline";
 import { EPA_FACTORS, materialsCo2eMT } from "../src/engine/impactCalculator";
-import { getEuStockSuite, getSmbBaselineSuite, getUsStockSuite } from "../src/engine/boxCatalog";
-import { SearchVsRules, searchVsSimpleRules } from "../src/engine/simpleRules";
-import { Spread, perSellerBenchmark, shopsFromJson } from "../src/engine/perSellerBenchmark";
-import { Order } from "../src/engine/types";
+import {
+  getEuStockSuite,
+  getReviewerLadderSuite,
+  getSmbBaselineSuite,
+  getStockLadderSuite,
+  getUsStockSuite,
+} from "../src/engine/boxCatalog";
+import { SearchVsRules, bestSimpleRule, searchOptimalityGap, searchVsSimpleRules } from "../src/engine/simpleRules";
+import {
+  SellerResult,
+  Spread,
+  benchmarkSellerVsStockSets,
+  perSellerBenchmark,
+  shopsFromJson,
+  summarizeSellers,
+} from "../src/engine/perSellerBenchmark";
+import { BoxSpec, Order } from "../src/engine/types";
 
 type Compact = { id: string; items: Array<[string, string, number, number, number, number]> };
 
@@ -150,9 +169,10 @@ switchLine("Default set, + custom-size premium $3.26 (printed white, Packwire)",
 report("HEADLINE EU — like-for-like vs. 4 metric stock sizes", mixed, 6, EU_MODE_OPTIONS, "same-features", getEuStockSuite(4));
 // Does the search add anything over simple rules? Same candidates and packing features for every
 // set; compared on the orders every set can pack. The numbers also feed docs/charts/.
-const ruleRow = (r: SearchVsRules["atDefaultK"]["rows"][number]) =>
-  `${r.name.padEnd(28)} total ${kg1(r.totalKg).padStart(6)} kg (board ${kg1(r.boardKg)} + LDPE ${kg1(r.ldpeKg)}) · ` +
-  `within cap ${pct(r.withinCapRate)} · cut-downs ${Math.round(r.cutDownsPerThousand)} / 1,000`;
+const ruleRow = (r: SearchVsRules["atDefaultK"]["rows"][number], usd: boolean) =>
+  `${r.name.padEnd(38)} total ${kg1(r.totalKg).padStart(6)} kg (board ${kg1(r.boardKg)} + LDPE ${kg1(r.ldpeKg)}) · ` +
+  `within cap ${pct(r.withinCapRate)} · cut-downs ${Math.round(r.cutDownsPerThousand)} / 1,000` +
+  (usd ? ` · $${r.costUsdPerOrder.toFixed(2)} / order` : "");
 const searchVsRules: Record<string, SearchVsRules> = {};
 for (const [mode, options, stock, metric] of [
   ["US", APP_DEFAULT_OPTIONS, getSmbBaselineSuite(APP_DEFAULT_OPTIONS.boardGrade), false],
@@ -161,13 +181,19 @@ for (const [mode, options, stock, metric] of [
   const r = searchVsSimpleRules(mixed, options, stock, metric);
   searchVsRules[mode] = r;
   console.log(`\n## ${mode}: search vs. simple rules, per 1,000 orders (${r.atDefaultK.comparedOrders} orders every set can pack)`);
-  for (const row of r.atDefaultK.rows) console.log(ruleRow(row));
-  const [stock4, , rule6, search6, volume6, greedy6] = r.atDefaultK.rows;
+  for (const row of r.atDefaultK.rows) console.log(ruleRow(row, mode === "US"));
+  const [stock4, , rule6, search6, volume6, greedy6, volObj6, massObj6, boardMass6] = r.atDefaultK.rows;
   console.log(
     `Search vs. most-used rule at K = 6: packaging ${change(1 - search6.totalKg / rule6.totalKg)}; ` +
+      `vs. most-used by board mass (the best simple rule at K = 6): ${change(1 - search6.totalKg / boardMass6.totalKg)}; ` +
       `vs. volume-quantile rule: ${change(1 - search6.totalKg / volume6.totalKg)}; ` +
       `vs. 4 stock sizes: ${change(1 - search6.totalKg / stock4.totalKg)}; ` +
-      `vs. its own greedy step alone (no SA): ${change(1 - search6.totalKg / greedy6.totalKg)}`
+      `vs. its own greedy step alone (no swaps): ${change(1 - search6.totalKg / greedy6.totalKg)}`
+  );
+  console.log(
+    `Same search, plain objectives at K = 6: box-volume ${change(1 - search6.totalKg / volObj6.totalKg)} ` +
+      `(cap ${pct(volObj6.withinCapRate)} vs. ${pct(search6.withinCapRate)}), packaging-mass ${change(1 - search6.totalKg / massObj6.totalKg)} ` +
+      `(cap ${pct(massObj6.withinCapRate)}); BoxSuite's weighted objective vs. each`
   );
   for (const p of r.byK) {
     console.log(
@@ -177,12 +203,46 @@ for (const [mode, options, stock, metric] of [
         `search ${kg1(p.search.totalKg).padStart(6)} kg, cap ${pct(p.search.withinCapRate)} · ` +
         `search vs. most-used ${change(1 - p.search.totalKg / p.rule.totalKg)}, vs. greedy only ${change(1 - p.search.totalKg / p.greedyOnly.totalKg)}`
     );
+    const obj = (name: string, x: typeof p.search) =>
+      `${name} ${kg1(x.totalKg)} kg, LDPE ${kg1(x.ldpeKg)}, cap ${pct(x.withinCapRate)}` +
+      (mode === "US" ? `, $${x.costUsdPerOrder.toFixed(2)}` : "");
+    console.log(
+      `        objectives: ${obj("weighted", p.search)} · ${obj("box-volume", p.volumeObjective)} · ${obj("packaging-mass", p.massObjective)}`
+    );
+    const best = bestSimpleRule(p);
+    console.log(
+      `        most-used by board mass ${kg1(p.boardMassRule.totalKg)} kg, cap ${pct(p.boardMassRule.withinCapRate)} · ` +
+        `search vs. it ${change(1 - p.search.totalKg / p.boardMassRule.totalKg)} · ` +
+        `search vs. the best simple rule (${best.name}) ${change(1 - p.search.totalKg / best.totalKg)}`
+    );
   }
 }
 fs.mkdirSync(path.resolve(process.cwd(), "docs/charts"), { recursive: true });
 fs.writeFileSync(
   path.resolve(process.cwd(), "docs/charts/search-vs-rules.json"),
   JSON.stringify(searchVsRules, null, 2) + "\n"
+);
+
+// Is the search optimal? Every set of K − 1 candidate sizes scored on the same cost matrix.
+// At K ≤ 4 the app returns that optimum; from K = 5 it keeps greedy + swaps (too many sets for
+// the browser), so K = 5 and 6 are checked here.
+console.log("\n## Search vs. the optimum of its own objective (every combination checked)");
+const optimality: Record<string, ReturnType<typeof searchOptimalityGap>> = {};
+for (const [mode, options] of [["US", APP_DEFAULT_OPTIONS], ["EU", EU_MODE_OPTIONS]] as const) {
+  const t0 = Date.now();
+  optimality[mode] = searchOptimalityGap(mixed, options, [3, 4, 5, 6]);
+  for (const o of optimality[mode]) {
+    console.log(
+      `${mode} K = ${o.k}: ${o.combinations} sets · greedy only +${(o.greedyCost / o.optimalCost * 100 - 100).toFixed(2)}% · ` +
+        `greedy + swaps +${(o.gap * 100).toFixed(2)}% above the optimum (${o.sameSet ? "same set" : "a different set"}) · ` +
+        `what the app returns: +${(o.searchGap * 100).toFixed(2)}%`
+    );
+  }
+  console.log(`  (${mode}: ${Date.now() - t0} ms)`);
+}
+fs.writeFileSync(
+  path.resolve(process.cwd(), "docs/charts/search-optimality.json"),
+  JSON.stringify(optimality, null, 2) + "\n"
 );
 
 // Per shop: the 10,000 orders mix about 3,000 sellers. Treat each of the 25 largest Olist sellers
@@ -216,6 +276,77 @@ fs.writeFileSync(
     null,
     2
   ) + "\n"
+);
+
+// Stock ladders. The hand-picked 6- and 10-size stock sets only add small boxes to the 4-size
+// set. Two ladders that also cover the medium and large range: one from a rule that looks at
+// neither the orders nor the results (getStockLadderSuite), and the one a reviewer picked by hand
+// after seeing the results (getReviewerLadderSuite). Like-for-like, each a matched pair.
+console.log("\n## Stock ladders of 6 and 10 sizes (like-for-like; the stock side is not pre-scored)");
+const names = (suite: BoxSpec[]) => suite.map((b) => b.name.replace(/"/g, "").replace(/ mm/g, "")).join(", ");
+const stockLadder: {
+  sizes: Record<string, string[]>;
+  pooled: Record<string, Array<Record<string, string | number>>>;
+  perShop: Record<string, { results: SellerResult[]; mass: Spread; laterHalfMass: Spread }>;
+} = { sizes: {}, pooled: {}, perShop: {} };
+for (const [mode, options, catalog] of [
+  ["US", APP_DEFAULT_OPTIONS, undefined],
+  ["EU", EU_MODE_OPTIONS, "eu-metric"],
+] as const) {
+  const handPicked = (n: 6 | 10) => (mode === "US" ? getUsStockSuite(n) : getEuStockSuite(n));
+  const sets = ([6, 10] as const).flatMap((n) => [
+    { n, kind: "hand-picked", suite: handPicked(n) },
+    { n, kind: "rule ladder", suite: getStockLadderSuite(n, catalog) },
+    { n, kind: "reviewer's ladder", suite: getReviewerLadderSuite(n, catalog) },
+  ]);
+  for (const s of sets.filter((x) => x.kind !== "hand-picked")) {
+    stockLadder.sizes[`${mode} ${s.n}, ${s.kind}`] = s.suite.map((b) => b.name);
+    console.log(`${mode} ${s.n}-size ${s.kind}: ${names(s.suite)}`);
+  }
+  stockLadder.pooled[mode] = [];
+  // Same number of sizes on both sides, then the default 6 sizes against 10 stock sizes
+  for (const [k, n] of [[6, 6], [10, 10], [6, 10]] as const) {
+    const these = sets.filter((x) => x.n === n);
+    compareWithStockSets(mixed, options, k, these.map((x) => x.suite)).forEach((c, j) => {
+      const p = c.perThousand;
+      const row = {
+        boxsuiteSizes: k,
+        stockSizes: n,
+        stock: these[j].kind,
+        comparedOrders: c.packedByBoth,
+        stockKg: p.baselineBoardKg + p.baselineLdpeKg,
+        boxsuiteKg: p.optimizedBoardKg + p.optimizedLdpeKg,
+        massReduction: p.totalReductionPct,
+        stockLdpeKg: p.baselineLdpeKg,
+        boxsuiteLdpeKg: p.optimizedLdpeKg,
+        stockWithinCap: p.baselinePpwrRate,
+        boxsuiteWithinCap: p.optimizedPpwrRate,
+      };
+      stockLadder.pooled[mode].push(row);
+      console.log(
+        `${mode} ${k} BoxSuite sizes vs. ${n} stock, ${these[j].kind}: ${kg1(row.stockKg)} -> ${kg1(row.boxsuiteKg)} kg ` +
+          `(${change(row.massReduction)}), LDPE ${kg1(row.stockLdpeKg)} -> ${kg1(row.boxsuiteLdpeKg)} kg, ` +
+          `within cap ${pct(row.stockWithinCap)} -> ${pct(row.boxsuiteWithinCap)}`
+      );
+    });
+  }
+  // Per shop: each of the 25 sellers designs its own 6 sizes, as in the per-shop section above
+  const ladders = sets.filter((x) => x.kind !== "hand-picked");
+  const perLadder: SellerResult[][] = ladders.map(() => []);
+  for (const shop of shops) {
+    benchmarkSellerVsStockSets(shop, options, ladders.map((x) => x.suite)).forEach((res, j) => perLadder[j].push(res));
+  }
+  ladders.forEach((x, j) => {
+    const r = summarizeSellers(perLadder[j]);
+    const key = `${mode} vs ${x.n} stock, ${x.kind}`;
+    stockLadder.perShop[key] = { results: r.results, mass: r.mass, laterHalfMass: r.laterHalfMass };
+    console.log(`Per shop, ${key}: later half of each shop's orders: ${spreadLine(r.laterHalfMass)}`);
+    console.log(`  all orders: ${spreadLine(r.mass)}`);
+  });
+}
+fs.writeFileSync(
+  path.resolve(process.cwd(), "docs/charts/stock-ladder.json"),
+  JSON.stringify(stockLadder, null, 2) + "\n"
 );
 
 report("10,000 real mixed Olist orders (app default dataset)", mixed);
@@ -278,6 +409,8 @@ line("K = 6 vs 10 stock", computeHeadline(mixed, APP_DEFAULT_OPTIONS, 6, 50000, 
 line("K = 10 vs 10 stock", computeHeadline(mixed, APP_DEFAULT_OPTIONS, 10, 50000, "status-quo", stock10));
 line("K = 6 vs 10 stock, same features (like-for-like)", computeHeadline(mixed, APP_DEFAULT_OPTIONS, 6, 50000, "same-features", stock10));
 line("K = 6 vs 6 stock, same features (like-for-like)", computeHeadline(mixed, APP_DEFAULT_OPTIONS, 6, 50000, "same-features", stock6));
+// Equal K: as many BoxSuite sizes as stock sizes, so shelf space is the same on both sides
+line("K = 10 vs 10 stock, same features (like-for-like, equal K)", computeHeadline(mixed, APP_DEFAULT_OPTIONS, 10, 50000, "same-features", stock10));
 
 // Cushioning sensitivity: thicker padding for fragile goods
 console.log("\n## Padding sensitivity (10,000 mixed orders, K = 6)");
@@ -321,6 +454,7 @@ for (const n of [4, 6, 10] as const) {
   line(`EU K = 6 vs ${n} metric stock`, computeHeadline(mixed, EU_MODE_OPTIONS, 6, 50000, "same-features", getEuStockSuite(n)));
 }
 line("EU K = 4 vs 4 metric stock", computeHeadline(mixed, EU_MODE_OPTIONS, 4, 50000, "same-features", getEuStockSuite(4)));
+line("EU K = 10 vs 10 metric stock (equal K)", computeHeadline(mixed, EU_MODE_OPTIONS, 10, 50000, "same-features", getEuStockSuite(10)));
 
 // Void-fill assumption: pillows fill only 60% of the void (0.9 g/L instead of 1.5 g/L).
 console.log("\n## Void-fill sensitivity (60% fill → 0.9 g LDPE per liter of void)");

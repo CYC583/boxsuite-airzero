@@ -20,10 +20,22 @@ import {
 import {
   getSmbBaselineSuite,
   getCandidateCatalog,
+  getEuStockSuite,
+  getReviewerLadderSuite,
+  getStockLadderSuite,
+  getUsStockSuite,
   HERO_SHOWCASE_ORDER,
   DIAGONAL_SHOWCASE_ORDER,
 } from "@/engine/boxCatalog";
-import { optimizeBoxSuite, parseOrdersCsv } from "@/engine/suiteOptimizer";
+import {
+  createSeededRng,
+  exactBoxSet,
+  EXACT_SEARCH_MAX_PICK,
+  optimizeBoxSuite,
+  parseOrdersCsv,
+  searchBoxSet,
+} from "@/engine/suiteOptimizer";
+import { mostUsedSizesSuite } from "@/engine/simpleRules";
 import { verifyOrderPacking } from "@/engine/geometryVerifier";
 import { APP_DEFAULT_OPTIONS } from "@/engine/benchmarkHeadline";
 import { computeImpactDelta } from "@/engine/impactCalculator";
@@ -304,7 +316,7 @@ describe("Box-Suite Optimizer, EPA Impact & CSV Parser", () => {
       0, 0.5, 1, 2,
     ]);
     expect(out.telemetry.ordersEvaluated).toBe(5);
-    expect(out.telemetry.saIterations).toBe(80);
+    expect(out.telemetry.searchOrders).toBe(5);
     expect(out.optimizedMetrics.ppwrComplianceRate).toBeGreaterThanOrEqual(
       out.baselineMetrics.ppwrComplianceRate
     );
@@ -471,5 +483,199 @@ describe("Box-Suite Optimizer, EPA Impact & CSV Parser", () => {
     expect(cat.length).toBe(32);
     expect(cat.every((b) => b.isDimSafe)).toBe(true);
     expect(cat.some((b) => b.isMultiDepth)).toBe(true);
+  });
+});
+
+describe("Box-set search: every combination at K ≤ 4, greedy + swaps above", () => {
+  const BOXES = 9;
+  const FALLBACK = BOXES; // last column, always stocked and the most expensive
+  // Seeded random costs: 14 orders × 9 candidate boxes, integers 10–100, fallback 120
+  const matrixFor = (seed: number): Float64Array[] => {
+    const rng = createSeededRng(seed);
+    return Array.from({ length: 14 }, () => {
+      const row = new Float64Array(BOXES + 1);
+      for (let b = 0; b < BOXES; b++) row[b] = Math.round(rng() * 90) + 10;
+      row[FALLBACK] = 120;
+      return row;
+    });
+  };
+  const total = (m: Float64Array[], idx: number[]) =>
+    m.reduce((sum, row) => sum + Math.min(row[FALLBACK], ...idx.map((j) => row[j])), 0);
+  // Independent check: every subset of the given size, scored one by one
+  const bruteForce = (m: Float64Array[], pick: number) => {
+    let best = Infinity;
+    let count = 0;
+    for (let mask = 0; mask < 1 << BOXES; mask++) {
+      const idx = Array.from({ length: BOXES }, (_, b) => b).filter((b) => mask & (1 << b));
+      if (idx.length !== pick) continue;
+      count++;
+      best = Math.min(best, total(m, idx));
+    }
+    return { best, count };
+  };
+
+  it("exactBoxSet returns the minimum over all combinations, and counts them", () => {
+    for (const seed of [1, 2, 3, 6, 15]) {
+      const m = matrixFor(seed);
+      for (const pick of [1, 2, 3, 4]) {
+        const exact = exactBoxSet(m, BOXES, FALLBACK, pick);
+        const brute = bruteForce(m, pick);
+        expect(exact.combinations).toBe(brute.count);
+        expect(exact.totalCost).toBe(brute.best);
+        expect(total(m, exact.indices)).toBe(brute.best);
+        expect(new Set(exact.indices).size).toBe(pick);
+      }
+    }
+    expect(exactBoxSet(matrixFor(1), BOXES, FALLBACK, 0)).toEqual({ indices: [], totalCost: 14 * 120, combinations: 1 });
+  });
+
+  it("returns the optimum where greedy + swaps is stuck (K = 3 and K = 4)", () => {
+    // Seeds found by search: single swaps cannot reach the best set from the greedy start
+    for (const [seed, pick, stuck, optimum] of [[1, 2, 448, 428], [6, 3, 340, 338]] as const) {
+      const m = matrixFor(seed);
+      const greedySwaps = searchBoxSet(m, BOXES, FALLBACK, pick, { exact: false });
+      expect(greedySwaps.exact).toBe(false);
+      expect(total(m, greedySwaps.indices)).toBe(stuck);
+      const search = searchBoxSet(m, BOXES, FALLBACK, pick);
+      expect(search.exact).toBe(true);
+      expect(total(m, search.indices)).toBe(optimum);
+      expect(optimum).toBe(bruteForce(m, pick).best);
+      // The trace keeps the greedy and swap steps and ends with the jump to the optimum
+      const last = search.trace[search.trace.length - 1];
+      expect(last.move).toBe("exact");
+      expect(last.avgCost).toBeCloseTo(optimum / m.length, 9);
+      expect(search.trace.slice(0, -1)).toEqual(greedySwaps.trace);
+      // Deterministic
+      expect(searchBoxSet(m, BOXES, FALLBACK, pick).indices).toEqual(search.indices);
+    }
+  });
+
+  it("keeps the greedy + swaps set when it is already optimal, and never beats it without need", () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const m = matrixFor(seed);
+      for (const pick of [1, 2, 3]) {
+        const greedySwaps = searchBoxSet(m, BOXES, FALLBACK, pick, { exact: false });
+        const search = searchBoxSet(m, BOXES, FALLBACK, pick);
+        expect(total(m, search.indices)).toBe(bruteForce(m, pick).best);
+        if (total(m, greedySwaps.indices) === total(m, search.indices)) {
+          expect(search.indices).toEqual(greedySwaps.indices);
+          expect(search.trace).toEqual(greedySwaps.trace);
+        }
+      }
+    }
+  });
+
+  it("leaves K ≥ 5 and the greedy-only ablation as they were", () => {
+    expect(EXACT_SEARCH_MAX_PICK).toBe(3);
+    for (const seed of [1, 6, 15]) {
+      const m = matrixFor(seed);
+      // 4 boxes besides the fallback (K = 5): greedy + swaps, no enumeration, whatever `exact` says
+      const five = searchBoxSet(m, BOXES, FALLBACK, 4);
+      expect(five.exact).toBe(false);
+      expect(five.trace.every((t) => t.move !== "exact")).toBe(true);
+      expect(five).toEqual(searchBoxSet(m, BOXES, FALLBACK, 4, { exact: false }));
+      // localSearch: false stops after the greedy additions, at any K
+      for (const pick of [2, 3, 4]) {
+        const greedy = searchBoxSet(m, BOXES, FALLBACK, pick, { localSearch: false });
+        expect(greedy.exact).toBe(false);
+        expect(greedy.swaps).toBe(0);
+        expect(greedy.trace.map((t) => t.move)).toEqual(Array(pick).fill("add"));
+        expect(total(m, greedy.indices)).toBeGreaterThanOrEqual(total(m, searchBoxSet(m, BOXES, FALLBACK, pick).indices));
+      }
+    }
+  });
+
+  it("breaks exact ties by column order", () => {
+    // Columns 0 and 2 are identical: the set with the lower index is returned
+    const m = [new Float64Array([5, 9, 5, 20]), new Float64Array([7, 9, 7, 20])];
+    expect(exactBoxSet(m, 3, 3, 1).indices).toEqual([0]);
+    expect(exactBoxSet(m, 3, 3, 2).indices).toEqual([0, 1]);
+  });
+});
+
+describe("Stock ladders and the board-mass most-used rule", () => {
+  const volume = (b: BoxSpec) => b.innerDims.l * b.innerDims.w * b.innerDims.h;
+  const mm = (b: BoxSpec) => [b.innerDims.l, b.innerDims.w, b.innerDims.h].map((x) => Math.round(x * 25.4)).join("×");
+  const inches = (b: BoxSpec) => `${b.innerDims.l}×${b.innerDims.w}×${b.innerDims.h}`;
+
+  it("rule ladder: nominal catalog sizes, evenly spaced in log volume between the hand-picked ends", () => {
+    expect(getStockLadderSuite(6).map(inches)).toEqual(["8×6×4", "11×8×5", "12×10×8", "18×14×10", "24×18×14", "30×24×18"]);
+    expect(getStockLadderSuite(10).map(inches)).toEqual([
+      "6×4×3", "7×5×4", "9×6×4", "12×9×4", "12×10×6", "12×12×8", "18×14×10", "22×16×12", "24×18×14", "30×24×18",
+    ]);
+    expect(getStockLadderSuite(6, "eu-metric").map(mm)).toEqual([
+      "200×150×100", "250×200×150", "250×250×250", "450×350×250", "600×400×400", "800×600×450",
+    ]);
+    expect(getStockLadderSuite(10, "eu-metric").map(mm)).toEqual([
+      "150×100×80", "180×130×100", "250×150×100", "250×200×150", "300×200×200",
+      "350×250×250", "450×350×250", "550×400×300", "600×400×400", "800×600×450",
+    ]);
+    for (const catalog of [undefined, "eu-metric"] as const) {
+      const nominal = getCandidateCatalog({ dimSafe: false, multiDepth: false, catalog });
+      for (const n of [6, 10] as const) {
+        const ladder = getStockLadderSuite(n, catalog);
+        const handPicked = catalog ? getEuStockSuite(n) : getUsStockSuite(n);
+        expect(ladder.length).toBe(n);
+        expect(new Set(ladder.map((b) => b.id)).size).toBe(n);
+        // Same smallest box and same fallback as the hand-picked set of that size
+        expect(volume(ladder[0])).toBeCloseTo(Math.min(...handPicked.map(volume)), 6);
+        expect(volume(ladder[n - 1])).toBeCloseTo(Math.max(...handPicked.map(volume)), 6);
+        for (const b of ladder) {
+          // Off-the-shelf: a nominal catalog size, not DIM-safe, not pre-scored
+          const source = nominal.find((c) => `LADDER-${c.id}` === b.id)!;
+          expect(b.innerDims).toEqual(source.innerDims);
+          expect(b.boardGrade).toBe(source.boardGrade);
+          expect(b.isDimSafe ?? false).toBe(false);
+          expect(b.isMultiDepth ?? false).toBe(false);
+          expect(b.scoreHeightsIn).toBeUndefined();
+        }
+        // Each step is within a factor 2 of the even log-volume step
+        const step = Math.pow(volume(ladder[n - 1]) / volume(ladder[0]), 1 / (n - 1));
+        for (let i = 1; i < n; i++) {
+          const ratio = volume(ladder[i]) / volume(ladder[i - 1]);
+          expect(ratio).toBeGreaterThan(step / 2);
+          expect(ratio).toBeLessThan(step * 2);
+        }
+      }
+    }
+  });
+
+  it("reviewer's ladder: the hand-made sizes, not pre-scored, catalog board grades", () => {
+    expect(getReviewerLadderSuite(6).map(inches)).toEqual(["10×8×6", "12×10×8", "16×12×10", "20×16×12", "24×18×14", "30×24×18"]);
+    expect(getReviewerLadderSuite(10).length).toBe(10);
+    expect(getReviewerLadderSuite(6, "eu-metric").map(mm)).toEqual([
+      "250×200×150", "300×250×200", "400×300×250", "500×400×300", "600×400×400", "800×600×450",
+    ]);
+    expect(getReviewerLadderSuite(10, "eu-metric").length).toBe(10);
+    expect(getReviewerLadderSuite(6).map((b) => b.boardGrade)).toEqual([
+      "32-ECT-C", "32-ECT-C", "32-ECT-C", "32-ECT-C", "44-ECT-C", "44-ECT-C",
+    ]);
+    expect(getReviewerLadderSuite(10, "eu-metric").every((b) => !b.isMultiDepth && !b.scoreHeightsIn)).toBe(true);
+  });
+
+  it("most-used rule: a vote counts 1, or the board mass of the box voted for", () => {
+    const order = (id: string, l: number, w: number, h: number): Order => ({
+      orderId: id,
+      items: [{ sku: id, category: "x", lIn: l, wIn: w, hIn: h, weightLb: 1 }],
+    });
+    // 10 small orders and 2 large ones; one size besides the fallback
+    const orders = [
+      ...Array.from({ length: 10 }, (_, i) => order(`S${i}`, 5, 3, 2)),
+      order("L1", 19, 13, 9),
+      order("L2", 19, 13, 9),
+    ];
+    const byOrders = mostUsedSizesSuite(orders, 2, DEFAULT_OPTS);
+    const byBoardMass = mostUsedSizesSuite(orders, 2, DEFAULT_OPTS, "board-mass");
+    expect(mostUsedSizesSuite(orders, 2, DEFAULT_OPTS, "orders")).toEqual(byOrders);
+    expect(byOrders.length).toBe(2);
+    expect(byBoardMass.length).toBe(2);
+    // By count the small box wins (10 votes to 2); by board mass the large one does
+    expect(inches(byOrders[0])).toBe("6×4×3");
+    expect(inches(byBoardMass[0])).toBe("20×14×10");
+    const small = evaluateBoardMetrics(byOrders[0].innerDims, byOrders[0].boardGrade, 0).tareWeightKg;
+    const large = evaluateBoardMetrics(byBoardMass[0].innerDims, byBoardMass[0].boardGrade, 0).tareWeightKg;
+    expect(2 * large).toBeGreaterThan(10 * small);
+    // Both keep the same fallback box
+    expect(byOrders[1].id).toBe(byBoardMass[1].id);
   });
 });

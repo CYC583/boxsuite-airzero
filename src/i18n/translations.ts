@@ -190,9 +190,9 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       tag: "3D Packaging Studio",
     },
     steps: {
-      step1: "1. See the Waste",
-      step2: "2. Find Your Best Boxes",
-      step3: "3. Box Checkup & Cut Files",
+      step1: "See the Waste",
+      step2: "Best Boxes",
+      step3: "Check & Cut",
       method: "How We Calculate",
     },
     step1: {
@@ -224,7 +224,7 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       nextCta: "Step 2: Results on 10,000 Real Orders",
     },
     step2: {
-      title: "Find the exact box sizes your warehouse should buy.",
+      title: "Find the exact box sizes your shop should buy.",
       subtitle:
         "Choose a real public dataset below or upload your own order CSV. Everything calculates privately in your browser.",
       section1Title: "1. Choose Order Data",
@@ -239,9 +239,9 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       boxCountHint: "Fewer boxes save shelf space; more boxes cut wasted air",
       carrierLabel: "Shipping Carrier",
       benchmarkLine:
-        "Benchmark, 10,000 real Olist orders, vs. 4 stock sizes with the same mailers and diagonal placement: packaging mass −13.5%, plastic air pillows −50% (mostly from pre-scored heights), orders within the 50% cap 7.2% → 25.4% (vs. 10 stock sizes: packaging mass −6.6%).",
+        "Benchmark, 10,000 real Olist orders, vs. 4 stock sizes with the same mailers and diagonal placement: packaging mass −13.5%, plastic air pillows −50% (pre-scored heights and smaller boxes together), orders within the 50% cap 7.2% → 25.4% (vs. 10 stock sizes: packaging mass −6.6%). Per shop (25 sellers, sizes chosen from earlier orders, scored on later ones), against 6 stock sizes, the median is −11.3% to −17.3%, depending on which 6.",
       benchmarkLineEu:
-        "Benchmark, 10,000 real Olist orders, vs. 4 metric stock sizes with the same mailers and diagonal placement: packaging mass −7.2%, plastic air pillows −44% (all from pre-scored heights), orders within the 50% cap 7.2% → 30.3% (vs. 10 stock sizes: packaging mass −0.1%).",
+        "Benchmark, 10,000 real Olist orders, vs. 4 metric stock sizes with the same mailers and diagonal placement: packaging mass −11.1%, plastic air pillows −51% (pre-scored heights and smaller boxes together), orders within the 50% cap 7.2% → 27.3% (vs. 10 stock sizes: packaging mass −4.3%). Per shop (25 sellers, sizes chosen from earlier orders, scored on later ones), against 6 stock sizes, the median is −15.2% to −15.5%, depending on which 6.",
       advancedHintEu: "Fragile padding, mailers, cardboard grade & baseline boxes",
       kpiCo2SubEu: "EU factors: FEFCO 2021 board (cradle-to-grave), Plastics Europe 2026 LDPE resin (cradle-to-gate)",
       ghgTruckSubEu: "Upper-bound estimate with a US EPA truck factor; not in the headline",
@@ -288,20 +288,20 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       splitNote:
         "* Percentages can add up to slightly over 100% when oversized orders are split into 2 smaller boxes.",
       chartTitle: "How Many Box Sizes Should You Stock?",
-      chartSub: "Packaging avoided per year (bars) vs. share of orders with ≤50% empty space (line)",
+      chartSub: "By number of sizes stocked: packaging avoided per year, and the share of orders with ≤50% empty space",
       chartX: "Number of Box Sizes (K)",
-      chartWaste: "Waste Saved (kg/yr)",
+      chartWaste: "Packaging saved per year (tonnes)",
       chartEu: "≤50% empty (%)",
       ghgTitle: "Where the CO₂ Savings Come From (t CO₂e / yr)",
       ghgBoard: "Less Cardboard Manufactured",
       ghgPlastic: "Fewer Plastic Air Pillows",
       ghgTrucks: "Fewer Delivery Truck Trips",
       ghgTruckSub: "Upper-bound estimate, not in the headline",
-      nextCta: "Step 3: Box Checkup & Download Cut Files",
+      nextCta: "Step 3: Check & Cut (download cut files)",
       boardWord: "cardboard",
     },
     step3: {
-      title: "Check any box for hidden carrier fees & download factory cut files.",
+      title: "Check how carriers bill a box & download factory cut files.",
       titleEu: "Check any box against the 50% empty-space cap & download factory cut files.",
       subtitleEu:
         "Enter a box's inside size and what goes in it: see the empty-space ratio (all void fill counts as empty, PPWR Art. 24(3)), the cardboard it takes and the plastic needed to fill the void.",
@@ -316,9 +316,9 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       presetCube: '16×16×16" (Large Cube)',
       presetUpsCliff: '21×21×23" (UPS 50lb Penalty)',
       oldBoxTitle: "Standard Whole-Inch Box",
-      oldBoxBadge: "ROUND-UP PENALTY",
+      oldBoxBadge: "Round-up penalty",
       smartBoxTitle: "BoxSuite Shaved-Down Size",
-      smartBoxBadge: "LESS BOARD",
+      smartBoxBadge: "less board",
       innerSize: "Inside Size",
       realOuter: "Real Outside Size (+wall)",
       carrierBilled: "What Carrier Bills You For",
@@ -328,7 +328,7 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       estShipping: "Est. Parcel Cost",
       uspsWarning: "Crosses 1,728 in³ USPS limit — billed by size instead of weight!",
       upsWarning: "Triggers UPS/FedEx Oversize fee + 50 lb minimum weight on Dec 21!",
-      smartWin: "Stays right under the laser limit — zero round-up penalty.",
+      smartWin: "Stays just under the carrier's next rounding step, so nothing is rounded up.",
       blueprintTitle: "1:1 Flat Cardboard Cut Blueprint (FEFCO 0201)",
       blueprintSub:
         "Send this .DXF file directly to any box factory. Red solid lines = cut, blue dashed lines = fold.",
@@ -339,7 +339,7 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       exportsTitle: "Empty-Space Self-Check & Warehouse Downloads",
       exportsSub: "Export each order's empty-space ratio (EU PPWR Art. 24(3) definition), or print packing sheets for staff.",
       exportPassport: "Download Empty-Space Ratio Report (.JSON)",
-      exportGuide: "Print Warehouse Packing Guide (.PDF)",
+      exportGuide: "Print the packing slip for the Step 1 order (.PDF)",
       backToStep2: "Back to Step 2",
     },
     method: {
@@ -358,7 +358,7 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
         "Shipping costs use a Zone-5 ground rate approximation × 0.75 (a typical small-business discount), not your contract. Because deeper discounts shrink the gap, a second figure keeps only 65% of the computed saving as a conservative floor.",
       limit3Title: "3. Our assumed 4-box set is on the wasteful side",
       limit3Body:
-        "The only measured study we found (DS Smith, 2018: 190 deliveries from 44 online retailers in 5 countries, 498 products) reports average empty space from 18% (clothing and footwear) to 64% (glassware) by product category. Our assumed 4-box set averages 75–76% empty on the Olist orders, above that whole range; the excerpt we could read does not say how empty space was measured, so the figures are not strictly comparable. In DHL's carton-set study (Singh & Ardjmand, 2020) one warehouse stocked 9 sizes, more than our 4, and we found no public count for small shops. Read the −13.5% headline (vs. 4 stock sizes) as the upper end: the like-for-like results against 6 or 10 stock sizes (−8.2%, −6.6%) are the more defensible figures.",
+        "The only measured study we found (DS Smith, 2018: 190 deliveries from 44 online retailers in 5 countries, 498 products) reports average empty space from 18% (clothing and footwear) to 64% (glassware) by product category. Our assumed 4-box set averages 75–76% empty on the Olist orders, above that whole range; the excerpt we could read does not say how empty space was measured, so the figures are not strictly comparable. In DHL's carton-set study (Singh & Ardjmand, 2020) one warehouse stocked 9 sizes, more than our 4, and we found no public count for small shops. Read the −13.5% headline (vs. 4 stock sizes) as the upper end: the like-for-like results against 6 or 10 stock sizes (−8.2%, −6.6%) are the more defensible figures; with as many sizes as the stock set it is −3.7% (4), −8.2% (6) and −12.2% (10).",
       pilotTitle: "How a Real Store Validates Savings in 30 Days",
       pilotBody:
         "Compare 30 days before vs. 30 days after switching box sizes using three real invoices: carrier dimensional-weight bills, cardboard box purchase tonnage, and air-pillow film rolls used per 1,000 orders.",
@@ -386,9 +386,9 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       tag: "3D 減廢裝箱工作室",
     },
     steps: {
-      step1: "1. 看懂浪費",
-      step2: "2. 算出最佳紙箱",
-      step3: "3. 紙箱體檢與刀模",
+      step1: "看懂浪費",
+      step2: "最佳紙箱",
+      step3: "體檢刀模",
       method: "計算依據",
     },
     step1: {
@@ -419,7 +419,7 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       nextCta: "下一步：看 10,000 筆真實訂單結果",
     },
     step2: {
-      title: "算出倉庫最該採購哪幾種紙箱尺寸。",
+      title: "算出你的店最該採購哪幾種紙箱尺寸。",
       subtitle:
         "先選一組公開真實訂單，或直接上傳你的訂單 CSV。所有運算都在瀏覽器完成，不會上傳到外部伺服器。",
       section1Title: "1. 選擇訂單資料",
@@ -430,13 +430,13 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       downloadTemplate: "下載範例 CSV",
       resetData: "切回 Olist 訂單",
       section2Title: "2. 基本設定",
-      boxCountLabel: "倉庫想準備幾種紙箱尺寸？",
+      boxCountLabel: "想準備幾種紙箱尺寸？",
       boxCountHint: "箱種越少越省倉儲空間；箱種越多越省紙板與空氣",
       carrierLabel: "合作物流商",
       benchmarkLine:
-        "基準測試（10,000 筆真實 Olist 訂單，對 4 款現貨箱，同樣使用紙袋與斜放）：包材總重 −13.5%，塑膠氣泡袋 −50%（主要來自預壓線高度），空箱率 50% 以內的訂單 7.2% → 25.4%（對 10 款現貨箱：包材總重 −6.6%）。",
+        "基準測試（10,000 筆真實 Olist 訂單，對 4 款現貨箱，同樣使用紙袋與斜放）：包材總重 −13.5%，塑膠氣泡袋 −50%（來自預壓線高度與較小的箱子），空箱率 50% 以內的訂單 7.2% → 25.4%（對 10 款現貨箱：包材總重 −6.6%）。逐店測試（25 個賣家，用較早的訂單選箱、較晚的訂單評分），對 6 款現貨箱：中位數 −11.3% 到 −17.3%，視那 6 款怎麼選而定。",
       benchmarkLineEu:
-        "基準測試（10,000 筆真實 Olist 訂單，對 4 款公制現貨箱，同樣使用紙袋與斜放）：包材總重 −7.2%，塑膠氣泡袋 −44%（全部來自預壓線高度），空箱率 50% 以內的訂單 7.2% → 30.3%（對 10 款現貨箱：包材總重 −0.1%）。",
+        "基準測試（10,000 筆真實 Olist 訂單，對 4 款公制現貨箱，同樣使用紙袋與斜放）：包材總重 −11.1%，塑膠氣泡袋 −51%（來自預壓線高度與較小的箱子），空箱率 50% 以內的訂單 7.2% → 27.3%（對 10 款現貨箱：包材總重 −4.3%）。逐店測試（25 個賣家，用較早的訂單選箱、較晚的訂單評分），對 6 款現貨箱：中位數 −15.2% 到 −15.5%，視那 6 款怎麼選而定。",
       advancedHintEu: "易碎緩衝、紙袋、紙板等級與對照組紙箱",
       kpiCo2SubEu: "歐盟係數：FEFCO 2021 紙板（搖籃到墳墓）、Plastics Europe 2026 LDPE 樹脂（搖籃到出廠）",
       ghgTruckSubEu: "上限估計，使用美國 EPA 卡車係數，未計入主數字",
@@ -482,21 +482,21 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       dxfBtn: "下載 .DXF",
       splitNote:
         "＊當超大訂單拆成 2 個小箱寄送時，各箱型涵蓋比例加總可能會略高於 100%。",
-      chartTitle: "倉庫該備幾種紙箱最划算？",
-      chartSub: "對照每年少用的包材（長條）與空箱率 ≤50% 的訂單比例（折線）",
+      chartTitle: "該備幾種紙箱最划算？",
+      chartSub: "依備箱款數看：每年少用的包材，以及空箱率 ≤50% 的訂單比例",
       chartX: "紙箱種類數（K）",
-      chartWaste: "每年減廢（kg）",
+      chartWaste: "每年少用的包材（公噸）",
       chartEu: "空箱率 ≤50%（%）",
       ghgTitle: "減碳成效來源拆解（公噸 CO₂e／年）",
       ghgBoard: "少製造瓦楞紙板",
       ghgPlastic: "少用塑膠氣泡袋",
       ghgTrucks: "減少貨運卡車趟次",
       ghgTruckSub: "上限估計，未計入主數字",
-      nextCta: "下一步：紙箱陷阱體檢與下載刀模",
+      nextCta: "下一步：體檢刀模（下載刀模檔）",
       boardWord: "瓦楞紙板",
     },
     step3: {
-      title: "檢查紙箱有沒有多繳冤枉錢，直接下載 1:1 工廠刀模。",
+      title: "檢查運費怎麼計價，直接下載 1:1 工廠刀模。",
       titleEu: "檢查任一紙箱是否在 50% 空箱率上限內，並下載 1:1 工廠刀模。",
       subtitleEu:
         "輸入紙箱內徑與要裝的商品尺寸，看空箱率（所有緩衝材都算空間，PPWR 第 24(3) 條）、需要的紙板量，以及填滿空隙要用的塑膠量。",
@@ -523,7 +523,7 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       estShipping: "預估單箱運費",
       uspsWarning: "超過 USPS 1,728 in³ 門檻，從實重計費跳成昂貴材積重！",
       upsWarning: "觸發大型件附加費 ＋ 12/21 UPS 50 磅最低計費重！",
-      smartWin: "剛好壓在雷射進位線以下，一毛冤枉錢都不用多繳。",
+      smartWin: "剛好在運費下一個進位級距以下，不會被進位多收。",
       blueprintTitle: "1:1 紙箱平面展開刀模圖（FEFCO 0201）",
       blueprintSub:
         "下載 .DXF 後可直接寄給紙箱廠開模。紅實線＝裁切線，藍虛線＝壓痕折線。",
@@ -534,7 +534,7 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
       exportsTitle: "空箱率報告與倉庫打包指引",
       exportsSub: "可匯出每筆訂單的空箱率（依歐盟 PPWR 第 24(3) 條定義），或列印給倉庫打包人員參考。",
       exportPassport: "下載空箱率報告（.JSON）",
-      exportGuide: "列印倉庫打包指引卡（.PDF）",
+      exportGuide: "列印步驟 1 那筆訂單的打包單（.PDF）",
       backToStep2: "回到第 2 步",
     },
     method: {
@@ -553,7 +553,7 @@ export const TRANSLATIONS: Record<Locale, Dictionary> = {
         "運費採 Zone 5 陸運費率近似值 × 0.75（常見小商家折扣），不是你的實際合約。折扣越深、差距越小，所以另外顯示只保留 65% 節省的保守下限。",
       limit3Title: "3. 我們假設的 4 款箱組偏向浪費",
       limit3Body:
-        "我們找到唯一有實測的研究（DS Smith 2018：5 國 44 家網路零售商、190 筆包裹、498 件商品），各商品類別的平均空隙從 18%（服飾鞋類）到 64%（玻璃製品）。我們假設的 4 款箱組在 Olist 訂單上平均 75–76% 是空的，高於整個區間；我們能讀到的報告摘要沒有說明空隙怎麼量，所以兩者不能嚴格比較。DHL 的箱組研究（Singh & Ardjmand 2020）中有一座倉庫備了 9 種尺寸，多於我們的 4 種；小商家備幾種箱，我們找不到公開統計。因此 −13.5% 的主數字（對 4 款現貨箱）應視為上限，對 6 或 10 種庫存尺寸的同條件結果（−8.2%、−6.6%）較站得住。",
+        "我們找到唯一有實測的研究（DS Smith 2018：5 國 44 家網路零售商、190 筆包裹、498 件商品），各商品類別的平均空隙從 18%（服飾鞋類）到 64%（玻璃製品）。我們假設的 4 款箱組在 Olist 訂單上平均 75–76% 是空的，高於整個區間；我們能讀到的報告摘要沒有說明空隙怎麼量，所以兩者不能嚴格比較。DHL 的箱組研究（Singh & Ardjmand 2020）中有一座倉庫備了 9 種尺寸，多於我們的 4 種；小商家備幾種箱，我們找不到公開統計。因此 −13.5% 的主數字（對 4 款現貨箱）應視為上限，對 6 或 10 種庫存尺寸的同條件結果（−8.2%、−6.6%）較站得住；尺寸數和現貨箱組相同時，分別是 −3.7%（4 種）、−8.2%（6 種）、−12.2%（10 種）。",
       pilotTitle: "真實店家 30 天實測驗證方式",
       pilotBody:
         "實際導入時，只需比對換箱前後各 30 天的三張帳單：物流材積重運費帳單、每千單紙箱進貨噸數、以及每千單氣泡袋捲數消耗量。",

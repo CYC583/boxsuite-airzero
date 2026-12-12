@@ -4,11 +4,12 @@
  * Shopify's standard exports never contain product dimensions: the *orders* export has
  * the line items (Name, Lineitem sku, Lineitem quantity) and the *products* export has
  * each variant's weight (Variant Grams) and product Type. BoxSuite joins the two and
- * estimates L×W×H with the k-NN size model (category + weight), so a shop can plan a box
- * set from its real order history without measuring anything first.
+ * estimates L×W×H with the k-NN size model (category + weight). The merchant measures only the
+ * best sellers (`measured`), which per shop keeps about 96% of the saving of measuring every
+ * product (dimModelEval.ts); estimates alone keep far less.
  */
 import { DimModel, SkuFeatures, predictDims } from "./dimensionPredictor";
-import { Order, OrderItem } from "./types";
+import { DimensionsIn, Order, OrderItem } from "./types";
 
 export { parseCsvRows } from "./csv";
 import { parseCsvRows, parseLooseNumber } from "./csv";
@@ -99,15 +100,25 @@ export interface ShopifyImportResult {
   orders: Order[];
   /** Distinct SKUs whose dimensions were estimated by the size model */
   skusEstimated: number;
+  /** Distinct SKUs whose dimensions the merchant entered (measured), used instead of an estimate */
+  skusMeasured: number;
   /** Line items skipped: SKU not in the products export or weight missing */
   skippedLineItems: number;
   /** How each Shopify product Type was mapped (shown to the user so a wrong guess is visible) */
   typeMapping: Array<{ type: string; category: string }>;
   /**
-   * SKUs to measure first: the most-shipped units whose size estimate is weakest
-   * (type not recognised, or too few same-category neighbours), then by units shipped.
+   * SKUs to measure first: the best sellers by units shipped (the ranking validated per shop in
+   * dimModelEval.ts: measure the top 5, the model estimates the rest). `reason` flags a weak
+   * estimate (type not recognised, or too few same-category neighbours); `unitShare` is the share
+   * of all units; `measured` is true when the merchant already entered this SKU's dims.
    */
-  measureFirst: Array<{ sku: string; units: number; reason: "unknown-type" | "few-neighbours" | "volume" }>;
+  measureFirst: Array<{
+    sku: string;
+    units: number;
+    unitShare: number;
+    measured: boolean;
+    reason: "unknown-type" | "few-neighbours" | "volume";
+  }>;
   /** Line items whose quantity exceeded MAX_UNITS_PER_LINE and was capped */
   cappedLineItems: number;
   /** SKUs heavier than 70 lb: the size estimate extrapolates far beyond the training data */
@@ -127,15 +138,26 @@ export interface ShopifyImportResult {
 
 const MAX_UNITS_PER_LINE = 20;
 
-/** Join a Shopify orders export with a products export; dims come from the size model. */
+/** How many best sellers the app asks the merchant to measure (see dimModelEval.ts) */
+export const MEASURE_FIRST_COUNT = 5;
+
+/** Largest side accepted for a measured product, inches (the CSV import's limit) */
+export const MAX_MEASURED_SIDE_IN = 48;
+
+/**
+ * Join a Shopify orders export with a products export. Dims come from the size model, except for
+ * SKUs in `measured` (the merchant's own L×W×H in inches), which are used as entered.
+ */
 export function importShopifyExports(
   ordersCsv: string,
   productsCsv: string,
-  model: DimModel
+  model: DimModel,
+  measured: Record<string, DimensionsIn> = {}
 ): ShopifyImportResult {
   const empty = (error: string): ShopifyImportResult => ({
     orders: [],
     skusEstimated: 0,
+    skusMeasured: 0,
     skippedLineItems: 0,
     typeMapping: [],
     measureFirst: [],
@@ -270,6 +292,15 @@ export function importShopifyExports(
 
   const byOrder = new Map<string, OrderItem[]>();
   const estimated = new Set<string>();
+  const measuredUsed = new Set<string>();
+  const measuredDims = (sku: string): DimensionsIn | null => {
+    const m = Object.prototype.hasOwnProperty.call(measured, sku) ? measured[sku] : undefined;
+    if (!m) return null;
+    const ok = [m.l, m.w, m.h].every((v) => Number.isFinite(v) && v > 0 && v <= MAX_MEASURED_SIDE_IN);
+    if (!ok) throw new Error(`Measured size for ${sku} must be three numbers above 0 and at most ${MAX_MEASURED_SIDE_IN} in.`);
+    const [l, w, h] = [m.l, m.w, m.h].sort((a, b) => b - a);
+    return { l, w, h };
+  };
   const units = new Map<string, { units: number; fallback: boolean; category: string }>();
   let skipped = 0;
   let capped = 0;
@@ -302,12 +333,21 @@ export function importShopifyExports(
     }
     const weightLb = p.grams / 453.59237;
     if (weightLb > 70) heavy.add(sku);
-    const f = featuresOf(p.handle);
-    if (model.featureWeight && f.some((v) => v !== null)) withFeatures.add(sku);
-    const pred = predictDims(model, p.category, weightLb, "median", f);
-    const d = pred.dims;
-    estimated.add(sku);
-    const u = units.get(sku) ?? { units: 0, fallback: pred.usedFallback, category: p.category };
+    const own = measuredDims(sku);
+    let d: DimensionsIn;
+    let usedFallback = false;
+    if (own) {
+      d = own;
+      measuredUsed.add(sku);
+    } else {
+      const f = featuresOf(p.handle);
+      if (model.featureWeight && f.some((v) => v !== null)) withFeatures.add(sku);
+      const pred = predictDims(model, p.category, weightLb, "median", f);
+      d = pred.dims;
+      usedFallback = pred.usedFallback;
+      estimated.add(sku);
+    }
+    const u = units.get(sku) ?? { units: 0, fallback: usedFallback, category: p.category };
     u.units += qty;
     units.set(sku, u);
     const items = byOrder.get(orderId) ?? [];
@@ -335,14 +375,15 @@ export function importShopifyExports(
       unparsedWeightVariants,
     };
   }
-  const rank = (x: { fallback: boolean; category: string }) =>
-    x.category === "other" ? 0 : x.fallback ? 1 : 2;
+  const totalUnits = [...units.values()].reduce((a, x) => a + x.units, 0);
   const measureFirst = [...units.entries()]
-    .sort(([, a], [, b]) => rank(a) - rank(b) || b.units - a.units)
-    .slice(0, 10)
+    .sort(([sa, a], [sb, b]) => b.units - a.units || sa.localeCompare(sb))
+    .slice(0, MEASURE_FIRST_COUNT)
     .map(([sku, x]) => ({
       sku,
       units: x.units,
+      unitShare: totalUnits > 0 ? x.units / totalUnits : 0,
+      measured: measuredUsed.has(sku),
       reason:
         x.category === "other"
           ? ("unknown-type" as const)
@@ -353,6 +394,7 @@ export function importShopifyExports(
   return {
     orders,
     skusEstimated: estimated.size,
+    skusMeasured: measuredUsed.size,
     skippedLineItems: skipped,
     typeMapping: [...typeMapping.entries()].map(([type, category]) => ({ type, category })),
     measureFirst,

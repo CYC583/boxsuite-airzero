@@ -1,0 +1,130 @@
+{
+  "US": [
+    {
+      "k": 3,
+      "combinations": 465,
+      "greedyCost": 41.208721261444666,
+      "greedySwapsCost": 39.286029267548656,
+      "optimalCost": 39.286029267548656,
+      "gap": 0,
+      "sameSet": true,
+      "searchGap": 0,
+      "optimalSuite": [
+        "DS-14x12x10",
+        "DS-24x18x14"
+      ]
+    },
+    {
+      "k": 4,
+      "combinations": 4495,
+      "greedyCost": 36.57781794506606,
+      "greedySwapsCost": 36.36583898270588,
+      "optimalCost": 36.36583898270588,
+      "gap": 0,
+      "sameSet": true,
+      "searchGap": 0,
+      "optimalSuite": [
+        "DS-12x10x8",
+        "DS-18x14x10",
+        "DS-24x18x14"
+      ]
+    },
+    {
+      "k": 5,
+      "combinations": 31465,
+      "greedyCost": 35.12566771108817,
+      "greedySwapsCost": 35.12566771108817,
+      "optimalCost": 35.12566771108817,
+      "gap": 0,
+      "sameSet": true,
+      "searchGap": 0,
+      "optimalSuite": [
+        "DS-12x10x8",
+        "DS-16x12x10",
+        "DS-20x16x12",
+        "DS-24x18x14"
+      ]
+    },
+    {
+      "k": 6,
+      "combinations": 169911,
+      "greedyCost": 34.44415616480163,
+      "greedySwapsCost": 34.44415616480163,
+      "optimalCost": 34.44415616480163,
+      "gap": 0,
+      "sameSet": true,
+      "searchGap": 0,
+      "optimalSuite": [
+        "DS-10x8x6",
+        "DS-12x10x8",
+        "DS-16x12x10",
+        "DS-20x16x12",
+        "DS-24x18x14"
+      ]
+    }
+  ],
+  "EU": [
+    {
+      "k": 3,
+      "combinations": 378,
+      "greedyCost": 6.0721744609439465,
+      "greedySwapsCost": 6.004231997559075,
+      "optimalCost": 6.004231997559075,
+      "gap": 0,
+      "sameSet": true,
+      "searchGap": 0,
+      "optimalSuite": [
+        "EU-350x250x250",
+        "EU-550x400x300"
+      ]
+    },
+    {
+      "k": 4,
+      "combinations": 3276,
+      "greedyCost": 5.678002217249871,
+      "greedySwapsCost": 5.678002217249871,
+      "optimalCost": 5.572128224165942,
+      "gap": 0.01900063832428711,
+      "sameSet": false,
+      "searchGap": 0,
+      "optimalSuite": [
+        "EU-300x200x200",
+        "EU-450x350x250",
+        "EU-550x400x300"
+      ]
+    },
+    {
+      "k": 5,
+      "combinations": 20475,
+      "greedyCost": 5.304194934906465,
+      "greedySwapsCost": 5.304194934906465,
+      "optimalCost": 5.294206631407602,
+      "gap": 0.0018866478387165042,
+      "sameSet": false,
+      "searchGap": 0.0018866478387165042,
+      "optimalSuite": [
+        "EU-300x200x200",
+        "EU-450x350x250",
+        "EU-500x400x300",
+        "EU-600x400x400"
+      ]
+    },
+    {
+      "k": 6,
+      "combinations": 98280,
+      "greedyCost": 5.017301718877138,
+      "greedySwapsCost": 5.017301718877138,
+      "optimalCost": 5.017301718877138,
+      "gap": 0,
+      "sameSet": true,
+      "searchGap": 0,
+      "optimalSuite": [
+        "EU-250x200x150",
+        "EU-350x250x250",
+        "EU-450x350x250",
+        "EU-500x400x300",
+        "EU-600x400x400"
+      ]
+    }
+  ]
+}

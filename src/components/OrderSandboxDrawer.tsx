@@ -197,7 +197,7 @@ export function OrderSandboxDrawer({
 
           {geoCheck && (
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[11px] font-medium ${
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-xs font-medium ${
                 geoCheck.valid
                   ? "border-sage-border bg-sage-soft text-sage"
                   : "border-coral-border bg-coral-soft text-coral"
@@ -247,7 +247,7 @@ export function OrderSandboxDrawer({
       {/* Interactive Item Legend (hover any item to highlight it in BOTH 3D boxes!) */}
       {placements.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 border-t border-hairline bg-stone/70 px-5 py-3">
-          <span className="mr-1 text-[11px] font-medium text-steel">
+          <span className="mr-1 text-xs font-medium text-steel">
             {isZh
               ? `目前訂單 ${order.orderId}（移到商品上可高亮 3D 位置）：`
               : `Order ${order.orderId} (hover item to highlight in 3D):`}
@@ -262,7 +262,7 @@ export function OrderSandboxDrawer({
                 onMouseEnter={() => onHoverItem(idx)}
                 onMouseLeave={() => onHoverItem(null)}
                 onClick={() => onHoverItem(active ? null : idx)}
-                className={`inline-flex items-center gap-2 rounded-lg border px-2.5 py-1 font-mono text-[11px] transition-all ${
+                className={`inline-flex items-center gap-2 rounded-lg border px-2.5 py-1 font-mono text-xs transition-all ${
                   active
                     ? "border-ink bg-sheet text-ink shadow-xs"
                     : "border-hairline bg-sheet/80 text-slate hover:border-hairline-strong hover:text-ink"
@@ -321,13 +321,13 @@ export function OrderSandboxDrawer({
             className="mb-3 flex flex-col gap-2 rounded-xl border border-hairline bg-stone px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"
             data-testid="dim-predictor"
           >
-            <div className="text-[11px] leading-relaxed text-slate">
+            <div className="text-xs leading-relaxed text-slate">
               <span className="font-semibold text-ink">
                 {isZh ? "沒量過尺寸？" : "Never measured your products?"}
               </span>{" "}
               {isZh
-                ? "選好類別、填入重量，用 8,500 筆真實 Olist 商品訓練的 kNN 模型預估長寬高。預估值適合規劃箱組；實際打包前請實測。"
-                : "Pick a category, enter the weight, and a kNN model trained on 8,500 real Olist products estimates L×W×H. Good enough to plan a box set — measure before you pack."}
+                ? "選好類別、填入重量，用 8,500 筆真實 Olist 商品訓練的 kNN 模型預估長寬高。規劃箱組時，先量好最暢銷的幾件，其餘再用預估；實際打包前請實測。"
+                : "Pick a category, enter the weight, and a kNN model trained on 8,500 real Olist products estimates L×W×H. To plan a box set, measure your best sellers and estimate the rest; measure before you pack."}
               {notice && (
                 <span role="status" className="mt-1 block font-medium text-coral">
                   {notice}
@@ -373,14 +373,14 @@ export function OrderSandboxDrawer({
                           ITEM_PALETTE[idx % ITEM_PALETTE.length],
                       }}
                     />
-                    <span className="truncate font-mono text-[11px] font-semibold text-ink">
+                    <span className="truncate font-mono text-xs font-semibold text-ink">
                       {it.sku}
                     </span>
                     {(() => {
                       const d = predicted.get(idx);
                       return d && d.l === it.lIn && d.w === it.wIn && d.h === it.hIn;
                     })() && (
-                      <span className="shrink-0 rounded-full border border-cobalt-border bg-cobalt-soft px-1.5 py-px font-mono text-[9px] font-semibold text-cobalt">
+                      <span className="shrink-0 rounded-full border border-cobalt-border bg-cobalt-soft px-1.5 py-px font-mono text-xs font-semibold text-cobalt">
                         {isZh ? "ML 預估" : "ML EST."}
                       </span>
                     )}
@@ -390,7 +390,7 @@ export function OrderSandboxDrawer({
                     value={it.category}
                     disabled={categories.length === 0}
                     onChange={(e) => handleCategoryChange(idx, e.target.value)}
-                    className="w-full rounded-md border border-hairline bg-sheet px-1.5 py-1 font-mono text-[11px] text-ink focus:border-cobalt focus:outline-none disabled:opacity-60"
+                    className="w-full rounded-md border border-hairline bg-sheet px-1.5 py-1 font-mono text-xs text-ink focus:border-cobalt focus:outline-none disabled:opacity-60"
                   >
                     {(categories.includes(it.category)
                       ? categories
@@ -401,7 +401,7 @@ export function OrderSandboxDrawer({
                       </option>
                     ))}
                   </select>
-                  <div className="grid grid-cols-4 gap-1.5 font-mono text-[11px]">
+                  <div className="grid grid-cols-4 gap-1.5 font-mono text-xs">
                     {(
                       [
                         { key: "lIn", label: "L" },
@@ -411,7 +411,7 @@ export function OrderSandboxDrawer({
                       ] as const
                     ).map((f) => (
                       <label key={f.key} className="block">
-                        <span className="block text-[10px] text-steel">
+                        <span className="block text-xs text-steel">
                           {f.label}
                         </span>
                         <input
